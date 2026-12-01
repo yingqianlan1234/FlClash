@@ -27,6 +27,8 @@ const _wallpaperSampleSize = Size.square(32);
 const _thumbnailCorner = 6.0;
 
 typedef _SliderRange = ({double min, double max, int divisions});
+typedef _WallpaperBlurKey = ({String path, double sigma});
+typedef _BlurredWallpaper = ({_WallpaperBlurKey key, ui.Image image});
 typedef _WallpaperSample = ({Size size, double? brightness, double opacity});
 
 @immutable
@@ -38,7 +40,8 @@ class CustomBackgroundProps {
     this.maskOpacity = defaultMaskOpacity,
     this.cardOpacity = defaultCardOpacity,
     this.cardGlass = defaultCardGlass,
-  }) : _wallpaper = null;
+  }) : _wallpaper = null,
+       _blurredWallpaper = null;
 
   const CustomBackgroundProps._({
     required this.enabled,
@@ -48,7 +51,9 @@ class CustomBackgroundProps {
     required this.cardOpacity,
     required this.cardGlass,
     required _WallpaperSample? wallpaper,
-  }) : _wallpaper = wallpaper;
+    _BlurredWallpaper? blurredWallpaper,
+  }) : _wallpaper = wallpaper,
+       _blurredWallpaper = blurredWallpaper;
 
   static const defaultBlur = 0.0;
   static const defaultMaskOpacity = 0.08;
@@ -62,10 +67,22 @@ class CustomBackgroundProps {
   final double cardOpacity;
   final bool cardGlass;
   final _WallpaperSample? _wallpaper;
+  final _BlurredWallpaper? _blurredWallpaper;
 
   bool get hasImage => imagePath != null && imagePath!.isNotEmpty;
   bool get imageAvailable => _wallpaper != null;
   bool get isActive => enabled && imageAvailable;
+
+  double get _effectiveBlur =>
+      isActive && cardGlass ? math.max(blur, wallpaperGlassSigma) : blur;
+
+  _WallpaperBlurKey? get _blurKey {
+    final path = imagePath;
+    final sigma = _effectiveBlur;
+    return isActive && path != null && sigma > 0.01
+        ? (path: path, sigma: sigma)
+        : null;
+  }
 
   Color? maskedWallpaperColor(Brightness brightness) {
     final sample = _wallpaper;
@@ -110,19 +127,23 @@ class CustomBackgroundProps {
       wallpaper: identical(imagePath, _unset) || imagePath == this.imagePath
           ? _wallpaper
           : null,
+      blurredWallpaper: _blurredWallpaper,
     );
   }
 
-  CustomBackgroundProps _withWallpaper(_WallpaperSample? wallpaper) =>
-      CustomBackgroundProps._(
-        enabled: enabled,
-        imagePath: imagePath,
-        blur: blur,
-        maskOpacity: maskOpacity,
-        cardOpacity: cardOpacity,
-        cardGlass: cardGlass,
-        wallpaper: wallpaper,
-      );
+  CustomBackgroundProps _withWallpaper(
+    _WallpaperSample? wallpaper, {
+    _BlurredWallpaper? blurred,
+  }) => CustomBackgroundProps._(
+    enabled: enabled,
+    imagePath: imagePath,
+    blur: blur,
+    maskOpacity: maskOpacity,
+    cardOpacity: cardOpacity,
+    cardGlass: cardGlass,
+    wallpaper: wallpaper,
+    blurredWallpaper: blurred,
+  );
 
   Map<String, Object?> toJson() => {
     'enabled': enabled,
@@ -210,7 +231,8 @@ class CustomBackgroundProps {
             other.maskOpacity == maskOpacity &&
             other.cardOpacity == cardOpacity &&
             other.cardGlass == cardGlass &&
-            other._wallpaper == _wallpaper;
+            other._wallpaper == _wallpaper &&
+            other._blurredWallpaper == _blurredWallpaper;
   }
 
   @override
@@ -222,6 +244,7 @@ class CustomBackgroundProps {
     cardOpacity,
     cardGlass,
     _wallpaper,
+    _blurredWallpaper,
   );
 }
 
@@ -291,12 +314,72 @@ Future<_WallpaperSample?> _readWallpaper(
   }
 }
 
+Future<ui.Image> _renderBlurredWallpaper(
+  _WallpaperBlurKey key,
+  Size sourceSize,
+) async {
+  final view = ui.PlatformDispatcher.instance.views.firstOrNull;
+  final viewport = view == null
+      ? Size.zero
+      : view.physicalSize / view.devicePixelRatio;
+  const maxSize = Size.square(2048);
+  final fittedSize = _decodeSize(
+    sourceSize,
+    viewport.isEmpty ? maxSize : viewport,
+    BoxFit.cover,
+  );
+  final decodeSize = _decodeSize(fittedSize, maxSize, BoxFit.contain);
+  final buffer = await ui.ImmutableBuffer.fromFilePath(key.path);
+  ui.ImageDescriptor? descriptor;
+  ui.Codec? codec;
+  ui.Image? image;
+  ui.Picture? picture;
+  try {
+    descriptor = await ui.ImageDescriptor.encoded(buffer);
+    codec = await descriptor.instantiateCodec(
+      targetWidth: decodeSize.width.ceil(),
+      targetHeight: decodeSize.height.ceil(),
+    );
+    image = (await codec.getNextFrame()).image;
+    final imageSize = Size(image.width.toDouble(), image.height.toDouble());
+    final fitted = applyBoxFit(BoxFit.cover, imageSize, viewport);
+    final scale = viewport.isEmpty
+        ? 1.0
+        : fitted.destination.width / fitted.source.width;
+    final recorder = ui.PictureRecorder();
+    ui.Canvas(recorder)
+      ..scale(1 / scale)
+      ..drawImageRect(
+        image,
+        Offset.zero & imageSize,
+        Offset.zero & (imageSize * scale),
+        ui.Paint()
+          ..imageFilter = ui.ImageFilter.blur(
+            sigmaX: key.sigma,
+            sigmaY: key.sigma,
+            tileMode: TileMode.clamp,
+          ),
+      );
+    picture = recorder.endRecording();
+    return await picture.toImage(image.width, image.height);
+  } finally {
+    picture?.dispose();
+    image?.dispose();
+    codec?.dispose();
+    descriptor?.dispose();
+    buffer.dispose();
+  }
+}
+
 class CustomBackgroundNotifier extends Notifier<CustomBackgroundProps> {
   CustomBackgroundNotifier([this._initial = const CustomBackgroundProps()]);
 
   final CustomBackgroundProps _initial;
   StreamSubscription<FileSystemEvent>? _wallpaperEvents;
+  Timer? _blurTimer;
+  _BlurredWallpaper? _blurredWallpaper;
   var _validation = 0;
+  var _blurGeneration = 0;
   var _picking = false;
 
   static Future<CustomBackgroundProps> loadInitial() async {
@@ -308,9 +391,14 @@ class CustomBackgroundNotifier extends Notifier<CustomBackgroundProps> {
   CustomBackgroundProps build() {
     ref.onDispose(() {
       _validation++;
+      _blurGeneration++;
+      _blurTimer?.cancel();
+      _blurredWallpaper?.image.dispose();
+      _blurredWallpaper = null;
       unawaited(_wallpaperEvents?.cancel());
     });
     _watchWallpaper(_initial.imagePath);
+    _scheduleBlur(_initial, Duration.zero);
     if (_initial.hasImage) {
       scheduleMicrotask(() {
         if (ref.mounted) {
@@ -319,6 +407,57 @@ class CustomBackgroundNotifier extends Notifier<CustomBackgroundProps> {
       });
     }
     return _initial;
+  }
+
+  void _scheduleBlur(CustomBackgroundProps props, Duration delay) {
+    final generation = ++_blurGeneration;
+    _blurTimer?.cancel();
+    final key = props._blurKey;
+    final size = props._wallpaper?.size;
+    if (key != null && size != null && !size.isEmpty) {
+      _blurTimer = Timer(
+        delay,
+        () => unawaited(_generateBlur(key, size, generation)),
+      );
+    }
+  }
+
+  Future<void> _generateBlur(
+    _WallpaperBlurKey key,
+    Size size,
+    int generation,
+  ) async {
+    try {
+      final image = await _renderBlurredWallpaper(key, size);
+      if (!ref.mounted || generation != _blurGeneration) {
+        image.dispose();
+        return;
+      }
+      final blurred = (key: key, image: image);
+      _blurredWallpaper = blurred;
+      state = state._withWallpaper(state._wallpaper, blurred: blurred);
+    } on Exception catch (error) {
+      commonPrint.log(
+        'blur wallpaper error: $error',
+        logLevel: LogLevel.warning,
+      );
+    }
+  }
+
+  void _setWallpaperState(
+    CustomBackgroundProps next, {
+    Duration blurDelay = Duration.zero,
+  }) {
+    if (next._blurKey == state._blurKey &&
+        next._wallpaper == state._wallpaper) {
+      state = next;
+      return;
+    }
+    final oldImage = _blurredWallpaper?.image;
+    _blurredWallpaper = null;
+    _scheduleBlur(next, blurDelay);
+    state = next._withWallpaper(next._wallpaper);
+    oldImage?.dispose();
   }
 
   void _watchWallpaper(String? path) {
@@ -362,7 +501,7 @@ class CustomBackgroundNotifier extends Notifier<CustomBackgroundProps> {
     if (ref.mounted &&
         validation == _validation &&
         wallpaper != state._wallpaper) {
-      state = state._withWallpaper(wallpaper);
+      _setWallpaperState(state._withWallpaper(wallpaper));
     }
   }
 
@@ -370,7 +509,7 @@ class CustomBackgroundNotifier extends Notifier<CustomBackgroundProps> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (ref.mounted && state.imagePath == path && state.imageAvailable) {
         _validation++;
-        state = state._withWallpaper(null);
+        _setWallpaperState(state._withWallpaper(null));
       }
     });
   }
@@ -384,7 +523,10 @@ class CustomBackgroundNotifier extends Notifier<CustomBackgroundProps> {
     if (next == previous) {
       return;
     }
-    state = next;
+    _setWallpaperState(
+      next,
+      blurDelay: persist ? Duration.zero : const Duration(milliseconds: 180),
+    );
     final pathChanged = next.imagePath != previous.imagePath;
     if (pathChanged) {
       _watchWallpaper(next.imagePath);
@@ -571,8 +713,10 @@ class CustomBackgroundLayer extends ConsumerWidget {
         (state) => (
           path: state.imagePath,
           size: state._wallpaper?.size,
-          blur: state.blur,
-          glass: state.isActive && state.cardGlass,
+          blur: state._effectiveBlur,
+          blurredImage: state._blurredWallpaper?.key == state._blurKey
+              ? state._blurredWallpaper?.image
+              : null,
           maskOpacity: state.maskOpacity,
         ),
       ),
@@ -590,22 +734,27 @@ class CustomBackgroundLayer extends ConsumerWidget {
     );
     final notifier = ref.read(customBackgroundProvider.notifier);
     final baseColor = _wallpaperMaskColor(context.colorScheme.brightness);
-    final image = Image.file(
-      File(path),
-      key: ValueKey(path),
-      cacheWidth: decodeSize.width.ceil(),
-      cacheHeight: decodeSize.height.ceil(),
-      fit: BoxFit.cover,
-      filterQuality: FilterQuality.medium,
-      gaplessPlayback: true,
-      errorBuilder: (_, _, _) {
-        notifier._imageFailedAfterFrame(path);
-        return const SizedBox.shrink();
-      },
-    );
-    final blur = wallpaper.glass
-        ? math.max(wallpaper.blur, wallpaperGlassSigma)
-        : wallpaper.blur;
+    final blurredImage = wallpaper.blurredImage;
+    final image = blurredImage != null
+        ? RawImage(
+            image: blurredImage,
+            fit: BoxFit.cover,
+            filterQuality: FilterQuality.medium,
+          )
+        : Image.file(
+            File(path),
+            key: ValueKey(path),
+            cacheWidth: decodeSize.width.ceil(),
+            cacheHeight: decodeSize.height.ceil(),
+            fit: BoxFit.cover,
+            filterQuality: FilterQuality.medium,
+            gaplessPlayback: true,
+            errorBuilder: (_, _, _) {
+              notifier._imageFailedAfterFrame(path);
+              return const SizedBox.shrink();
+            },
+          );
+    final blur = wallpaper.blur;
     final maskAlpha = wallpaper.maskOpacity
         .clamp(_maskOpacityRange.min, _maskOpacityRange.max)
         .toDouble();
@@ -614,7 +763,7 @@ class CustomBackgroundLayer extends ConsumerWidget {
         fit: StackFit.expand,
         children: [
           ColoredBox(color: baseColor),
-          if (blur > 0.01)
+          if (blurredImage == null && blur > 0.01)
             ImageFiltered(
               imageFilter: ui.ImageFilter.blur(
                 sigmaX: blur,
