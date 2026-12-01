@@ -143,10 +143,9 @@ class _CardShadowPainter extends CustomPainter {
     final rect = Offset.zero & size;
     canvas.save();
     if (clipInterior) {
-      canvas.clipPath(
-        shape.getOuterPath(rect, textDirection: textDirection),
-        clipOp: ClipOp.difference,
-      );
+      final outer = Path()..addRect(rect.inflate(128));
+      final inner = shape.getOuterPath(rect, textDirection: textDirection);
+      canvas.clipPath(Path.combine(PathOperation.difference, outer, inner));
     } else if (opaque) {
       final inset = _straightFrom(rect);
       if (inset != null) {
