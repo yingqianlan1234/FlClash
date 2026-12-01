@@ -165,8 +165,14 @@ class CustomBackgroundProps {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(enabled, imagePath, blur, maskOpacity, cardOpacity, cardGlass);
+  int get hashCode => Object.hash(
+    enabled,
+    imagePath,
+    blur,
+    maskOpacity,
+    cardOpacity,
+    cardGlass,
+  );
 }
 
 class CustomBackgroundNotifier extends Notifier<CustomBackgroundProps> {
