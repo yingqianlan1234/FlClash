@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show ImageFilter;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/system_dns.dart';
@@ -227,11 +226,7 @@ class AppSidebarContainer extends ConsumerWidget {
     final backdropOpacity = ref.watch(windowBlurProvider);
     final customBg = ref.watch(
       customBackgroundProvider.select(
-        (state) => (
-          active: state.isActive,
-          cardOpacity: state.cardOpacity,
-          cardGlass: state.cardGlass,
-        ),
+        (state) => (active: state.isActive, cardOpacity: state.cardOpacity),
       ),
     );
     final activeBg = customBg.active;
@@ -268,17 +263,7 @@ class AppSidebarContainer extends ConsumerWidget {
         children: [
           AnimatedVisibility.sidebar(
             visible: hasSidebar,
-            child: activeBg && customBg.cardGlass
-                ? ClipRect(
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(
-                        sigmaX: wallpaperGlassSigma,
-                        sigmaY: wallpaperGlassSigma,
-                      ),
-                      child: sidebarSurface,
-                    ),
-                  )
-                : sidebarSurface,
+            child: sidebarSurface,
           ),
           Expanded(
             flex: 1,

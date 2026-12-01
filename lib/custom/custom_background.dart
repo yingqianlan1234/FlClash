@@ -572,6 +572,7 @@ class CustomBackgroundLayer extends ConsumerWidget {
           path: state.imagePath,
           size: state._wallpaper?.size,
           blur: state.blur,
+          glass: state.isActive && state.cardGlass,
           maskOpacity: state.maskOpacity,
         ),
       ),
@@ -602,7 +603,9 @@ class CustomBackgroundLayer extends ConsumerWidget {
         return const SizedBox.shrink();
       },
     );
-    final blur = wallpaper.blur;
+    final blur = wallpaper.glass
+        ? math.max(wallpaper.blur, wallpaperGlassSigma)
+        : wallpaper.blur;
     final maskAlpha = wallpaper.maskOpacity
         .clamp(_maskOpacityRange.min, _maskOpacityRange.max)
         .toDouble();
@@ -670,13 +673,7 @@ Widget wrapGlassCard({
       shape: shape,
       textDirection: Directionality.of(context),
     ),
-    child: BackdropFilter(
-      filter: ui.ImageFilter.blur(
-        sigmaX: wallpaperGlassSigma,
-        sigmaY: wallpaperGlassSigma,
-      ),
-      child: result,
-    ),
+    child: result,
   );
 }
 
