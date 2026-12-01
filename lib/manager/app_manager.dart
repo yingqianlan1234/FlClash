@@ -225,8 +225,16 @@ class AppSidebarContainer extends ConsumerWidget {
     final viewMode = navigationState.viewMode;
     final currentIndex = navigationState.currentIndex;
     final backdropOpacity = ref.watch(windowBlurProvider);
-    final customBg = ref.watch(customBackgroundProvider);
-    final activeBg = customBg.isActive;
+    final customBg = ref.watch(
+      customBackgroundProvider.select(
+        (state) => (
+          active: state.isActive,
+          cardOpacity: state.cardOpacity,
+          cardGlass: state.cardGlass,
+        ),
+      ),
+    );
+    final activeBg = customBg.active;
     final page = SurfaceLevel.page.colorOf(context.colorScheme);
     final chrome = context.colorScheme.chromeSurface;
     void onSelected(int index) {
@@ -236,10 +244,10 @@ class AppSidebarContainer extends ConsumerWidget {
     final hasSidebar = viewMode != ViewMode.mobile;
     final isLtr = Directionality.of(context) == TextDirection.ltr;
     final sidebarSurface = Surface(
-      color: backdropOpacity != null
-          ? chrome.withValues(alpha: backdropOpacity)
-          : activeBg
+      color: activeBg
           ? chrome.withValues(alpha: customBg.cardOpacity)
+          : backdropOpacity != null
+          ? chrome.withValues(alpha: backdropOpacity)
           : chrome,
       shape: BorderDirectional(end: Divider.createBorderSide(context)),
       child: MediaQuery.removePadding(
@@ -260,7 +268,7 @@ class AppSidebarContainer extends ConsumerWidget {
         children: [
           AnimatedVisibility.sidebar(
             visible: hasSidebar,
-            child: activeBg && customBg.cardGlass && backdropOpacity == null
+            child: activeBg && customBg.cardGlass
                 ? ClipRect(
                     child: BackdropFilter(
                       filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),

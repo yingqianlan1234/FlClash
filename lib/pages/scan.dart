@@ -263,7 +263,7 @@ class _ScanPageState extends ConsumerState<ScanPage>
             child: child!,
           ),
           child: Surface(
-            color: theme.scaffoldBackgroundColor,
+            color: theme.colorScheme.surface,
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final hintStyle = AppTextStyle.subheadline.of(context);
@@ -271,9 +271,8 @@ class _ScanPageState extends ConsumerState<ScanPage>
                   size: constraints.biggest,
                   padding: MediaQuery.paddingOf(context),
                   hintHeight:
-                      MediaQuery.textScalerOf(
-                        context,
-                      ).scale(hintStyle.fontSize!) *
+                      MediaQuery.textScalerOf(context)
+                          .scale(hintStyle.fontSize!) *
                       hintStyle.height! *
                       _hintMaxLines,
                 );

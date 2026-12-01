@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' show ImageFilter;
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:fl_clash/common/common.dart';
@@ -17,28 +18,35 @@ const _customBackgroundKey = 'custom_background_props';
 const _wallpaperPrefix = 'custom_wallpaper_';
 const _unset = Object();
 const _allowedImageExts = {'.png', '.jpg', '.jpeg', '.webp', '.bmp', '.gif'};
+const _blurRange = (min: 0.0, max: 25.0, divisions: 25);
+const _maskOpacityRange = (min: 0.0, max: 0.85, divisions: 17);
+const _cardOpacityRange = (min: 0.25, max: 1.0, divisions: 15);
+const _wallpaperSampleSize = Size.square(32);
+const _thumbnailCorner = 6.0;
 
-bool _safeFileExists(String? path) {
-  if (path == null || path.isEmpty) {
-    return false;
-  }
-  try {
-    return File(path).existsSync();
-  } catch (_) {
-    return false;
-  }
-}
+typedef _SliderRange = ({double min, double max, int divisions});
+typedef _WallpaperSample = ({Size size, double? brightness, double opacity});
 
 @immutable
 class CustomBackgroundProps {
   const CustomBackgroundProps({
     this.enabled = false,
     this.imagePath,
-    this.blur = 0.0,
-    this.maskOpacity = 0.08,
-    this.cardOpacity = 0.62,
-    this.cardGlass = true,
-  });
+    this.blur = defaultBlur,
+    this.maskOpacity = defaultMaskOpacity,
+    this.cardOpacity = defaultCardOpacity,
+    this.cardGlass = defaultCardGlass,
+  }) : _wallpaper = null;
+
+  const CustomBackgroundProps._({
+    required this.enabled,
+    required this.imagePath,
+    required this.blur,
+    required this.maskOpacity,
+    required this.cardOpacity,
+    required this.cardGlass,
+    required _WallpaperSample? wallpaper,
+  }) : _wallpaper = wallpaper;
 
   static const defaultBlur = 0.0;
   static const defaultMaskOpacity = 0.08;
@@ -51,11 +59,27 @@ class CustomBackgroundProps {
   final double maskOpacity;
   final double cardOpacity;
   final bool cardGlass;
+  final _WallpaperSample? _wallpaper;
 
   bool get hasImage => imagePath != null && imagePath!.isNotEmpty;
+  bool get imageAvailable => _wallpaper != null;
+  bool get isActive => enabled && imageAvailable;
 
-  bool get isActive {
-    return enabled && _safeFileExists(imagePath);
+  Color? maskedWallpaperColor(Brightness brightness) {
+    final sample = _wallpaper;
+    final average = sample?.brightness;
+    if (!isActive || sample == null || average == null) {
+      return null;
+    }
+    final baseColor = _wallpaperMaskColor(brightness);
+    final overBase = average + baseColor.r * (1 - sample.opacity);
+    final alpha = maskOpacity
+        .clamp(_maskOpacityRange.min, _maskOpacityRange.max)
+        .toDouble();
+    final tint = (overBase * (1 - alpha) + baseColor.r * alpha)
+        .clamp(0.0, 1.0)
+        .toDouble();
+    return Color.from(alpha: 1, red: tint, green: tint, blue: tint);
   }
 
   bool get isDefaultStyle =>
@@ -72,7 +96,7 @@ class CustomBackgroundProps {
     double? cardOpacity,
     bool? cardGlass,
   }) {
-    return CustomBackgroundProps(
+    return CustomBackgroundProps._(
       enabled: enabled ?? this.enabled,
       imagePath: identical(imagePath, _unset)
           ? this.imagePath
@@ -81,8 +105,22 @@ class CustomBackgroundProps {
       maskOpacity: maskOpacity ?? this.maskOpacity,
       cardOpacity: cardOpacity ?? this.cardOpacity,
       cardGlass: cardGlass ?? this.cardGlass,
+      wallpaper: identical(imagePath, _unset) || imagePath == this.imagePath
+          ? _wallpaper
+          : null,
     );
   }
+
+  CustomBackgroundProps _withWallpaper(_WallpaperSample? wallpaper) =>
+      CustomBackgroundProps._(
+        enabled: enabled,
+        imagePath: imagePath,
+        blur: blur,
+        maskOpacity: maskOpacity,
+        cardOpacity: cardOpacity,
+        cardGlass: cardGlass,
+        wallpaper: wallpaper,
+      );
 
   Map<String, Object?> toJson() => {
     'enabled': enabled,
@@ -94,10 +132,10 @@ class CustomBackgroundProps {
   };
 
   factory CustomBackgroundProps.fromJson(Map<String, dynamic> json) {
-    double readDouble(String key, double fallback, double min, double max) {
+    double readDouble(String key, double fallback, _SliderRange range) {
       final raw = json[key];
       if (raw is num && raw.isFinite) {
-        return raw.toDouble().clamp(min, max).toDouble();
+        return raw.toDouble().clamp(range.min, range.max).toDouble();
       }
       return fallback;
     }
@@ -106,9 +144,17 @@ class CustomBackgroundProps {
     return CustomBackgroundProps(
       enabled: json['enabled'] == true,
       imagePath: rawPath is String && rawPath.isNotEmpty ? rawPath : null,
-      blur: readDouble('blur', defaultBlur, 0.0, 25.0),
-      maskOpacity: readDouble('maskOpacity', defaultMaskOpacity, 0.0, 0.85),
-      cardOpacity: readDouble('cardOpacity', defaultCardOpacity, 0.25, 1.0),
+      blur: readDouble('blur', defaultBlur, _blurRange),
+      maskOpacity: readDouble(
+        'maskOpacity',
+        defaultMaskOpacity,
+        _maskOpacityRange,
+      ),
+      cardOpacity: readDouble(
+        'cardOpacity',
+        defaultCardOpacity,
+        _cardOpacityRange,
+      ),
       cardGlass: json['cardGlass'] is bool
           ? json['cardGlass'] as bool
           : defaultCardGlass,
@@ -161,7 +207,8 @@ class CustomBackgroundProps {
             other.blur == blur &&
             other.maskOpacity == maskOpacity &&
             other.cardOpacity == cardOpacity &&
-            other.cardGlass == cardGlass;
+            other.cardGlass == cardGlass &&
+            other._wallpaper == _wallpaper;
   }
 
   @override
@@ -172,26 +219,177 @@ class CustomBackgroundProps {
     maskOpacity,
     cardOpacity,
     cardGlass,
+    _wallpaper,
   );
+}
+
+Future<_WallpaperSample?> _readWallpaper(
+  String? path, {
+  _WallpaperSample? previous,
+}) async {
+  if (path == null || path.isEmpty) {
+    return null;
+  }
+  ui.ImmutableBuffer? buffer;
+  ui.ImageDescriptor? descriptor;
+  ui.Codec? codec;
+  ui.Image? image;
+  try {
+    if (!await File(path).exists()) {
+      return null;
+    }
+    if (previous != null) {
+      return previous;
+    }
+    buffer = await ui.ImmutableBuffer.fromFilePath(path);
+    descriptor = await ui.ImageDescriptor.encoded(buffer);
+    final size = Size(
+      descriptor.width.toDouble(),
+      descriptor.height.toDouble(),
+    );
+    final sampleSize = _decodeSize(size, _wallpaperSampleSize, BoxFit.contain);
+    if (sampleSize.isEmpty) {
+      return (size: size, brightness: null, opacity: 1.0);
+    }
+    codec = await descriptor.instantiateCodec(
+      targetWidth: sampleSize.width.ceil(),
+      targetHeight: sampleSize.height.ceil(),
+    );
+    image = (await codec.getNextFrame()).image;
+    final pixels = await image.toByteData().onError<Exception>((_, _) => null);
+    if (pixels == null) {
+      return (size: size, brightness: null, opacity: 1.0);
+    }
+    var red = 0;
+    var green = 0;
+    var blue = 0;
+    var alpha = 0;
+    for (var offset = 0; offset < pixels.lengthInBytes; offset += 4) {
+      red += pixels.getUint8(offset);
+      green += pixels.getUint8(offset + 1);
+      blue += pixels.getUint8(offset + 2);
+      alpha += pixels.getUint8(offset + 3);
+    }
+    final total = image.width * image.height * 255;
+    if (total == 0) {
+      return (size: size, brightness: null, opacity: 1.0);
+    }
+    return (
+      size: size,
+      brightness: (0.2126 * red + 0.7152 * green + 0.0722 * blue) / total,
+      opacity: alpha / total,
+    );
+  } on Exception {
+    return null;
+  } finally {
+    image?.dispose();
+    codec?.dispose();
+    descriptor?.dispose();
+    buffer?.dispose();
+  }
 }
 
 class CustomBackgroundNotifier extends Notifier<CustomBackgroundProps> {
   CustomBackgroundNotifier([this._initial = const CustomBackgroundProps()]);
 
   final CustomBackgroundProps _initial;
+  StreamSubscription<FileSystemEvent>? _wallpaperEvents;
+  var _validation = 0;
+  var _picking = false;
+
+  static Future<CustomBackgroundProps> loadInitial() async {
+    final props = await CustomBackgroundProps.loadFromPreferences();
+    return props._withWallpaper(await _readWallpaper(props.imagePath));
+  }
 
   @override
-  CustomBackgroundProps build() => _initial;
+  CustomBackgroundProps build() {
+    ref.onDispose(() {
+      _validation++;
+      unawaited(_wallpaperEvents?.cancel());
+    });
+    _watchWallpaper(_initial.imagePath);
+    if (_initial.hasImage) {
+      scheduleMicrotask(() {
+        if (ref.mounted) {
+          unawaited(_validateWallpaper());
+        }
+      });
+    }
+    return _initial;
+  }
+
+  void _watchWallpaper(String? path) {
+    unawaited(_wallpaperEvents?.cancel());
+    _wallpaperEvents = null;
+    if (path == null || path.isEmpty || !FileSystemEntity.isWatchSupported) {
+      return;
+    }
+    final file = File(p.absolute(path));
+    void validate() {
+      if (ref.mounted && state.imagePath == path) {
+        unawaited(_validateWallpaper());
+      }
+    }
+
+    try {
+      final directory = file.parent;
+      _wallpaperEvents = directory
+          .watch(events: FileSystemEvent.delete | FileSystemEvent.move)
+          .listen(
+            (event) {
+              if (p.equals(event.path, file.path) ||
+                  p.equals(event.path, directory.path)) {
+                validate();
+              }
+            },
+            onError: (Object _) => validate(),
+            onDone: validate,
+          );
+    } on FileSystemException {
+      // Initial and explicit changes still validate the path.
+    }
+  }
+
+  Future<void> _validateWallpaper() async {
+    final validation = ++_validation;
+    final wallpaper = await _readWallpaper(
+      state.imagePath,
+      previous: state._wallpaper,
+    );
+    if (ref.mounted &&
+        validation == _validation &&
+        wallpaper != state._wallpaper) {
+      state = state._withWallpaper(wallpaper);
+    }
+  }
+
+  void _imageFailedAfterFrame(String path) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (ref.mounted && state.imagePath == path && state.imageAvailable) {
+        _validation++;
+        state = state._withWallpaper(null);
+      }
+    });
+  }
 
   void update(
     CustomBackgroundProps Function(CustomBackgroundProps state) fn, {
     bool persist = true,
   }) {
-    final next = fn(state);
-    if (next == state) {
+    final previous = state;
+    final next = fn(previous);
+    if (next == previous) {
       return;
     }
     state = next;
+    final pathChanged = next.imagePath != previous.imagePath;
+    if (pathChanged) {
+      _watchWallpaper(next.imagePath);
+    }
+    if (pathChanged || next.enabled != previous.enabled) {
+      unawaited(_validateWallpaper());
+    }
     if (persist) {
       unawaited(CustomBackgroundProps.saveToPreferences(next));
     }
@@ -202,6 +400,10 @@ class CustomBackgroundNotifier extends Notifier<CustomBackgroundProps> {
   }
 
   Future<bool> pickWallpaper() async {
+    if (_picking) {
+      return false;
+    }
+    _picking = true;
     try {
       final picked = await FilePicker.pickFile(
         initialDirectory: await appPath.downloadDirPath,
@@ -219,15 +421,26 @@ class CustomBackgroundNotifier extends Notifier<CustomBackgroundProps> {
         return false;
       }
       final homeDir = await appPath.homeDirPath;
-      await _cleanupOldWallpapers(homeDir);
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       final destPath = p.join(homeDir, '$_wallpaperPrefix$timestamp$ext');
-      await File(destPath).safeWriteAsBytes(bytes);
-      update((s) => s.copyWith(enabled: true, imagePath: destPath));
+      final file = await File(destPath).safeWriteAsBytes(bytes);
+      final wallpaper = await _readWallpaper(destPath);
+      if (wallpaper == null || !ref.mounted) {
+        await file.safeDelete();
+        return false;
+      }
+      update(
+        (s) => s
+            .copyWith(enabled: true, imagePath: destPath)
+            ._withWallpaper(wallpaper),
+      );
+      await _cleanupOldWallpapers(homeDir, keep: destPath);
       return true;
     } catch (e) {
       commonPrint.log('pick wallpaper error: $e', logLevel: LogLevel.warning);
       return false;
+    } finally {
+      _picking = false;
     }
   }
 
@@ -255,7 +468,10 @@ class CustomBackgroundNotifier extends Notifier<CustomBackgroundProps> {
     );
   }
 
-  Future<void> _cleanupOldWallpapers(String homeDir) async {
+  Future<void> _cleanupOldWallpapers(
+    String homeDir, {
+    required String keep,
+  }) async {
     try {
       final dir = Directory(homeDir);
       if (!await dir.exists()) {
@@ -263,6 +479,7 @@ class CustomBackgroundNotifier extends Notifier<CustomBackgroundProps> {
       }
       await for (final entity in dir.list()) {
         if (entity is File &&
+            !p.equals(entity.path, keep) &&
             p.basename(entity.path).startsWith(_wallpaperPrefix)) {
           await entity.safeDelete();
         }
@@ -278,12 +495,11 @@ final customBackgroundProvider =
 
 ColorScheme applyCustomBackgroundToColorScheme(
   ColorScheme scheme,
-  CustomBackgroundProps props,
+  double cardOpacity,
 ) {
-  if (!props.isActive) {
-    return scheme;
-  }
-  final alpha = props.cardOpacity.clamp(0.25, 1.0).toDouble();
+  final alpha = cardOpacity
+      .clamp(_cardOpacityRange.min, _cardOpacityRange.max)
+      .toDouble();
   if (scheme.brightness == Brightness.light) {
     return scheme.copyWith(
       surfaceBright: Color.lerp(
@@ -328,47 +544,88 @@ ColorScheme applyCustomBackgroundToColorScheme(
   );
 }
 
-Widget buildCustomBackgroundLayer({
-  required CustomBackgroundProps props,
-  required Brightness brightness,
-}) {
-  final imagePath = props.imagePath;
-  if (!props.enabled || imagePath == null || imagePath.isEmpty) {
-    return const SizedBox.shrink();
+Color _wallpaperMaskColor(Brightness brightness) =>
+    brightness == Brightness.dark ? Colors.black : Colors.white;
+
+Color wallpaperScrimColor(ColorScheme scheme) =>
+    (scheme.brightness == Brightness.dark ? scheme.scrim : scheme.surface)
+        .withValues(alpha: 0.38);
+
+Size _decodeSize(Size source, Size target, BoxFit fit) {
+  if (source.isEmpty || target.isEmpty) {
+    return Size.zero;
   }
-  final baseColor = brightness == Brightness.dark ? Colors.black : Colors.white;
-  Widget image = Image.file(
-    File(imagePath),
-    key: ValueKey(imagePath),
-    fit: BoxFit.cover,
-    width: double.infinity,
-    height: double.infinity,
-    filterQuality: FilterQuality.medium,
-    gaplessPlayback: true,
-    errorBuilder: (_, _, _) => const SizedBox.shrink(),
-  );
-  if (props.blur > 0.01) {
-    image = ImageFiltered(
-      imageFilter: ImageFilter.blur(
-        sigmaX: props.blur,
-        sigmaY: props.blur,
-        tileMode: TileMode.clamp,
+  final fitted = applyBoxFit(fit, source, target);
+  return source * math.min(1.0, fitted.destination.width / fitted.source.width);
+}
+
+class CustomBackgroundLayer extends ConsumerWidget {
+  const CustomBackgroundLayer({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final wallpaper = ref.watch(
+      customBackgroundProvider.select(
+        (state) => (
+          path: state.imagePath,
+          size: state._wallpaper?.size,
+          blur: state.blur,
+          maskOpacity: state.maskOpacity,
+        ),
       ),
-      child: image,
+    );
+    final path = wallpaper.path;
+    final size = wallpaper.size;
+    final viewport = MediaQuery.sizeOf(context);
+    if (path == null || size == null || viewport.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final decodeSize = _decodeSize(
+      size,
+      viewport * MediaQuery.devicePixelRatioOf(context),
+      BoxFit.cover,
+    );
+    final notifier = ref.read(customBackgroundProvider.notifier);
+    final baseColor = _wallpaperMaskColor(context.colorScheme.brightness);
+    final image = Image.file(
+      File(path),
+      key: ValueKey(path),
+      cacheWidth: decodeSize.width.ceil(),
+      cacheHeight: decodeSize.height.ceil(),
+      fit: BoxFit.cover,
+      filterQuality: FilterQuality.medium,
+      gaplessPlayback: true,
+      errorBuilder: (_, _, _) {
+        notifier._imageFailedAfterFrame(path);
+        return const SizedBox.shrink();
+      },
+    );
+    final blur = wallpaper.blur;
+    final maskAlpha = wallpaper.maskOpacity
+        .clamp(_maskOpacityRange.min, _maskOpacityRange.max)
+        .toDouble();
+    return RepaintBoundary(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ColoredBox(color: baseColor),
+          if (blur > 0.01)
+            ImageFiltered(
+              imageFilter: ui.ImageFilter.blur(
+                sigmaX: blur,
+                sigmaY: blur,
+                tileMode: TileMode.clamp,
+              ),
+              child: image,
+            )
+          else
+            image,
+          if (maskAlpha > 0.001)
+            ColoredBox(color: baseColor.withValues(alpha: maskAlpha)),
+        ],
+      ),
     );
   }
-  final maskAlpha = props.maskOpacity.clamp(0.0, 0.85).toDouble();
-  return RepaintBoundary(
-    child: Stack(
-      fit: StackFit.expand,
-      children: [
-        ColoredBox(color: baseColor),
-        image,
-        if (maskAlpha > 0.001)
-          ColoredBox(color: baseColor.withValues(alpha: maskAlpha)),
-      ],
-    ),
-  );
 }
 
 ShapeBorder? _glassRimShape(ShapeBorder shape, Brightness brightness) {
@@ -412,7 +669,7 @@ Widget wrapGlassCard({
       textDirection: Directionality.of(context),
     ),
     child: BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+      filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
       child: result,
     ),
   );
@@ -426,7 +683,17 @@ class CustomBackgroundSection extends ConsumerWidget {
     final isZh = Localizations.localeOf(context).languageCode.startsWith('zh');
     final props = ref.watch(customBackgroundProvider);
     final notifier = ref.read(customBackgroundProvider.notifier);
-    final hasImage = props.isActive || props.hasImage;
+    final hasImage = props.hasImage;
+    final path = props.imagePath;
+    final size = props._wallpaper?.size;
+    const thumbnailSize = Size(44, 28);
+    final thumbnailDecodeSize = size == null
+        ? null
+        : _decodeSize(
+            size,
+            thumbnailSize * MediaQuery.devicePixelRatioOf(context),
+            BoxFit.cover,
+          );
     final showReset = !props.isDefaultStyle;
 
     return Column(
@@ -461,7 +728,7 @@ class CustomBackgroundSection extends ConsumerWidget {
                   title: Text(isZh ? '启用自定义壁纸' : 'Enable custom wallpaper'),
                   value: props.enabled,
                   onChanged: (value) async {
-                    if (value && !props.isActive) {
+                    if (value && !props.imageAvailable) {
                       await notifier.pickWallpaper();
                     } else {
                       notifier.update((s) => s.copyWith(enabled: value));
@@ -469,17 +736,21 @@ class CustomBackgroundSection extends ConsumerWidget {
                   },
                 ),
                 ListItem(
-                  leading: _safeFileExists(props.imagePath)
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
+                  leading: path != null && thumbnailDecodeSize != null
+                      ? ClipRSuperellipse(
+                          borderRadius: AppRadius.all(_thumbnailCorner),
                           child: Image.file(
-                            File(props.imagePath!),
-                            key: ValueKey('thumb_${props.imagePath}'),
-                            width: 44,
-                            height: 28,
+                            File(path),
+                            key: ValueKey(path),
+                            width: thumbnailSize.width,
+                            height: thumbnailSize.height,
+                            cacheWidth: thumbnailDecodeSize.width.ceil(),
+                            cacheHeight: thumbnailDecodeSize.height.ceil(),
                             fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) =>
-                                const GlyphIcon(AppGlyphs.photos),
+                            errorBuilder: (_, _, _) {
+                              notifier._imageFailedAfterFrame(path);
+                              return const GlyphIcon(AppGlyphs.photos);
+                            },
                           ),
                         )
                       : const GlyphIcon(AppGlyphs.photos),
@@ -507,7 +778,7 @@ class CustomBackgroundSection extends ConsumerWidget {
                     onTap: () => notifier.clearWallpaper(),
                   ),
               ]),
-              if (props.enabled && hasImage)
+              if (props.isActive)
                 _CustomBackgroundTuningCard(props: props, isZh: isZh),
             ],
           ),
@@ -540,44 +811,26 @@ class _CustomBackgroundTuningCard extends ConsumerWidget {
         spacing: 12,
         children: [
           _SliderRow(
-            label: isZh ? '背景模糊度' : 'Background blur',
-            valueText: props.blur.round().toString(),
+            label: _SliderLabel.blur,
             value: props.blur,
-            min: 0.0,
-            max: 25.0,
-            divisions: 25,
-            badgeColor: level.next.colorOf(colorScheme),
             onChanged: (v) =>
                 notifier.update((s) => s.copyWith(blur: v), persist: false),
-            onChangeEnd: (_) => notifier.persist(),
           ),
           _SliderRow(
-            label: isZh ? '遮罩浓度' : 'Overlay tint',
-            valueText: '${(props.maskOpacity * 100).round()}%',
+            label: _SliderLabel.maskOpacity,
             value: props.maskOpacity,
-            min: 0.0,
-            max: 0.85,
-            divisions: 17,
-            badgeColor: level.next.colorOf(colorScheme),
             onChanged: (v) => notifier.update(
               (s) => s.copyWith(maskOpacity: v),
               persist: false,
             ),
-            onChangeEnd: (_) => notifier.persist(),
           ),
           _SliderRow(
-            label: isZh ? '卡片不透明度' : 'Card opacity',
-            valueText: '${(props.cardOpacity * 100).round()}%',
+            label: _SliderLabel.cardOpacity,
             value: props.cardOpacity,
-            min: 0.25,
-            max: 1.0,
-            divisions: 15,
-            badgeColor: level.next.colorOf(colorScheme),
             onChanged: (v) => notifier.update(
               (s) => s.copyWith(cardOpacity: v),
               persist: false,
             ),
-            onChangeEnd: (_) => notifier.persist(),
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -599,32 +852,37 @@ class _CustomBackgroundTuningCard extends ConsumerWidget {
   }
 }
 
-class _SliderRow extends StatelessWidget {
+enum _SliderLabel {
+  blur('背景模糊度', 'Background blur', _blurRange),
+  maskOpacity('遮罩浓度', 'Overlay tint', _maskOpacityRange),
+  cardOpacity('卡片不透明度', 'Card opacity', _cardOpacityRange);
+
+  const _SliderLabel(this.zh, this.en, this.range);
+
+  final String zh;
+  final String en;
+  final _SliderRange range;
+}
+
+class _SliderRow extends ConsumerWidget {
   const _SliderRow({
     required this.label,
-    required this.valueText,
     required this.value,
-    required this.min,
-    required this.max,
-    required this.divisions,
-    required this.badgeColor,
     required this.onChanged,
-    required this.onChangeEnd,
   });
 
-  final String label;
-  final String valueText;
+  final _SliderLabel label;
   final double value;
-  final double min;
-  final double max;
-  final int divisions;
-  final Color badgeColor;
   final ValueChanged<double> onChanged;
-  final ValueChanged<double> onChangeEnd;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = context.colorScheme;
+    final isZh = Localizations.localeOf(context).languageCode.startsWith('zh');
+    final range = label.range;
+    final valueText = label == _SliderLabel.blur
+        ? value.round().toString()
+        : '${(value * 100).round()}%';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 4,
@@ -632,11 +890,14 @@ class _SliderRow extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(label, style: AppTextStyle.subheadline.of(context)),
+            Text(
+              isZh ? label.zh : label.en,
+              style: AppTextStyle.subheadline.of(context),
+            ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
               decoration: ShapeDecoration(
-                color: badgeColor,
+                color: context.raisedSurfaceLevel.next.colorOf(colorScheme),
                 shape: AppShape.full,
               ),
               child: Text(
@@ -653,13 +914,14 @@ class _SliderRow extends StatelessWidget {
         ),
         MediaQuery.withNoTextScaling(
           child: Slider(
-            min: min,
-            max: max,
-            divisions: divisions,
-            value: value.clamp(min, max).toDouble(),
+            min: range.min,
+            max: range.max,
+            divisions: range.divisions,
+            value: value.clamp(range.min, range.max).toDouble(),
             label: valueText,
             onChanged: onChanged,
-            onChangeEnd: onChangeEnd,
+            onChangeEnd: (_) =>
+                ref.read(customBackgroundProvider.notifier).persist(),
           ),
         ),
       ],

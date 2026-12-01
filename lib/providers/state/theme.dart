@@ -100,10 +100,13 @@ WindowBlurRequest windowBlurRequest(Ref ref) {
   final enabled = ref.watch(
     themeSettingProvider.select((state) => state.sidebarBlur),
   );
+  final hasWallpaper = ref.watch(
+    customBackgroundProvider.select((state) => state.isActive),
+  );
   final brightness = ref.watch(currentBrightnessProvider);
   final colorScheme = ref.watch(genColorSchemeProvider(brightness));
   return (
-    enabled: enabled,
+    enabled: enabled && !hasWallpaper,
     brightness: brightness,
     tint: colorScheme.surfaceContainer,
   );

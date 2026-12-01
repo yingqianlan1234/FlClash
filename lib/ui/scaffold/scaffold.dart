@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter, lerpDouble;
 
+import 'package:fl_clash/custom/custom_background.dart';
+import 'package:fl_clash/manager/theme_manager.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
@@ -33,8 +35,9 @@ class ScaffoldKeyword {
   final VoidCallback onDeleted;
 }
 
-typedef AppBarSearchStateBuilder =
-    AppBarSearchState? Function(AppBarSearchState? state);
+typedef AppBarSearchStateBuilder = AppBarSearchState? Function(
+  AppBarSearchState? state,
+);
 
 class Scaffold extends StatefulWidget {
   final Widget body;
@@ -241,9 +244,8 @@ class ScaffoldState extends State<Scaffold>
     if (event is! KeyDownEvent ||
         _appBarState.value == null ||
         _sorting ||
-        !controlSingleActivator(
-          LogicalKeyboardKey.keyF,
-        ).accepts(event, HardwareKeyboard.instance) ||
+        !controlSingleActivator(LogicalKeyboardKey.keyF)
+            .accepts(event, HardwareKeyboard.instance) ||
         !_isFrontmost) {
       return false;
     }
@@ -767,7 +769,12 @@ class ScaffoldState extends State<Scaffold>
     );
   }
 
-  PreferredSizeWidget _buildAppBar(VoidCallback? backAction, _SheetForm form) {
+  PreferredSizeWidget _buildAppBar(
+    VoidCallback? backAction,
+    _SheetForm form, {
+    required Color? backgroundColor,
+    required bool hasWallpaper,
+  }) {
     final isCompact = form.isCompact;
     final isMobileView = ViewScope.isMobileOf(context);
     final pushed =
@@ -781,17 +788,18 @@ class ScaffoldState extends State<Scaffold>
     );
     // Under a sheet the bar drops its actions, so none reads as the sheet's.
     final uncovered = ReverseAnimation(sheetCoverOf(context));
-    final barBackgroundColor =
-        widget.backgroundColor ??
-        (Theme.of(context).scaffoldBackgroundColor.a == 0
-            ? Colors.transparent
-            : null);
+    final barBackgroundColor = hasWallpaper
+        ? wallpaperScrimColor(context.colorScheme)
+        : backgroundColor ??
+              (Theme.of(context).scaffoldBackgroundColor.a == 0
+                  ? Colors.transparent
+                  : null);
     return ScaffoldBar(
       isCompact: isCompact,
       backgroundColor: barBackgroundColor,
       loading: _loadingNotifier,
       listenable: Listenable.merge([_appBarState, _searchCovered]),
-      builder: (_) {
+      builder: (barContext) {
         final searchState = _appBarState.value;
         final leading = _buildLeading(backAction, pop: form.pop);
         final barSearch = searchState != null && !form.hasDockedSearch;
@@ -821,6 +829,9 @@ class ScaffoldState extends State<Scaffold>
             : leading;
         final appBar = AppBar(
           clipBehavior: Clip.none,
+          systemOverlayStyle: hasWallpaper
+              ? WallpaperSystemUiRegion.styleOf(barContext)
+              : null,
           toolbarHeight: isCompact ? sheetToolbarHeight : null,
           centerTitle: isCompact,
           titleTextStyle: compactTitle
@@ -885,8 +896,22 @@ class ScaffoldState extends State<Scaffold>
     final keywords = widget.keywords;
     final header = widget.header;
     final docked = form.dockedSearch;
+    final transparentPage =
+        form.pop == null &&
+        (widget.backgroundColor?.a ?? 0) == 0 &&
+        Theme.of(context).scaffoldBackgroundColor.a < 1;
+    final hasWallpaper =
+        transparentPage && WallpaperSystemUiRegion.isPresentOf(context);
+    final backgroundColor = transparentPage && !hasWallpaper
+        ? context.colorScheme.surface
+        : widget.backgroundColor;
     return PrismScaffold(
-      bar: _buildAppBar(backAction, form),
+      bar: _buildAppBar(
+        backAction,
+        form,
+        backgroundColor: backgroundColor,
+        hasWallpaper: hasWallpaper,
+      ),
       body: SortModeScope(sorting: _sorting, child: widget.body),
       headerListenable: keywords,
       headerBuilder: header != null
@@ -905,7 +930,7 @@ class ScaffoldState extends State<Scaffold>
       footActions: form.pop?.atFoot == true
           ? _buildFootActions(widget.confirmationAction!)
           : null,
-      backgroundColor: widget.backgroundColor,
+      backgroundColor: backgroundColor,
       resizeToAvoidBottomInset: widget.resizeToAvoidBottomInset,
     );
   }

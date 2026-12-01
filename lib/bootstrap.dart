@@ -119,7 +119,7 @@ class Bootstrap {
     );
     final appStateOverrides = buildAppStateOverrides(appState);
     final configOverrides = buildConfigOverrides(config);
-    final customBg = await CustomBackgroundProps.loadFromPreferences();
+    final customBg = await CustomBackgroundNotifier.loadInitial();
     final container = ProviderContainer(
       overrides: [
         ...appStateOverrides,

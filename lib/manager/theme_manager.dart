@@ -21,7 +21,11 @@ ThemeData watchAppTheme(WidgetRef ref, Brightness brightness) {
     themeSettingProvider.select((state) => state.fontFamily),
   );
   final colorScheme = ref.watch(genColorSchemeProvider(brightness));
-  final customBg = ref.watch(customBackgroundProvider);
+  final cardOpacity = ref.watch(
+    customBackgroundProvider.select(
+      (state) => state.isActive ? state.cardOpacity : null,
+    ),
+  );
   final locales = [
     ?getLocaleForString(locale),
     ...WidgetsBinding.instance.platformDispatcher.locales,
@@ -31,7 +35,7 @@ ThemeData watchAppTheme(WidgetRef ref, Brightness brightness) {
     fontFamily: fontFamily,
     colorScheme: colorScheme,
     locales: locales.join(','),
-    customBg: customBg,
+    cardOpacity: cardOpacity,
   );
   if (_appThemes[brightness] case (
     inputs: final cached,
@@ -39,9 +43,8 @@ ThemeData watchAppTheme(WidgetRef ref, Brightness brightness) {
   ) when cached == inputs) {
     return theme;
   }
-  final activeBg = customBg.isActive;
-  final effectiveScheme = activeBg
-      ? applyCustomBackgroundToColorScheme(colorScheme, customBg)
+  final effectiveScheme = cardOpacity != null
+      ? applyCustomBackgroundToColorScheme(colorScheme, cardOpacity)
       : colorScheme;
   final theme = ThemeData(
     colorScheme: effectiveScheme,
@@ -51,7 +54,7 @@ ThemeData watchAppTheme(WidgetRef ref, Brightness brightness) {
       locales: locales,
       fontFamily: fontFamily,
     ),
-    scaffoldBackgroundColor: activeBg ? Colors.transparent : null,
+    scaffoldBackgroundColor: cardOpacity != null ? Colors.transparent : null,
     elevatedColorScheme: brightness == Brightness.dark
         ? colorScheme.elevated
         : null,
@@ -71,23 +74,74 @@ class ThemeManager extends ConsumerWidget {
     }
     return Consumer(
       builder: (context, ref, _) {
-        final brightness = ref.watch(currentBrightnessProvider);
+        final themeMode = ref.watch(
+          themeSettingProvider.select((state) => state.themeMode),
+        );
+        final brightness = switch (themeMode) {
+          ThemeMode.system => MediaQuery.platformBrightnessOf(context),
+          ThemeMode.light => Brightness.light,
+          ThemeMode.dark => Brightness.dark,
+        };
         final iconBrightness = brightness == Brightness.light
             ? Brightness.dark
             : Brightness.light;
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle(
-            statusBarColor: Colors.transparent,
-            statusBarIconBrightness: iconBrightness,
-            systemNavigationBarIconBrightness: iconBrightness,
-            systemNavigationBarColor: Colors.transparent,
-            systemNavigationBarDividerColor: Colors.transparent,
-            // Pages scroll under the navigation bar. Android scrims only a
-            // three-button bar for it; the gesture handle stays clear.
-            systemNavigationBarContrastEnforced: true,
+        final defaultStyle = SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: iconBrightness,
+          systemNavigationBarIconBrightness: iconBrightness,
+          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarDividerColor: Colors.transparent,
+          // Pages scroll under the navigation bar. Android scrims only a
+          // three-button bar for it; the gesture handle stays clear.
+          systemNavigationBarContrastEnforced: true,
+        );
+        final wallpaper = ref.watch(
+          customBackgroundProvider.select(
+            (state) => state.maskedWallpaperColor(brightness),
           ),
-          sized: false,
-          child: child,
+        );
+        SystemUiOverlayStyle? wallpaperStyle;
+        if (wallpaper != null) {
+          final scheme = ref.watch(genColorSchemeProvider(brightness));
+          // FloatingHeader paints the bar scrim at a fixed 0.9 alpha.
+          final barColor = Color.alphaBlend(
+            wallpaperScrimColor(scheme).withValues(alpha: 0.9),
+            wallpaper,
+          );
+          var navigationColor = wallpaper;
+          if (ref.watch(isMobileViewProvider)) {
+            navigationColor = barColor;
+            final floating = ref.watch(
+              appSettingProvider.select((state) => state.floatingNavigationBar),
+            );
+            if (!floating) {
+              final cardOpacity = ref.watch(
+                customBackgroundProvider.select((state) => state.cardOpacity),
+              );
+              final navigationScheme = applyCustomBackgroundToColorScheme(
+                scheme,
+                cardOpacity,
+              );
+              final fill = SurfaceLevel.floatingOf(
+                navigationScheme,
+              ).colorOf(navigationScheme);
+              navigationColor = Color.alphaBlend(fill, barColor);
+            }
+          }
+          wallpaperStyle = defaultStyle.copyWith(
+            statusBarIconBrightness: _iconBrightnessOn(barColor),
+            systemNavigationBarIconBrightness: _iconBrightnessOn(
+              navigationColor,
+            ),
+          );
+        }
+        return _WallpaperOverlayStyle(
+          style: wallpaperStyle,
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: defaultStyle,
+            sized: false,
+            child: child,
+          ),
         );
       },
     );
@@ -116,6 +170,41 @@ class ThemeManager extends ConsumerWidget {
       ),
     );
   }
+}
+
+// Black and white have the same WCAG contrast at this luminance.
+Brightness _iconBrightnessOn(Color color) =>
+    color.computeLuminance() > 0.179 ? Brightness.dark : Brightness.light;
+
+class WallpaperSystemUiRegion extends StatelessWidget {
+  const WallpaperSystemUiRegion({super.key, required this.child});
+
+  final Widget child;
+
+  static bool isPresentOf(BuildContext context) =>
+      context.findAncestorWidgetOfExactType<WallpaperSystemUiRegion>() != null;
+
+  static SystemUiOverlayStyle? styleOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<_WallpaperOverlayStyle>()
+      ?.style;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = styleOf(context);
+    return style == null
+        ? child
+        : AnnotatedRegion<SystemUiOverlayStyle>(value: style, child: child);
+  }
+}
+
+class _WallpaperOverlayStyle extends InheritedWidget {
+  const _WallpaperOverlayStyle({required this.style, required super.child});
+
+  final SystemUiOverlayStyle? style;
+
+  @override
+  bool updateShouldNotify(_WallpaperOverlayStyle oldWidget) =>
+      oldWidget.style != style;
 }
 
 class AppViewScope extends ConsumerWidget {

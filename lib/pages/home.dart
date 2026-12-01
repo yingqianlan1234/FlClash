@@ -2,6 +2,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/custom/custom_background.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/app_manager.dart';
+import 'package:fl_clash/manager/theme_manager.dart';
 import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -19,12 +20,16 @@ class HomePage extends ConsumerWidget {
     final hasViewSize = ref.watch(
       viewSizeProvider.select((size) => !size.isEmpty),
     );
+    final hasCustomBg = ref.watch(
+      customBackgroundProvider.select((state) => state.isActive),
+    );
     // The window is revealed on this frame; under the Windows sidebar
     // material an unpainted body shows black until the next frame lands.
     if (!hasViewSize) {
-      return ColoredBox(color: SurfaceLevel.page.colorOf(context.colorScheme));
+      return hasCustomBg
+          ? const SizedBox.shrink()
+          : ColoredBox(color: SurfaceLevel.page.colorOf(context.colorScheme));
     }
-    final customBg = ref.watch(customBackgroundProvider);
     final content = HomeBackScopeContainer(
       child: AppSidebarContainer(
         child: _HomeShell(
@@ -51,20 +56,17 @@ class HomePage extends ConsumerWidget {
         ),
       ),
     );
-    if (!customBg.isActive) {
+    if (!hasCustomBg) {
       return content;
     }
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        Positioned.fill(
-          child: buildCustomBackgroundLayer(
-            props: customBg,
-            brightness: context.colorScheme.brightness,
-          ),
-        ),
-        content,
-      ],
+    return WallpaperSystemUiRegion(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const Positioned.fill(child: CustomBackgroundLayer()),
+          content,
+        ],
+      ),
     );
   }
 }
@@ -117,6 +119,7 @@ class _HomeShell extends ConsumerWidget {
                     visible: isMobile && floating,
                     child: BarItemPresence.held(
                       child: _NavigationPadding(
+                        hasWallpaper: hasCustomBg,
                         child: NavigationDock(
                           destinations: [
                             for (final item in navigationItems)
@@ -140,6 +143,7 @@ class _HomeShell extends ConsumerWidget {
           AnimatedVisibility.bottomNavigation(
             visible: isMobile && !floating,
             child: _NavigationPadding(
+              hasWallpaper: hasCustomBg,
               child: NavigationBar(
                 destinations: [
                   for (final (index, item) in navigationItems.indexed)
@@ -184,19 +188,45 @@ class _BodyPadding extends StatelessWidget {
 }
 
 class _NavigationPadding extends StatelessWidget {
-  const _NavigationPadding({required this.child});
+  const _NavigationPadding({required this.hasWallpaper, required this.child});
 
+  final bool hasWallpaper;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
+    final scrim = hasWallpaper
+        ? wallpaperScrimColor(context.colorScheme)
+        : null;
     return MediaQuery.removePadding(
       removeTop: true,
       removeBottom: false,
       removeLeft: true,
       removeRight: true,
       context: context,
-      child: child,
+      child: scrim == null
+          ? child
+          : Stack(
+              clipBehavior: Clip.none,
+              fit: StackFit.passthrough,
+              children: [
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          colors: [scrim, scrim.withValues(alpha: 0)],
+                          stops: const [0.3, 1],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                child,
+              ],
+            ),
     );
   }
 }

@@ -97,8 +97,9 @@ class DisclaimerView extends StatelessWidget {
             ),
           );
         }
+        final background = Theme.of(context).scaffoldBackgroundColor;
         return Surface(
-          color: Theme.of(context).scaffoldBackgroundColor,
+          color: background.a == 1 ? background : context.colorScheme.surface,
           child: SafeArea(
             child: _ConsentLayout(
               maxWidth: _maxContentWidth,
