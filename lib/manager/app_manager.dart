@@ -271,7 +271,10 @@ class AppSidebarContainer extends ConsumerWidget {
             child: activeBg && customBg.cardGlass
                 ? ClipRect(
                     child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                      filter: ImageFilter.blur(
+                        sigmaX: wallpaperGlassSigma,
+                        sigmaY: wallpaperGlassSigma,
+                      ),
                       child: sidebarSurface,
                     ),
                   )

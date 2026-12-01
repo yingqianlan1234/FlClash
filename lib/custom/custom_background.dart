@@ -14,6 +14,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
+const wallpaperGlassSigma = 28.0;
+
 const _customBackgroundKey = 'custom_background_props';
 const _wallpaperPrefix = 'custom_wallpaper_';
 const _unset = Object();
@@ -50,7 +52,7 @@ class CustomBackgroundProps {
 
   static const defaultBlur = 0.0;
   static const defaultMaskOpacity = 0.08;
-  static const defaultCardOpacity = 0.62;
+  static const defaultCardOpacity = 0.55;
   static const defaultCardGlass = true;
 
   final bool enabled;
@@ -669,7 +671,10 @@ Widget wrapGlassCard({
       textDirection: Directionality.of(context),
     ),
     child: BackdropFilter(
-      filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+      filter: ui.ImageFilter.blur(
+        sigmaX: wallpaperGlassSigma,
+        sigmaY: wallpaperGlassSigma,
+      ),
       child: result,
     ),
   );
