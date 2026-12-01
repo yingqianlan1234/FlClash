@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/system_dns.dart';
+import 'package:fl_clash/custom/custom_background.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/mitm.dart';
@@ -223,6 +225,8 @@ class AppSidebarContainer extends ConsumerWidget {
     final viewMode = navigationState.viewMode;
     final currentIndex = navigationState.currentIndex;
     final backdropOpacity = ref.watch(windowBlurProvider);
+    final customBg = ref.watch(customBackgroundProvider);
+    final activeBg = customBg.isActive;
     final page = SurfaceLevel.page.colorOf(context.colorScheme);
     final chrome = context.colorScheme.chromeSurface;
     void onSelected(int index) {
@@ -231,29 +235,39 @@ class AppSidebarContainer extends ConsumerWidget {
 
     final hasSidebar = viewMode != ViewMode.mobile;
     final isLtr = Directionality.of(context) == TextDirection.ltr;
+    final sidebarSurface = Surface(
+      color: backdropOpacity != null
+          ? chrome.withValues(alpha: backdropOpacity)
+          : activeBg
+          ? chrome.withValues(alpha: customBg.cardOpacity)
+          : chrome,
+      shape: BorderDirectional(end: Divider.createBorderSide(context)),
+      child: MediaQuery.removePadding(
+        context: context,
+        removeLeft: !isLtr,
+        removeRight: isLtr,
+        child: _Sidebar(
+          items: navigationItems,
+          currentIndex: currentIndex,
+          viewMode: viewMode,
+          onSelected: onSelected,
+        ),
+      ),
+    );
     return Container(
-      color: backdropOpacity != null ? Colors.transparent : page,
+      color: backdropOpacity != null || activeBg ? Colors.transparent : page,
       child: Row(
         children: [
           AnimatedVisibility.sidebar(
             visible: hasSidebar,
-            child: Surface(
-              color: backdropOpacity != null
-                  ? chrome.withValues(alpha: backdropOpacity)
-                  : chrome,
-              shape: BorderDirectional(end: Divider.createBorderSide(context)),
-              child: MediaQuery.removePadding(
-                context: context,
-                removeLeft: !isLtr,
-                removeRight: isLtr,
-                child: _Sidebar(
-                  items: navigationItems,
-                  currentIndex: currentIndex,
-                  viewMode: viewMode,
-                  onSelected: onSelected,
-                ),
-              ),
-            ),
+            child: activeBg && customBg.cardGlass && backdropOpacity == null
+                ? ClipRect(
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                      child: sidebarSurface,
+                    ),
+                  )
+                : sidebarSurface,
           ),
           Expanded(
             flex: 1,

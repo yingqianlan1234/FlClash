@@ -1,4 +1,5 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/custom/custom_background.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/app_manager.dart';
 import 'package:fl_clash/models/common.dart';
@@ -23,7 +24,8 @@ class HomePage extends ConsumerWidget {
     if (!hasViewSize) {
       return ColoredBox(color: SurfaceLevel.page.colorOf(context.colorScheme));
     }
-    return HomeBackScopeContainer(
+    final customBg = ref.watch(customBackgroundProvider);
+    final content = HomeBackScopeContainer(
       child: AppSidebarContainer(
         child: _HomeShell(
           child: Consumer(
@@ -49,6 +51,21 @@ class HomePage extends ConsumerWidget {
         ),
       ),
     );
+    if (!customBg.isActive) {
+      return content;
+    }
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Positioned.fill(
+          child: buildCustomBackgroundLayer(
+            props: customBg,
+            brightness: context.colorScheme.brightness,
+          ),
+        ),
+        content,
+      ],
+    );
   }
 }
 
@@ -69,8 +86,13 @@ class _HomeShell extends ConsumerWidget {
     final floating = ref.watch(
       appSettingProvider.select((state) => state.floatingNavigationBar),
     );
+    final hasCustomBg = ref.watch(
+      customBackgroundProvider.select((state) => state.isActive),
+    );
     return Surface(
-      color: SurfaceLevel.page.colorOf(context.colorScheme),
+      color: hasCustomBg
+          ? Colors.transparent
+          : SurfaceLevel.page.colorOf(context.colorScheme),
       child: Column(
         children: [
           Expanded(

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/custom/custom_background.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/config.dart';
@@ -45,6 +46,8 @@ class ThemeView extends StatelessWidget {
             _SidebarBlurItem(),
             SizedBox(height: infoSectionSpacing),
           ],
+          const CustomBackgroundSection(),
+          const SizedBox(height: infoSectionSpacing),
           const _FontFamilyItem(),
           const SizedBox(height: infoSectionSpacing),
           const _TextScaleFactorItem(),

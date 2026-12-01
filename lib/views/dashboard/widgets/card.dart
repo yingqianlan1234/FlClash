@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show ClipOp;
 
+import 'package:fl_clash/custom/custom_background.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
@@ -9,6 +10,7 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/shapes/shapes.dart';
 import 'package:prism_ui/prism_ui.dart';
 
@@ -80,19 +82,40 @@ class DashboardCard extends StatelessWidget {
               child: Semantics(label: semanticLabel, child: content),
             ),
     );
-    final shadowed = CustomPaint(
-      painter: _CardShadowPainter(
-        shape: shape,
-        shadows: DashboardShadows.e1(context),
-        opaque: color.a == 1,
-        textDirection: Directionality.of(context),
-      ),
-      child: card,
+    return Consumer(
+      builder: (context, ref, _) {
+        final bg = ref.watch(
+          customBackgroundProvider.select(
+            (s) => (active: s.isActive, glass: s.cardGlass),
+          ),
+        );
+        final glassCard = wrapGlassCard(
+          context: context,
+          shape: shape,
+          active: bg.active,
+          glass: bg.glass,
+          child: card,
+        );
+        final shadowed = CustomPaint(
+          painter: _CardShadowPainter(
+            shape: shape,
+            shadows: DashboardShadows.e1(context),
+            opaque: color.a == 1,
+            clipInterior: bg.active,
+            textDirection: Directionality.of(context),
+          ),
+          child: glassCard,
+        );
+        if (onTap != null) {
+          return shadowed;
+        }
+        return Semantics(
+          container: true,
+          label: semanticLabel,
+          child: shadowed,
+        );
+      },
     );
-    if (onTap != null) {
-      return shadowed;
-    }
-    return Semantics(container: true, label: semanticLabel, child: shadowed);
   }
 }
 
@@ -103,6 +126,7 @@ class _CardShadowPainter extends CustomPainter {
     required this.shape,
     required this.shadows,
     required this.opaque,
+    this.clipInterior = false,
     required this.textDirection,
   });
 
@@ -111,13 +135,19 @@ class _CardShadowPainter extends CustomPainter {
   final RoundedSuperellipseBorder shape;
   final List<BoxShadow> shadows;
   final bool opaque;
+  final bool clipInterior;
   final TextDirection textDirection;
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     canvas.save();
-    if (opaque) {
+    if (clipInterior) {
+      canvas.clipPath(
+        shape.getOuterPath(rect, textDirection: textDirection),
+        clipOp: ClipOp.difference,
+      );
+    } else if (opaque) {
       final inset = _straightFrom(rect);
       if (inset != null) {
         canvas
@@ -181,6 +211,7 @@ class _CardShadowPainter extends CustomPainter {
       oldDelegate.shape != shape ||
       !listEquals(oldDelegate.shadows, shadows) ||
       oldDelegate.opaque != opaque ||
+      oldDelegate.clipInterior != clipInterior ||
       oldDelegate.textDirection != textDirection;
 }
 

@@ -1,4 +1,5 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/custom/custom_background.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
@@ -20,6 +21,7 @@ ThemeData watchAppTheme(WidgetRef ref, Brightness brightness) {
     themeSettingProvider.select((state) => state.fontFamily),
   );
   final colorScheme = ref.watch(genColorSchemeProvider(brightness));
+  final customBg = ref.watch(customBackgroundProvider);
   final locales = [
     ?getLocaleForString(locale),
     ...WidgetsBinding.instance.platformDispatcher.locales,
@@ -29,6 +31,7 @@ ThemeData watchAppTheme(WidgetRef ref, Brightness brightness) {
     fontFamily: fontFamily,
     colorScheme: colorScheme,
     locales: locales.join(','),
+    customBg: customBg,
   );
   if (_appThemes[brightness] case (
     inputs: final cached,
@@ -36,14 +39,19 @@ ThemeData watchAppTheme(WidgetRef ref, Brightness brightness) {
   ) when cached == inputs) {
     return theme;
   }
+  final activeBg = customBg.isActive;
+  final effectiveScheme = activeBg
+      ? applyCustomBackgroundToColorScheme(colorScheme, customBg)
+      : colorScheme;
   final theme = ThemeData(
-    colorScheme: colorScheme,
+    colorScheme: effectiveScheme,
     fontFamily: fontFamily,
     fontFamilyFallback: appFontFamilyFallback(
       platform: defaultTargetPlatform,
       locales: locales,
       fontFamily: fontFamily,
     ),
+    scaffoldBackgroundColor: activeBg ? Colors.transparent : null,
     elevatedColorScheme: brightness == Brightness.dark
         ? colorScheme.elevated
         : null,

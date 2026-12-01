@@ -781,9 +781,14 @@ class ScaffoldState extends State<Scaffold>
     );
     // Under a sheet the bar drops its actions, so none reads as the sheet's.
     final uncovered = ReverseAnimation(sheetCoverOf(context));
+    final barBackgroundColor =
+        widget.backgroundColor ??
+        (Theme.of(context).scaffoldBackgroundColor.a == 0
+            ? Colors.transparent
+            : null);
     return ScaffoldBar(
       isCompact: isCompact,
-      backgroundColor: widget.backgroundColor,
+      backgroundColor: barBackgroundColor,
       loading: _loadingNotifier,
       listenable: Listenable.merge([_appBarState, _searchCovered]),
       builder: (_) {
