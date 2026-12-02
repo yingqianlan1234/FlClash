@@ -7,24 +7,19 @@ import 'package:flutter/widgets.dart';
 extension DashboardWidgetView on DashboardWidget {
   Widget get card => buildCard();
 
-  Widget buildCard({bool preview = false, bool visible = false}) =>
-      switch (this) {
-        DashboardWidget.currentOutbound => const CurrentOutboundCard(),
-        DashboardWidget.networkSpeed => const NetworkSpeedCard(),
-        DashboardWidget.outboundMode => const OutboundModeCard(),
-        DashboardWidget.vpnButton => const VpnCard(),
-        DashboardWidget.networkTakeover => const NetworkTakeoverCard(),
-        DashboardWidget.serviceStatus => const ServiceStatusCard(),
-        DashboardWidget.profiles => const ProfilesCard(),
-        DashboardWidget.proxyGroups => const ProxyGroupsCard(),
-        DashboardWidget.connectionStats => const ConnectionStatsCard(),
-        DashboardWidget.intranetIp => const IntranetIpCard(),
-        DashboardWidget.memoryInfo => const MemoryInfo(),
-        DashboardWidget.landingInfo =>
-          preview
-              ? const LandingInfoPreview()
-              : LandingInfoCard(visible: visible),
-      };
+  Widget buildCard({bool preview = false}) => switch (this) {
+    DashboardWidget.currentOutbound => CurrentOutboundCard(preview: preview),
+    DashboardWidget.networkSpeed => const NetworkSpeedCard(),
+    DashboardWidget.outboundMode => const OutboundModeCard(),
+    DashboardWidget.vpnButton => const VpnCard(),
+    DashboardWidget.networkTakeover => const NetworkTakeoverCard(),
+    DashboardWidget.serviceStatus => const ServiceStatusCard(),
+    DashboardWidget.profiles => const ProfilesCard(),
+    DashboardWidget.proxyGroups => const ProxyGroupsCard(),
+    DashboardWidget.connectionStats => const ConnectionStatsCard(),
+    DashboardWidget.intranetIp => const IntranetIpCard(),
+    DashboardWidget.memoryInfo => const MemoryInfo(),
+  };
 
   Glyph get glyph => switch (this) {
     DashboardWidget.currentOutbound => AppGlyphs.status,
@@ -38,7 +33,6 @@ extension DashboardWidgetView on DashboardWidget {
     DashboardWidget.connectionStats => AppGlyphs.connections,
     DashboardWidget.intranetIp => AppGlyphs.devices,
     DashboardWidget.memoryInfo => AppGlyphs.memory,
-    DashboardWidget.landingInfo => AppGlyphs.status,
   };
 
   String label(BuildContext context) {
@@ -55,7 +49,6 @@ extension DashboardWidgetView on DashboardWidget {
       DashboardWidget.connectionStats => appLocalizations.connectionStats,
       DashboardWidget.intranetIp => appLocalizations.intranetIP,
       DashboardWidget.memoryInfo => appLocalizations.memoryInfo,
-      DashboardWidget.landingInfo => appLocalizations.landingInfo,
     };
   }
 

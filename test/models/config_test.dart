@@ -1215,6 +1215,26 @@ void main() {
       expect(props.hideIp, true);
     });
 
+    test('drops a saved landing card without resetting the layout', () {
+      final props = AppSettingProps.safeFromJson({
+        'dashboardWidgets': [
+          'profiles',
+          'currentOutbound',
+          'landingInfo',
+          'futureCard',
+          'networkSpeed',
+        ],
+        'hideIp': true,
+      });
+
+      expect(props.toJson()['dashboardWidgets'], [
+        'profiles',
+        'currentOutbound',
+        'networkSpeed',
+      ]);
+      expect(props.hideIp, isTrue);
+    });
+
     test('restores the default dashboard when it knows none of the cards', () {
       final props = AppSettingProps.safeFromJson({
         'dashboardWidgets': ['futureCard', 'otherFutureCard'],

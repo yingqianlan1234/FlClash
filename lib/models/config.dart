@@ -185,6 +185,7 @@ const _legacyDashboardWidgets = {
 };
 
 const _retiredDashboardWidgets = {
+  'landingInfo',
   'runTime',
   'overrideDnsButton',
   'overrideNtpButton',

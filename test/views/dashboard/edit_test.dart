@@ -1,5 +1,4 @@
 import 'package:fl_clash/enum/enum.dart';
-import 'package:fl_clash/models/config.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/dashboard/dashboard.dart';
@@ -213,102 +212,21 @@ void main() {
     await teardown(tester);
   });
 
-  testWidgets('adds, reorders, restores and removes the optional exit card', (
+  testWidgets('edits the status card without offering a separate exit card', (
     tester,
   ) async {
-    expect(saved(), isNot(contains(DashboardWidget.landingInfo)));
     seed(const [DashboardWidget.currentOutbound, DashboardWidget.networkSpeed]);
     await pumpEditor(tester);
 
-    await tester.tap(find.byTooltip('Add Exit information'));
-    await settle(tester);
-    final preview = find.byType(LandingInfoPreview);
-    expect(preview, findsOneWidget);
-    expect(find.byType(LandingInfoCard), findsNothing);
+    final card = find.byType(CurrentOutboundCard);
+    expect(tester.widget<CurrentOutboundCard>(card).preview, isTrue);
+    expect(find.byTooltip('Add Exit information'), findsNothing);
     expect(find.byTooltip('Refresh exit information'), findsNothing);
 
-    final rise =
-        top(tester, preview) - top(tester, find.byType(NetworkSpeedCard)) + 20;
-    final gesture = await tester.startGesture(tester.getCenter(preview));
-    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
-    for (var step = 0; step < 4; step++) {
-      await gesture.moveBy(Offset(0, -rise / 4));
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect(preview, findsOneWidget);
-    expect(find.byType(LandingInfoCard), findsNothing);
-    await gesture.up();
-    await settle(tester);
-
-    const reordered = [
-      DashboardWidget.currentOutbound,
-      DashboardWidget.landingInfo,
-      DashboardWidget.networkSpeed,
-    ];
-    expect(saved(), reordered);
-    final serialized = container.read(appSettingProvider).toJson();
-    expect(serialized['dashboardWidgets'], [
-      'currentOutbound',
-      'landingInfo',
-      'networkSpeed',
-    ]);
-    expect(
-      AppSettingProps.safeFromJson({
-        'dashboardWidgets': serialized['dashboardWidgets'],
-      }).dashboardWidgets,
-      reordered,
-    );
     await tester.tap(find.byTooltip('Done'));
     await tester.pump();
-    expect(preview, findsNothing);
-    expect(find.byType(LandingInfoCard), findsOneWidget);
-
-    await pumpDashboard(tester, size: const Size(1024, 900));
-    expect(find.byType(LandingInfoCard), findsNothing);
-    await pumpDashboard(tester);
-    expect(
-      top(tester, find.byType(LandingInfoCard)),
-      lessThan(top(tester, find.byType(NetworkSpeedCard))),
-    );
-    await edit(tester);
-    await tester.tap(find.byTooltip('Remove Exit information'));
-    await tester.pump();
-    expect(saved(), [
-      DashboardWidget.currentOutbound,
-      DashboardWidget.networkSpeed,
-    ]);
-    await settle(tester);
-    expect(preview, findsNothing);
-    expect(find.byTooltip('Add Exit information'), findsOneWidget);
-
-    await teardown(tester);
-  });
-
-  testWidgets('confirms exit card visibility against the viewport', (
-    tester,
-  ) async {
-    seed(const [
-      DashboardWidget.currentOutbound,
-      DashboardWidget.networkSpeed,
-      DashboardWidget.landingInfo,
-    ]);
-    await pumpDashboard(tester, size: const Size(412, 290));
-    final card = find.byType(LandingInfoCard);
-    final position = positionOf(tester);
-    expect(tester.getRect(card).top, greaterThan(290));
-    expect(tester.widget<LandingInfoCard>(card).visible, isFalse);
-
-    position.jumpTo(position.maxScrollExtent);
-    await tester.pump();
-    await tester.pump();
-    expect(tester.getRect(card).bottom, lessThanOrEqualTo(290));
-    expect(tester.widget<LandingInfoCard>(card).visible, isTrue);
-
-    position.jumpTo(0);
-    await tester.pump();
-    await tester.pump();
-    expect(tester.getRect(card).top, greaterThan(290));
-    expect(tester.widget<LandingInfoCard>(card).visible, isFalse);
+    expect(tester.widget<CurrentOutboundCard>(card).preview, isFalse);
+    expect(find.byTooltip('Refresh exit information'), findsOneWidget);
 
     await teardown(tester);
   });

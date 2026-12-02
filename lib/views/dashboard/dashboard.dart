@@ -391,15 +391,13 @@ class _OnScreen extends StatefulWidget {
   final DashboardWidget item;
   final GlobalKey cardKey;
 
-  bool get confirmVisibility => item == DashboardWidget.landingInfo;
-
   @override
   State<_OnScreen> createState() => _OnScreenState();
 }
 
 class _OnScreenState extends State<_OnScreen> {
   ScrollPosition? _position;
-  late var _shown = !widget.confirmVisibility;
+  var _shown = true;
   var _checkPending = false;
 
   @override
@@ -452,46 +450,9 @@ class _OnScreenState extends State<_OnScreen> {
   @override
   Widget build(BuildContext context) {
     _checkAfterLayout();
-    final child = TickerMode(
+    return TickerMode(
       enabled: _shown,
-      child: RepaintBoundary(
-        key: widget.cardKey,
-        child: widget.item.buildCard(visible: _shown),
-      ),
+      child: RepaintBoundary(key: widget.cardKey, child: widget.item.card),
     );
-    return widget.confirmVisibility
-        ? _ViewportPaint(onPaint: _checkAfterLayout, child: child)
-        : child;
-  }
-}
-
-class _ViewportPaint extends SingleChildRenderObjectWidget {
-  const _ViewportPaint({required this.onPaint, required super.child});
-
-  final VoidCallback onPaint;
-
-  @override
-  _ViewportPaintBox createRenderObject(BuildContext context) =>
-      _ViewportPaintBox(onPaint);
-
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    _ViewportPaintBox renderObject,
-  ) {
-    renderObject.onPaint = onPaint;
-  }
-}
-
-class _ViewportPaintBox extends RenderProxyBox {
-  _ViewportPaintBox(this.onPaint);
-
-  VoidCallback onPaint;
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    // A card above can resize without moving the scroll position.
-    onPaint();
-    super.paint(context, offset);
   }
 }
