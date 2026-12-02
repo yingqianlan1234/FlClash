@@ -4285,4 +4285,97 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get httpConditionTip =>
       'Условия по одному полю объединяются через «или», по разным полям — через «и».';
+
+  @override
+  String get nodeInspector => 'Проверка узла';
+
+  @override
+  String get nodeInspectorCurrentOutbound => 'Текущий выход';
+
+  @override
+  String get nodeInspectorSelectTarget => 'Сменить объект';
+
+  @override
+  String get nodeInspectorChain => 'Цепочка маршрута';
+
+  @override
+  String get nodeInspectorChainIncomplete => 'Неполная цепочка';
+
+  @override
+  String get nodeInspectorChainLoop => 'Обнаружен цикл';
+
+  @override
+  String get nodeInspectorChainMissing => 'Целевой узел не найден';
+
+  @override
+  String get nodeInspectorChainTerminal => 'Конечный';
+
+  @override
+  String get nodeInspectorChainViaDialer => 'Через dialer-proxy';
+
+  @override
+  String get nodeInspectorEntryIp => 'Входной IP';
+
+  @override
+  String get nodeInspectorEntryUnknown => 'Вход неизвестен';
+
+  @override
+  String get nodeInspectorExitIp => 'Выходной IP';
+
+  @override
+  String get nodeInspectorRelay => 'Релей';
+
+  @override
+  String get nodeInspectorResidential => 'Домашний';
+
+  @override
+  String get nodeInspectorConnectivity => 'Проверка доступности';
+
+  @override
+  String get nodeInspectorConnectivityTestAll => 'Проверить все';
+
+  @override
+  String get nodeInspectorSpeedTest => 'Тест скорости';
+
+  @override
+  String get nodeInspectorSpeedTestStart => 'Начать тест';
+
+  @override
+  String get nodeInspectorSpeedTestTesting => 'Тестирование…';
+
+  @override
+  String get nodeInspectorSpeedTestIncomplete => 'Не завершено';
+
+  @override
+  String get nodeInspectorSpeedTestFailed => 'Ошибка теста скорости';
+
+  @override
+  String get nodeInspectorSpeedTestDownloaded => 'Загружено';
+
+  @override
+  String get nodeInspectorSpeedTestDuration => 'Длительность';
+
+  @override
+  String get nodeInspectorMultiSourceIp => 'Проверка IP по источникам';
+
+  @override
+  String get nodeInspectorMultiSourceCheck => 'Проверить все источники';
+
+  @override
+  String get nodeInspectorSourceSuccess => 'Успешно';
+
+  @override
+  String get nodeInspectorIsp => 'Провайдер';
+
+  @override
+  String get nodeInspectorGroups => 'Прокси-группы';
+
+  @override
+  String get nodeInspectorLeafNodes => 'Узлы';
+
+  @override
+  String get nodeInspectorLatency => 'Задержка';
+
+  @override
+  String get nodeInspectorServiceCache => 'Доступность сервисов';
 }

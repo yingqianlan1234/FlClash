@@ -237,6 +237,7 @@ var methodHandlers = map[CoreMethod]methodHandler{
 
 	probeOutboundIPMethod: withArguments(handleOutboundIp),
 	probeServicesMethod:   withArguments(handleServiceCheck),
+	probeSpeedTestMethod:  withArguments(handleSpeedTest),
 }
 
 func watchRouteHandler(call *MethodCall) (any, error) {

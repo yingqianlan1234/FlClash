@@ -168,7 +168,12 @@ DashboardChip _chip(WidgetTester tester, String label) =>
     );
 
 void main() {
-  setUpAll(() => registerFallbackValue(const OutboundIpParams(timeout: 0)));
+  setUpAll(() {
+    registerFallbackValue(const OutboundIpParams(timeout: 0));
+    registerFallbackValue(
+      const TestDelayParams(proxyName: '', testUrl: '', timeout: 0),
+    );
+  });
 
   group('root access', () {
     if (rsFeature) {
@@ -337,32 +342,69 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('opens its details from the address, not the card', (
-      tester,
-    ) async {
-      _useTallView(tester);
-      await tester.pumpWidget(_app((_, _) async => _residential));
-      await tester.pump();
+    testWidgets(
+      'opens node inspector from the card and IP details from the address',
+      (tester) async {
+        _useTallView(tester);
+        final core = _MockCore();
+        when(
+          () => core.getProxyDefinition(any()),
+        ).thenAnswer((_) async => null);
+        when(
+          () => core.outboundIp(any()),
+        ).thenAnswer((_) async => const OutboundIpResult(error: 'failed'));
+        when(() => core.testDelay(any())).thenAnswer(
+          (_) async => const Delay(name: 'DIRECT', url: '', value: -1),
+        );
+        await tester.pumpWidget(
+          TestApp(
+            locale: const Locale('en'),
+            overrides: [
+              coreHandlerProvider.overrideWithValue(
+                CoreController.scoped(core),
+              ),
+              profilesProvider.overrideWithValue(const [_profile]),
+              suspendProvider.overrideWithValue(false),
+              rootAccessProvider.overrideWith((_) async => false),
+              outboundIpProbeProvider.overrideWithBuild(
+                (_, _) => const RoutedProbeState({
+                  routedOutbound: ProbeEntry(
+                    phase: ProbePhase.fresh,
+                    value: IpInfo(ip: _ip, countryCode: 'GB'),
+                  ),
+                }),
+              ),
+              ipQualityProvider.overrideWith((_, _) async => _residential),
+            ],
+            child: _card(),
+          ),
+        );
+        await tester.pump();
 
-      await tester.tap(find.text('Example Broadband'));
-      await tester.pumpAndSettle();
-      expect(find.text('iplocate.io'), findsNothing);
+        await tester.tap(find.text('Example Broadband'));
+        await tester.pumpAndSettle();
+        expect(find.text('Node inspector'), findsOneWidget);
+        expect(find.text('iplocate.io'), findsNothing);
 
-      await tester.tap(find.text(_ip));
-      await tester.pumpAndSettle();
+        await tester.pageBack();
+        await tester.pumpAndSettle();
 
-      expect(find.text('Good'), findsOneWidget);
-      expect(find.text('Residential'), findsNWidgets(2));
-      final organization = tester.widget<RichText>(
-        find.descendant(
-          of: find.text('Example Broadband').last,
-          matching: find.byType(RichText),
-        ),
-      );
-      expect(organization.textAlign, TextAlign.end);
-      expect(find.text('AS64500'), findsOneWidget);
-      expect(find.text('iplocate.io'), findsOneWidget);
-    });
+        await tester.tap(find.text(_ip));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Good'), findsOneWidget);
+        expect(find.text('Residential'), findsNWidgets(2));
+        final organization = tester.widget<RichText>(
+          find.descendant(
+            of: find.text('Example Broadband').last,
+            matching: find.byType(RichText),
+          ),
+        );
+        expect(organization.textAlign, TextAlign.end);
+        expect(find.text('AS64500'), findsOneWidget);
+        expect(find.text('iplocate.io'), findsOneWidget);
+      },
+    );
 
     testWidgets('lists every source when none found a type and checks again', (
       tester,

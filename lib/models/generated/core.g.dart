@@ -872,6 +872,38 @@ Map<String, dynamic> _$ServiceCheckItemToJson(_ServiceCheckItem instance) =>
       'hits': instance.hits,
     };
 
+_SpeedTestParams _$SpeedTestParamsFromJson(Map<String, dynamic> json) =>
+    _SpeedTestParams(
+      proxyName: json['proxy-name'] as String? ?? '',
+      url: json['url'] as String,
+      timeout: (json['timeout'] as num).toInt(),
+    );
+
+Map<String, dynamic> _$SpeedTestParamsToJson(_SpeedTestParams instance) =>
+    <String, dynamic>{
+      'proxy-name': instance.proxyName,
+      'url': instance.url,
+      'timeout': instance.timeout,
+    };
+
+_SpeedTestResult _$SpeedTestResultFromJson(Map<String, dynamic> json) =>
+    _SpeedTestResult(
+      bytes: (json['bytes'] as num?)?.toInt() ?? 0,
+      durationMs: (json['duration-ms'] as num?)?.toInt() ?? 0,
+      mbps: (json['mbps'] as num?)?.toDouble() ?? 0,
+      incomplete: json['incomplete'] as bool? ?? false,
+      error: json['error'] as String?,
+    );
+
+Map<String, dynamic> _$SpeedTestResultToJson(_SpeedTestResult instance) =>
+    <String, dynamic>{
+      'bytes': instance.bytes,
+      'duration-ms': instance.durationMs,
+      'mbps': instance.mbps,
+      'incomplete': instance.incomplete,
+      'error': instance.error,
+    };
+
 _CoreMemoryStats _$CoreMemoryStatsFromJson(Map<String, dynamic> json) =>
     _CoreMemoryStats(
       rss: (json['rss'] as num?)?.toInt() ?? 0,

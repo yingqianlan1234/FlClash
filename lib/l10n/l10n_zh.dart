@@ -4036,4 +4036,97 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get httpConditionTip => '同一字段的条件满足其一即可，不同字段的都要满足。';
+
+  @override
+  String get nodeInspector => '节点体检';
+
+  @override
+  String get nodeInspectorCurrentOutbound => '当前出站';
+
+  @override
+  String get nodeInspectorSelectTarget => '切换检测对象';
+
+  @override
+  String get nodeInspectorChain => '链路还原';
+
+  @override
+  String get nodeInspectorChainIncomplete => '链路不完整';
+
+  @override
+  String get nodeInspectorChainLoop => '链路存在环';
+
+  @override
+  String get nodeInspectorChainMissing => '未找到目标节点';
+
+  @override
+  String get nodeInspectorChainTerminal => '终止';
+
+  @override
+  String get nodeInspectorChainViaDialer => '经 dialer-proxy 转发';
+
+  @override
+  String get nodeInspectorEntryIp => '入口 IP';
+
+  @override
+  String get nodeInspectorEntryUnknown => '入口未知';
+
+  @override
+  String get nodeInspectorExitIp => '落地 IP';
+
+  @override
+  String get nodeInspectorRelay => '中转';
+
+  @override
+  String get nodeInspectorResidential => '家宽';
+
+  @override
+  String get nodeInspectorConnectivity => '连通性测试';
+
+  @override
+  String get nodeInspectorConnectivityTestAll => '全部测试';
+
+  @override
+  String get nodeInspectorSpeedTest => '网速测试';
+
+  @override
+  String get nodeInspectorSpeedTestStart => '开始测速';
+
+  @override
+  String get nodeInspectorSpeedTestTesting => '测速中…';
+
+  @override
+  String get nodeInspectorSpeedTestIncomplete => '未完成';
+
+  @override
+  String get nodeInspectorSpeedTestFailed => '测速失败';
+
+  @override
+  String get nodeInspectorSpeedTestDownloaded => '已下载';
+
+  @override
+  String get nodeInspectorSpeedTestDuration => '耗时';
+
+  @override
+  String get nodeInspectorMultiSourceIp => 'IP 全能查';
+
+  @override
+  String get nodeInspectorMultiSourceCheck => '全源检测';
+
+  @override
+  String get nodeInspectorSourceSuccess => '成功';
+
+  @override
+  String get nodeInspectorIsp => '运营商';
+
+  @override
+  String get nodeInspectorGroups => '代理组';
+
+  @override
+  String get nodeInspectorLeafNodes => '节点';
+
+  @override
+  String get nodeInspectorLatency => '延迟';
+
+  @override
+  String get nodeInspectorServiceCache => '服务可用性';
 }

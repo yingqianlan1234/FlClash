@@ -4161,4 +4161,97 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get httpConditionTip =>
       '같은 필드의 조건은 하나만 맞으면 되고, 다른 필드의 조건은 모두 맞아야 합니다.';
+
+  @override
+  String get nodeInspector => '노드 진단';
+
+  @override
+  String get nodeInspectorCurrentOutbound => '현재 아웃바운드';
+
+  @override
+  String get nodeInspectorSelectTarget => '대상 변경';
+
+  @override
+  String get nodeInspectorChain => '체인 경로';
+
+  @override
+  String get nodeInspectorChainIncomplete => '불완전한 체인';
+
+  @override
+  String get nodeInspectorChainLoop => '체인 순환 감지됨';
+
+  @override
+  String get nodeInspectorChainMissing => '대상 노드를 찾을 수 없음';
+
+  @override
+  String get nodeInspectorChainTerminal => '종단';
+
+  @override
+  String get nodeInspectorChainViaDialer => 'dialer-proxy 경유';
+
+  @override
+  String get nodeInspectorEntryIp => '진입 IP';
+
+  @override
+  String get nodeInspectorEntryUnknown => '진입 알 수 없음';
+
+  @override
+  String get nodeInspectorExitIp => '출구 IP';
+
+  @override
+  String get nodeInspectorRelay => '중계';
+
+  @override
+  String get nodeInspectorResidential => '가정용';
+
+  @override
+  String get nodeInspectorConnectivity => '연결성 테스트';
+
+  @override
+  String get nodeInspectorConnectivityTestAll => '전체 테스트';
+
+  @override
+  String get nodeInspectorSpeedTest => '속도 테스트';
+
+  @override
+  String get nodeInspectorSpeedTestStart => '속도 측정 시작';
+
+  @override
+  String get nodeInspectorSpeedTestTesting => '측정 중…';
+
+  @override
+  String get nodeInspectorSpeedTestIncomplete => '미완료';
+
+  @override
+  String get nodeInspectorSpeedTestFailed => '속도 측정 실패';
+
+  @override
+  String get nodeInspectorSpeedTestDownloaded => '다운로드';
+
+  @override
+  String get nodeInspectorSpeedTestDuration => '소요 시간';
+
+  @override
+  String get nodeInspectorMultiSourceIp => '다중 소스 IP 조회';
+
+  @override
+  String get nodeInspectorMultiSourceCheck => '모든 소스 조회';
+
+  @override
+  String get nodeInspectorSourceSuccess => '성공';
+
+  @override
+  String get nodeInspectorIsp => 'ISP';
+
+  @override
+  String get nodeInspectorGroups => '프록시 그룹';
+
+  @override
+  String get nodeInspectorLeafNodes => '노드';
+
+  @override
+  String get nodeInspectorLatency => '지연 시간';
+
+  @override
+  String get nodeInspectorServiceCache => '서비스 가용성';
 }

@@ -4288,4 +4288,97 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get httpConditionTip =>
       'Conditions on one field match any of them, on different fields all.';
+
+  @override
+  String get nodeInspector => 'Node inspector';
+
+  @override
+  String get nodeInspectorCurrentOutbound => 'Current outbound';
+
+  @override
+  String get nodeInspectorSelectTarget => 'Switch target';
+
+  @override
+  String get nodeInspectorChain => 'Chain resolution';
+
+  @override
+  String get nodeInspectorChainIncomplete => 'Incomplete chain';
+
+  @override
+  String get nodeInspectorChainLoop => 'Chain loop detected';
+
+  @override
+  String get nodeInspectorChainMissing => 'Target node not found';
+
+  @override
+  String get nodeInspectorChainTerminal => 'Terminal';
+
+  @override
+  String get nodeInspectorChainViaDialer => 'Via dialer-proxy';
+
+  @override
+  String get nodeInspectorEntryIp => 'Entry IP';
+
+  @override
+  String get nodeInspectorEntryUnknown => 'Entry unknown';
+
+  @override
+  String get nodeInspectorExitIp => 'Exit IP';
+
+  @override
+  String get nodeInspectorRelay => 'Relay';
+
+  @override
+  String get nodeInspectorResidential => 'Residential';
+
+  @override
+  String get nodeInspectorConnectivity => 'Connectivity test';
+
+  @override
+  String get nodeInspectorConnectivityTestAll => 'Test all';
+
+  @override
+  String get nodeInspectorSpeedTest => 'Speed test';
+
+  @override
+  String get nodeInspectorSpeedTestStart => 'Start speed test';
+
+  @override
+  String get nodeInspectorSpeedTestTesting => 'Testing...';
+
+  @override
+  String get nodeInspectorSpeedTestIncomplete => 'Incomplete';
+
+  @override
+  String get nodeInspectorSpeedTestFailed => 'Speed test failed';
+
+  @override
+  String get nodeInspectorSpeedTestDownloaded => 'Downloaded';
+
+  @override
+  String get nodeInspectorSpeedTestDuration => 'Duration';
+
+  @override
+  String get nodeInspectorMultiSourceIp => 'Multi-source IP lookup';
+
+  @override
+  String get nodeInspectorMultiSourceCheck => 'Check all sources';
+
+  @override
+  String get nodeInspectorSourceSuccess => 'Success';
+
+  @override
+  String get nodeInspectorIsp => 'ISP';
+
+  @override
+  String get nodeInspectorGroups => 'Proxy groups';
+
+  @override
+  String get nodeInspectorLeafNodes => 'Nodes';
+
+  @override
+  String get nodeInspectorLatency => 'Latency';
+
+  @override
+  String get nodeInspectorServiceCache => 'Service availability';
 }

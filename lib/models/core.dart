@@ -586,6 +586,32 @@ abstract class ServiceCheckItem with _$ServiceCheckItem {
 }
 
 @freezed
+abstract class SpeedTestParams with _$SpeedTestParams {
+  const factory SpeedTestParams({
+    @JsonKey(name: 'proxy-name') @Default('') String proxyName,
+    required String url,
+    required int timeout,
+  }) = _SpeedTestParams;
+
+  factory SpeedTestParams.fromJson(Map<String, Object?> json) =>
+      _$SpeedTestParamsFromJson(json);
+}
+
+@freezed
+abstract class SpeedTestResult with _$SpeedTestResult {
+  const factory SpeedTestResult({
+    @Default(0) int bytes,
+    @JsonKey(name: 'duration-ms') @Default(0) int durationMs,
+    @Default(0) double mbps,
+    @Default(false) bool incomplete,
+    String? error,
+  }) = _SpeedTestResult;
+
+  factory SpeedTestResult.fromJson(Map<String, Object?> json) =>
+      _$SpeedTestResultFromJson(json);
+}
+
+@freezed
 abstract class CoreMemoryStats with _$CoreMemoryStats {
   const factory CoreMemoryStats({
     @Default(0) int rss,

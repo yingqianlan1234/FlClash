@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"errors"
 	"net/netip"
 	"strings"
 	"sync"
@@ -81,7 +82,12 @@ func handleOutboundIp(params *OutboundIpParams) *OutboundIpResult {
 		case answer := <-answers:
 			inFlight--
 			if answer != nil {
-				return answer
+				if answer.Error == "" {
+					return answer
+				}
+				if len(params.Urls) == 1 {
+					return failure(answer.Error)
+				}
 			}
 			start()
 		case <-stagger.C:
@@ -127,6 +133,9 @@ func probeOutboundIpSource(ctx context.Context, url string, proxyName string, ti
 		maxBody:   outboundIpMaxBody,
 		recorder:  hits,
 	})
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) || (result != nil && result.Error == probeErrorTimeout) {
+		return &OutboundIpResult{Error: probeErrorTimeout}
+	}
 	if result == nil || result.Error != "" || result.StatusCode != http.StatusOK || !mentionsIp(result.Body) {
 		return nil
 	}

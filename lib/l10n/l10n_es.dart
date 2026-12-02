@@ -4335,4 +4335,97 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get httpConditionTip =>
       'Las condiciones de un mismo campo se cumplen con una de ellas; las de campos distintos, todas.';
+
+  @override
+  String get nodeInspector => 'Inspector de nodos';
+
+  @override
+  String get nodeInspectorCurrentOutbound => 'Salida actual';
+
+  @override
+  String get nodeInspectorSelectTarget => 'Cambiar objetivo';
+
+  @override
+  String get nodeInspectorChain => 'Resolución de cadena';
+
+  @override
+  String get nodeInspectorChainIncomplete => 'Cadena incompleta';
+
+  @override
+  String get nodeInspectorChainLoop => 'Bucle detectado';
+
+  @override
+  String get nodeInspectorChainMissing => 'Nodo objetivo no encontrado';
+
+  @override
+  String get nodeInspectorChainTerminal => 'Terminal';
+
+  @override
+  String get nodeInspectorChainViaDialer => 'Vía dialer-proxy';
+
+  @override
+  String get nodeInspectorEntryIp => 'IP de entrada';
+
+  @override
+  String get nodeInspectorEntryUnknown => 'Entrada desconocida';
+
+  @override
+  String get nodeInspectorExitIp => 'IP de salida';
+
+  @override
+  String get nodeInspectorRelay => 'Retransmisión';
+
+  @override
+  String get nodeInspectorResidential => 'Residencial';
+
+  @override
+  String get nodeInspectorConnectivity => 'Prueba de conectividad';
+
+  @override
+  String get nodeInspectorConnectivityTestAll => 'Probar todo';
+
+  @override
+  String get nodeInspectorSpeedTest => 'Prueba de velocidad';
+
+  @override
+  String get nodeInspectorSpeedTestStart => 'Iniciar prueba';
+
+  @override
+  String get nodeInspectorSpeedTestTesting => 'Probando…';
+
+  @override
+  String get nodeInspectorSpeedTestIncomplete => 'Incompleto';
+
+  @override
+  String get nodeInspectorSpeedTestFailed => 'Error en la prueba de velocidad';
+
+  @override
+  String get nodeInspectorSpeedTestDownloaded => 'Descargado';
+
+  @override
+  String get nodeInspectorSpeedTestDuration => 'Duración';
+
+  @override
+  String get nodeInspectorMultiSourceIp => 'Consulta IP multifuente';
+
+  @override
+  String get nodeInspectorMultiSourceCheck => 'Consultar todas las fuentes';
+
+  @override
+  String get nodeInspectorSourceSuccess => 'Correcto';
+
+  @override
+  String get nodeInspectorIsp => 'ISP';
+
+  @override
+  String get nodeInspectorGroups => 'Grupos de proxy';
+
+  @override
+  String get nodeInspectorLeafNodes => 'Nodos';
+
+  @override
+  String get nodeInspectorLatency => 'Latencia';
+
+  @override
+  String get nodeInspectorServiceCache => 'Disponibilidad de servicios';
 }

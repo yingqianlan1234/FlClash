@@ -7529,6 +7529,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Conditions on one field match any of them, on different fields all.'**
   String get httpConditionTip;
+
+  /// No description provided for @nodeInspector.
+  ///
+  /// In en, this message translates to:
+  /// **'Node inspector'**
+  String get nodeInspector;
+
+  /// No description provided for @nodeInspectorCurrentOutbound.
+  ///
+  /// In en, this message translates to:
+  /// **'Current outbound'**
+  String get nodeInspectorCurrentOutbound;
+
+  /// No description provided for @nodeInspectorSelectTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch target'**
+  String get nodeInspectorSelectTarget;
+
+  /// No description provided for @nodeInspectorChain.
+  ///
+  /// In en, this message translates to:
+  /// **'Chain resolution'**
+  String get nodeInspectorChain;
+
+  /// No description provided for @nodeInspectorChainIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete chain'**
+  String get nodeInspectorChainIncomplete;
+
+  /// No description provided for @nodeInspectorChainLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'Chain loop detected'**
+  String get nodeInspectorChainLoop;
+
+  /// No description provided for @nodeInspectorChainMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Target node not found'**
+  String get nodeInspectorChainMissing;
+
+  /// No description provided for @nodeInspectorChainTerminal.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal'**
+  String get nodeInspectorChainTerminal;
+
+  /// No description provided for @nodeInspectorChainViaDialer.
+  ///
+  /// In en, this message translates to:
+  /// **'Via dialer-proxy'**
+  String get nodeInspectorChainViaDialer;
+
+  /// No description provided for @nodeInspectorEntryIp.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry IP'**
+  String get nodeInspectorEntryIp;
+
+  /// No description provided for @nodeInspectorEntryUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry unknown'**
+  String get nodeInspectorEntryUnknown;
+
+  /// No description provided for @nodeInspectorExitIp.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit IP'**
+  String get nodeInspectorExitIp;
+
+  /// No description provided for @nodeInspectorRelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay'**
+  String get nodeInspectorRelay;
+
+  /// No description provided for @nodeInspectorResidential.
+  ///
+  /// In en, this message translates to:
+  /// **'Residential'**
+  String get nodeInspectorResidential;
+
+  /// No description provided for @nodeInspectorConnectivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Connectivity test'**
+  String get nodeInspectorConnectivity;
+
+  /// No description provided for @nodeInspectorConnectivityTestAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Test all'**
+  String get nodeInspectorConnectivityTestAll;
+
+  /// No description provided for @nodeInspectorSpeedTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed test'**
+  String get nodeInspectorSpeedTest;
+
+  /// No description provided for @nodeInspectorSpeedTestStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start speed test'**
+  String get nodeInspectorSpeedTestStart;
+
+  /// No description provided for @nodeInspectorSpeedTestTesting.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing...'**
+  String get nodeInspectorSpeedTestTesting;
+
+  /// No description provided for @nodeInspectorSpeedTestIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete'**
+  String get nodeInspectorSpeedTestIncomplete;
+
+  /// No description provided for @nodeInspectorSpeedTestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed test failed'**
+  String get nodeInspectorSpeedTestFailed;
+
+  /// No description provided for @nodeInspectorSpeedTestDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded'**
+  String get nodeInspectorSpeedTestDownloaded;
+
+  /// No description provided for @nodeInspectorSpeedTestDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get nodeInspectorSpeedTestDuration;
+
+  /// No description provided for @nodeInspectorMultiSourceIp.
+  ///
+  /// In en, this message translates to:
+  /// **'Multi-source IP lookup'**
+  String get nodeInspectorMultiSourceIp;
+
+  /// No description provided for @nodeInspectorMultiSourceCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check all sources'**
+  String get nodeInspectorMultiSourceCheck;
+
+  /// No description provided for @nodeInspectorSourceSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Success'**
+  String get nodeInspectorSourceSuccess;
+
+  /// No description provided for @nodeInspectorIsp.
+  ///
+  /// In en, this message translates to:
+  /// **'ISP'**
+  String get nodeInspectorIsp;
+
+  /// No description provided for @nodeInspectorGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy groups'**
+  String get nodeInspectorGroups;
+
+  /// No description provided for @nodeInspectorLeafNodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Nodes'**
+  String get nodeInspectorLeafNodes;
+
+  /// No description provided for @nodeInspectorLatency.
+  ///
+  /// In en, this message translates to:
+  /// **'Latency'**
+  String get nodeInspectorLatency;
+
+  /// No description provided for @nodeInspectorServiceCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Service availability'**
+  String get nodeInspectorServiceCache;
 }
 
 class _AppLocalizationsDelegate

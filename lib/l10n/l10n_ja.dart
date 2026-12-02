@@ -4083,4 +4083,97 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get httpConditionTip => '同じフィールドの条件はいずれか一つ、異なるフィールドの条件はすべてに一致します。';
+
+  @override
+  String get nodeInspector => 'ノード診断';
+
+  @override
+  String get nodeInspectorCurrentOutbound => '現在のアウトバウンド';
+
+  @override
+  String get nodeInspectorSelectTarget => '対象を切り替え';
+
+  @override
+  String get nodeInspectorChain => 'チェーン解析';
+
+  @override
+  String get nodeInspectorChainIncomplete => '不完全なチェーン';
+
+  @override
+  String get nodeInspectorChainLoop => 'ループを検出しました';
+
+  @override
+  String get nodeInspectorChainMissing => '対象ノードが見つかりません';
+
+  @override
+  String get nodeInspectorChainTerminal => '終端';
+
+  @override
+  String get nodeInspectorChainViaDialer => 'dialer-proxy 経由';
+
+  @override
+  String get nodeInspectorEntryIp => '入口 IP';
+
+  @override
+  String get nodeInspectorEntryUnknown => '入口不明';
+
+  @override
+  String get nodeInspectorExitIp => '出口 IP';
+
+  @override
+  String get nodeInspectorRelay => '中継';
+
+  @override
+  String get nodeInspectorResidential => '住宅用';
+
+  @override
+  String get nodeInspectorConnectivity => '接続テスト';
+
+  @override
+  String get nodeInspectorConnectivityTestAll => 'すべてテスト';
+
+  @override
+  String get nodeInspectorSpeedTest => '速度テスト';
+
+  @override
+  String get nodeInspectorSpeedTestStart => '測定を開始';
+
+  @override
+  String get nodeInspectorSpeedTestTesting => '測定中…';
+
+  @override
+  String get nodeInspectorSpeedTestIncomplete => '未完了';
+
+  @override
+  String get nodeInspectorSpeedTestFailed => '速度テストに失敗しました';
+
+  @override
+  String get nodeInspectorSpeedTestDownloaded => 'ダウンロード済み';
+
+  @override
+  String get nodeInspectorSpeedTestDuration => '所要時間';
+
+  @override
+  String get nodeInspectorMultiSourceIp => 'マルチソース IP 照会';
+
+  @override
+  String get nodeInspectorMultiSourceCheck => '全ソースを照会';
+
+  @override
+  String get nodeInspectorSourceSuccess => '成功';
+
+  @override
+  String get nodeInspectorIsp => 'ISP';
+
+  @override
+  String get nodeInspectorGroups => 'プロキシグループ';
+
+  @override
+  String get nodeInspectorLeafNodes => 'ノード';
+
+  @override
+  String get nodeInspectorLatency => '遅延';
+
+  @override
+  String get nodeInspectorServiceCache => 'サービス可用性';
 }

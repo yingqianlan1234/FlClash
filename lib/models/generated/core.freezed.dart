@@ -10464,6 +10464,564 @@ as List<RouteHit>,
 
 
 /// @nodoc
+mixin _$SpeedTestParams {
+
+@JsonKey(name: 'proxy-name') String get proxyName; String get url; int get timeout;
+/// Create a copy of SpeedTestParams
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$SpeedTestParamsCopyWith<SpeedTestParams> get copyWith => _$SpeedTestParamsCopyWithImpl<SpeedTestParams>(this as SpeedTestParams, _$identity);
+
+  /// Serializes this SpeedTestParams to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as SpeedTestParams;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SpeedTestParams&&(identical(other.proxyName, _this.proxyName) || other.proxyName == _this.proxyName)&&(identical(other.url, _this.url) || other.url == _this.url)&&(identical(other.timeout, _this.timeout) || other.timeout == _this.timeout));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as SpeedTestParams;
+  return Object.hash(runtimeType,_this.proxyName,_this.url,_this.timeout);
+}
+
+@override
+String toString() {
+  final _this = this as SpeedTestParams;
+  return 'SpeedTestParams(proxyName: ${_this.proxyName}, url: ${_this.url}, timeout: ${_this.timeout})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $SpeedTestParamsCopyWith<$Res>  {
+  factory $SpeedTestParamsCopyWith(SpeedTestParams value, $Res Function(SpeedTestParams) _then) = _$SpeedTestParamsCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(name: 'proxy-name') String proxyName, String url, int timeout
+});
+
+
+
+
+}
+/// @nodoc
+class _$SpeedTestParamsCopyWithImpl<$Res>
+    implements $SpeedTestParamsCopyWith<$Res> {
+  _$SpeedTestParamsCopyWithImpl(this._self, this._then);
+
+  final SpeedTestParams _self;
+  final $Res Function(SpeedTestParams) _then;
+
+/// Create a copy of SpeedTestParams
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? proxyName = null,Object? url = null,Object? timeout = null,}) {
+  return _then(SpeedTestParams(
+proxyName: null == proxyName ? _self.proxyName : proxyName // ignore: cast_nullable_to_non_nullable
+as String,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String,timeout: null == timeout ? _self.timeout : timeout // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [SpeedTestParams].
+extension SpeedTestParamsPatterns on SpeedTestParams {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _SpeedTestParams value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _SpeedTestParams() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _SpeedTestParams value)  $default,){
+final _that = this;
+switch (_that) {
+case _SpeedTestParams():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _SpeedTestParams value)?  $default,){
+final _that = this;
+switch (_that) {
+case _SpeedTestParams() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'proxy-name')  String proxyName,  String url,  int timeout)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _SpeedTestParams() when $default != null:
+return $default(_that.proxyName,_that.url,_that.timeout);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'proxy-name')  String proxyName,  String url,  int timeout)  $default,) {final _that = this;
+switch (_that) {
+case _SpeedTestParams():
+return $default(_that.proxyName,_that.url,_that.timeout);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'proxy-name')  String proxyName,  String url,  int timeout)?  $default,) {final _that = this;
+switch (_that) {
+case _SpeedTestParams() when $default != null:
+return $default(_that.proxyName,_that.url,_that.timeout);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _SpeedTestParams implements SpeedTestParams {
+  const _SpeedTestParams({@JsonKey(name: 'proxy-name') this.proxyName = '', required this.url, required this.timeout});
+  factory _SpeedTestParams.fromJson(Map<String, dynamic> json) => _$SpeedTestParamsFromJson(json);
+
+@override@JsonKey(name: 'proxy-name') final  String proxyName;
+@override final  String url;
+@override final  int timeout;
+
+/// Create a copy of SpeedTestParams
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$SpeedTestParamsCopyWith<_SpeedTestParams> get copyWith => __$SpeedTestParamsCopyWithImpl<_SpeedTestParams>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$SpeedTestParamsToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SpeedTestParams&&(identical(other.proxyName, proxyName) || other.proxyName == proxyName)&&(identical(other.url, url) || other.url == url)&&(identical(other.timeout, timeout) || other.timeout == timeout));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,proxyName,url,timeout);
+}
+
+@override
+String toString() {
+    return 'SpeedTestParams(proxyName: $proxyName, url: $url, timeout: $timeout)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$SpeedTestParamsCopyWith<$Res> implements $SpeedTestParamsCopyWith<$Res> {
+  factory _$SpeedTestParamsCopyWith(_SpeedTestParams value, $Res Function(_SpeedTestParams) _then) = __$SpeedTestParamsCopyWithImpl;
+@override @useResult
+$Res call({
+@JsonKey(name: 'proxy-name') String proxyName, String url, int timeout
+});
+
+
+
+
+}
+/// @nodoc
+class __$SpeedTestParamsCopyWithImpl<$Res>
+    implements _$SpeedTestParamsCopyWith<$Res> {
+  __$SpeedTestParamsCopyWithImpl(this._self, this._then);
+
+  final _SpeedTestParams _self;
+  final $Res Function(_SpeedTestParams) _then;
+
+/// Create a copy of SpeedTestParams
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? proxyName = null,Object? url = null,Object? timeout = null,}) {
+  return _then(_SpeedTestParams(
+proxyName: null == proxyName ? _self.proxyName : proxyName // ignore: cast_nullable_to_non_nullable
+as String,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String,timeout: null == timeout ? _self.timeout : timeout // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$SpeedTestResult {
+
+ int get bytes;@JsonKey(name: 'duration-ms') int get durationMs; double get mbps; bool get incomplete; String? get error;
+/// Create a copy of SpeedTestResult
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$SpeedTestResultCopyWith<SpeedTestResult> get copyWith => _$SpeedTestResultCopyWithImpl<SpeedTestResult>(this as SpeedTestResult, _$identity);
+
+  /// Serializes this SpeedTestResult to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as SpeedTestResult;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SpeedTestResult&&(identical(other.bytes, _this.bytes) || other.bytes == _this.bytes)&&(identical(other.durationMs, _this.durationMs) || other.durationMs == _this.durationMs)&&(identical(other.mbps, _this.mbps) || other.mbps == _this.mbps)&&(identical(other.incomplete, _this.incomplete) || other.incomplete == _this.incomplete)&&(identical(other.error, _this.error) || other.error == _this.error));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as SpeedTestResult;
+  return Object.hash(runtimeType,_this.bytes,_this.durationMs,_this.mbps,_this.incomplete,_this.error);
+}
+
+@override
+String toString() {
+  final _this = this as SpeedTestResult;
+  return 'SpeedTestResult(bytes: ${_this.bytes}, durationMs: ${_this.durationMs}, mbps: ${_this.mbps}, incomplete: ${_this.incomplete}, error: ${_this.error})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $SpeedTestResultCopyWith<$Res>  {
+  factory $SpeedTestResultCopyWith(SpeedTestResult value, $Res Function(SpeedTestResult) _then) = _$SpeedTestResultCopyWithImpl;
+@useResult
+$Res call({
+ int bytes,@JsonKey(name: 'duration-ms') int durationMs, double mbps, bool incomplete, String? error
+});
+
+
+
+
+}
+/// @nodoc
+class _$SpeedTestResultCopyWithImpl<$Res>
+    implements $SpeedTestResultCopyWith<$Res> {
+  _$SpeedTestResultCopyWithImpl(this._self, this._then);
+
+  final SpeedTestResult _self;
+  final $Res Function(SpeedTestResult) _then;
+
+/// Create a copy of SpeedTestResult
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? bytes = null,Object? durationMs = null,Object? mbps = null,Object? incomplete = null,Object? error = freezed,}) {
+  return _then(SpeedTestResult(
+bytes: null == bytes ? _self.bytes : bytes // ignore: cast_nullable_to_non_nullable
+as int,durationMs: null == durationMs ? _self.durationMs : durationMs // ignore: cast_nullable_to_non_nullable
+as int,mbps: null == mbps ? _self.mbps : mbps // ignore: cast_nullable_to_non_nullable
+as double,incomplete: null == incomplete ? _self.incomplete : incomplete // ignore: cast_nullable_to_non_nullable
+as bool,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [SpeedTestResult].
+extension SpeedTestResultPatterns on SpeedTestResult {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _SpeedTestResult value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _SpeedTestResult() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _SpeedTestResult value)  $default,){
+final _that = this;
+switch (_that) {
+case _SpeedTestResult():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _SpeedTestResult value)?  $default,){
+final _that = this;
+switch (_that) {
+case _SpeedTestResult() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int bytes, @JsonKey(name: 'duration-ms')  int durationMs,  double mbps,  bool incomplete,  String? error)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _SpeedTestResult() when $default != null:
+return $default(_that.bytes,_that.durationMs,_that.mbps,_that.incomplete,_that.error);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int bytes, @JsonKey(name: 'duration-ms')  int durationMs,  double mbps,  bool incomplete,  String? error)  $default,) {final _that = this;
+switch (_that) {
+case _SpeedTestResult():
+return $default(_that.bytes,_that.durationMs,_that.mbps,_that.incomplete,_that.error);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int bytes, @JsonKey(name: 'duration-ms')  int durationMs,  double mbps,  bool incomplete,  String? error)?  $default,) {final _that = this;
+switch (_that) {
+case _SpeedTestResult() when $default != null:
+return $default(_that.bytes,_that.durationMs,_that.mbps,_that.incomplete,_that.error);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _SpeedTestResult implements SpeedTestResult {
+  const _SpeedTestResult({this.bytes = 0, @JsonKey(name: 'duration-ms') this.durationMs = 0, this.mbps = 0, this.incomplete = false, this.error});
+  factory _SpeedTestResult.fromJson(Map<String, dynamic> json) => _$SpeedTestResultFromJson(json);
+
+@override@JsonKey() final  int bytes;
+@override@JsonKey(name: 'duration-ms') final  int durationMs;
+@override@JsonKey() final  double mbps;
+@override@JsonKey() final  bool incomplete;
+@override final  String? error;
+
+/// Create a copy of SpeedTestResult
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$SpeedTestResultCopyWith<_SpeedTestResult> get copyWith => __$SpeedTestResultCopyWithImpl<_SpeedTestResult>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$SpeedTestResultToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SpeedTestResult&&(identical(other.bytes, bytes) || other.bytes == bytes)&&(identical(other.durationMs, durationMs) || other.durationMs == durationMs)&&(identical(other.mbps, mbps) || other.mbps == mbps)&&(identical(other.incomplete, incomplete) || other.incomplete == incomplete)&&(identical(other.error, error) || other.error == error));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,bytes,durationMs,mbps,incomplete,error);
+}
+
+@override
+String toString() {
+    return 'SpeedTestResult(bytes: $bytes, durationMs: $durationMs, mbps: $mbps, incomplete: $incomplete, error: $error)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$SpeedTestResultCopyWith<$Res> implements $SpeedTestResultCopyWith<$Res> {
+  factory _$SpeedTestResultCopyWith(_SpeedTestResult value, $Res Function(_SpeedTestResult) _then) = __$SpeedTestResultCopyWithImpl;
+@override @useResult
+$Res call({
+ int bytes,@JsonKey(name: 'duration-ms') int durationMs, double mbps, bool incomplete, String? error
+});
+
+
+
+
+}
+/// @nodoc
+class __$SpeedTestResultCopyWithImpl<$Res>
+    implements _$SpeedTestResultCopyWith<$Res> {
+  __$SpeedTestResultCopyWithImpl(this._self, this._then);
+
+  final _SpeedTestResult _self;
+  final $Res Function(_SpeedTestResult) _then;
+
+/// Create a copy of SpeedTestResult
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? bytes = null,Object? durationMs = null,Object? mbps = null,Object? incomplete = null,Object? error = freezed,}) {
+  return _then(_SpeedTestResult(
+bytes: null == bytes ? _self.bytes : bytes // ignore: cast_nullable_to_non_nullable
+as int,durationMs: null == durationMs ? _self.durationMs : durationMs // ignore: cast_nullable_to_non_nullable
+as int,mbps: null == mbps ? _self.mbps : mbps // ignore: cast_nullable_to_non_nullable
+as double,incomplete: null == incomplete ? _self.incomplete : incomplete // ignore: cast_nullable_to_non_nullable
+as bool,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$CoreMemoryStats {
 
  int get rss;@JsonKey(name: 'heap-inuse') int get heapInuse;@JsonKey(name: 'heap-idle') int get heapIdle;@JsonKey(name: 'stack-inuse') int get stackInuse;@JsonKey(name: 'runtime-other') int get runtimeOther;

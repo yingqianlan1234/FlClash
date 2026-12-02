@@ -4338,4 +4338,97 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get httpConditionTip =>
       'Les conditions d’un même champ en demandent une seule, celles de champs différents toutes.';
+
+  @override
+  String get nodeInspector => 'Inspecteur de nœud';
+
+  @override
+  String get nodeInspectorCurrentOutbound => 'Sortie actuelle';
+
+  @override
+  String get nodeInspectorSelectTarget => 'Changer de cible';
+
+  @override
+  String get nodeInspectorChain => 'Chaîne de routage';
+
+  @override
+  String get nodeInspectorChainIncomplete => 'Chaîne incomplète';
+
+  @override
+  String get nodeInspectorChainLoop => 'Boucle détectée';
+
+  @override
+  String get nodeInspectorChainMissing => 'Nœud cible introuvable';
+
+  @override
+  String get nodeInspectorChainTerminal => 'Terminal';
+
+  @override
+  String get nodeInspectorChainViaDialer => 'Via dialer-proxy';
+
+  @override
+  String get nodeInspectorEntryIp => 'IP d’entrée';
+
+  @override
+  String get nodeInspectorEntryUnknown => 'Entrée inconnue';
+
+  @override
+  String get nodeInspectorExitIp => 'IP de sortie';
+
+  @override
+  String get nodeInspectorRelay => 'Relais';
+
+  @override
+  String get nodeInspectorResidential => 'Résidentiel';
+
+  @override
+  String get nodeInspectorConnectivity => 'Test de connectivité';
+
+  @override
+  String get nodeInspectorConnectivityTestAll => 'Tout tester';
+
+  @override
+  String get nodeInspectorSpeedTest => 'Test de débit';
+
+  @override
+  String get nodeInspectorSpeedTestStart => 'Lancer le test';
+
+  @override
+  String get nodeInspectorSpeedTestTesting => 'Test en cours…';
+
+  @override
+  String get nodeInspectorSpeedTestIncomplete => 'Incomplet';
+
+  @override
+  String get nodeInspectorSpeedTestFailed => 'Échec du test de débit';
+
+  @override
+  String get nodeInspectorSpeedTestDownloaded => 'Téléchargé';
+
+  @override
+  String get nodeInspectorSpeedTestDuration => 'Durée';
+
+  @override
+  String get nodeInspectorMultiSourceIp => 'Vérification IP multi-sources';
+
+  @override
+  String get nodeInspectorMultiSourceCheck => 'Vérifier toutes les sources';
+
+  @override
+  String get nodeInspectorSourceSuccess => 'Réussi';
+
+  @override
+  String get nodeInspectorIsp => 'FAI';
+
+  @override
+  String get nodeInspectorGroups => 'Groupes de proxy';
+
+  @override
+  String get nodeInspectorLeafNodes => 'Nœuds';
+
+  @override
+  String get nodeInspectorLatency => 'Latence';
+
+  @override
+  String get nodeInspectorServiceCache => 'Disponibilité des services';
 }

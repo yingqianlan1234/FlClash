@@ -13,13 +13,13 @@ import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
+import 'package:fl_clash/views/node_inspector/node_inspector.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/shapes/shapes.dart';
 
 import 'card.dart';
-import 'package:prism_ui/prism_ui.dart';
 
 const _builtinOutbounds = {'DIRECT', 'REJECT', 'REJECT-DROP', 'PASS'};
 
@@ -99,6 +99,10 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard> {
       duration: context.motionDuration(commonDuration),
       builder: (context, root, child) => DashboardCard(
         padding: EdgeInsets.zero,
+        onTap: () => BaseNavigator.push(
+          context,
+          const NodeInspectorView(initialTarget: routedOutbound),
+        ),
         semanticLabel: rootAccess
             ? '${appLocalizations.status} ${appLocalizations.root}'
             : appLocalizations.status,

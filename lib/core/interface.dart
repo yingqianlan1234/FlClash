@@ -392,6 +392,16 @@ abstract class CoreHandlerInterface {
     );
   }
 
+  Future<SpeedTestResult> speedTest(SpeedTestParams params) {
+    return _query(
+      CoreMethod.probeSpeedTest,
+      _model(SpeedTestResult.fromJson),
+      arguments: params.toJson(),
+      timeout:
+          Duration(milliseconds: params.timeout) + const Duration(seconds: 10),
+    );
+  }
+
   Future<MitmCertificate?> getMitmCertificate() {
     return _find(CoreMethod.mitmCertificate, _model(MitmCertificate.fromJson));
   }

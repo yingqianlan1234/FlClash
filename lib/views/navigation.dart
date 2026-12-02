@@ -53,6 +53,12 @@ class Navigation implements NavigationPort {
         modes: openLogs ? [NavigationItemMode.more] : [],
       ),
       NavigationItem(
+        glyph: AppGlyphs.radar,
+        label: PageLabel.nodeInspector,
+        builder: (_) => const NodeInspectorView(),
+        modes: [NavigationItemMode.more],
+      ),
+      NavigationItem(
         glyph: AppGlyphs.tools,
         label: PageLabel.tools,
         builder: (_) => const ToolsView(),

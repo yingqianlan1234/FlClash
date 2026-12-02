@@ -191,6 +191,12 @@ class _RecordingCoreHandler extends CoreHandlerInterface {
         'route-version': 3,
         'held': [true, false],
       },
+      CoreMethod.probeSpeedTest => {
+        'bytes': 1048576,
+        'duration-ms': 500,
+        'mbps': 16.777216,
+        'incomplete': false,
+      },
       _ => null,
     };
     return model == null ? result : model(result);
@@ -309,6 +315,17 @@ void main() {
         timeout: 8000,
       ),
     );
+    final speed = await handler.speedTest(
+      const SpeedTestParams(
+        proxyName: 'DIRECT',
+        url: 'https://speed.cloudflare.com/__down?bytes=25000000',
+        timeout: 30000,
+      ),
+    );
+    expect(speed.bytes, 1048576);
+    expect(speed.durationMs, 500);
+    expect(speed.mbps, closeTo(16.777216, 1e-6));
+    expect(speed.incomplete, isFalse);
     await handler.clearEffect(42);
     await handler.getTraffic(true);
     await handler.closeConnection('connection-1');
@@ -349,6 +366,11 @@ void main() {
       'proxy-name': 'DIRECT',
       'test-url': 'https://example.com',
       'timeout': 8000,
+    });
+    expect(handler.calls[CoreMethod.probeSpeedTest], {
+      'proxy-name': 'DIRECT',
+      'url': 'https://speed.cloudflare.com/__down?bytes=25000000',
+      'timeout': 30000,
     });
     expect(handler.calls[CoreMethod.profileClearEffect], {'profile-id': 42});
     expect(handler.calls[CoreMethod.trafficCurrent], {'only-proxy': true});
