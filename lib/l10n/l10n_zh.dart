@@ -3239,6 +3239,47 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dashboardAddableSection => '可添加';
 
   @override
+  String get landingInfo => '落地信息';
+
+  @override
+  String get landingCountry => '国家/地区';
+
+  @override
+  String get landingOrganization => '归属/组织';
+
+  @override
+  String get landingNotQueried => '未查询';
+
+  @override
+  String get landingQuerying => '查询中';
+
+  @override
+  String get landingRefreshing => '刷新中';
+
+  @override
+  String get landingQueryFailed => '查询失败';
+
+  @override
+  String get landingUnknown => '落地未知';
+
+  @override
+  String get landingQualityFailed => '归属查询失败';
+
+  @override
+  String get landingRefresh => '刷新落地信息';
+
+  @override
+  String get landingRetry => '重试落地查询';
+
+  @override
+  String get landingInspect => '查看当前出站的节点体检';
+
+  @override
+  String landingQueryDelay(int delay) {
+    return '落地查询延迟 $delay 毫秒';
+  }
+
+  @override
   String customImportDroppedSubRules(num count, Object label) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

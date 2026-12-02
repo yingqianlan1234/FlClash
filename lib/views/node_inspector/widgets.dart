@@ -676,8 +676,14 @@ class _ExitIpCard extends StatelessWidget {
               value: _countryDisplay(info.countryCode),
             ),
             _KeyValueLine(
-              label: localizations.nodeInspectorIsp,
+              label: localizations.ipOrganization,
               value: quality?.organization ?? '—',
+              maxLines: null,
+            ),
+            _KeyValueLine(
+              label: localizations.nodeInspectorIsp,
+              value: quality?.isp ?? '—',
+              maxLines: null,
             ),
             _KeyValueLine(
               label: localizations.ipAsn,
@@ -738,10 +744,15 @@ class _CopyableIpTitle extends StatelessWidget {
 }
 
 class _KeyValueLine extends StatelessWidget {
-  const _KeyValueLine({required this.label, required this.value});
+  const _KeyValueLine({
+    required this.label,
+    required this.value,
+    this.maxLines = 1,
+  });
 
   final String label;
   final String value;
+  final int? maxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -759,8 +770,8 @@ class _KeyValueLine extends StatelessWidget {
           child: Text(
             value,
             textAlign: TextAlign.end,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            maxLines: maxLines,
+            overflow: maxLines == null ? null : TextOverflow.ellipsis,
             style: AppTextStyle.footnote
                 .of(context, emphasized: true)
                 .toTabular,

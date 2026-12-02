@@ -3273,6 +3273,47 @@ class AppLocalizationsJa extends AppLocalizations {
   String get dashboardAddableSection => '追加できるカード';
 
   @override
+  String get landingInfo => '出口情報';
+
+  @override
+  String get landingCountry => '国・地域';
+
+  @override
+  String get landingOrganization => '組織';
+
+  @override
+  String get landingNotQueried => '未照会';
+
+  @override
+  String get landingQuerying => '照会中';
+
+  @override
+  String get landingRefreshing => '更新中';
+
+  @override
+  String get landingQueryFailed => '照会に失敗しました';
+
+  @override
+  String get landingUnknown => '出口不明';
+
+  @override
+  String get landingQualityFailed => '組織の照会に失敗しました';
+
+  @override
+  String get landingRefresh => '出口情報を更新';
+
+  @override
+  String get landingRetry => '出口情報の照会を再試行';
+
+  @override
+  String get landingInspect => '現在のアウトバウンドノードを診断';
+
+  @override
+  String landingQueryDelay(int delay) {
+    return '出口情報の照会遅延 $delay ミリ秒';
+  }
+
+  @override
   String customImportDroppedSubRules(num count, Object label) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

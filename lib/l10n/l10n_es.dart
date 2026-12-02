@@ -3478,6 +3478,47 @@ class AppLocalizationsEs extends AppLocalizations {
   String get dashboardAddableSection => 'Disponibles para añadir';
 
   @override
+  String get landingInfo => 'Información de salida';
+
+  @override
+  String get landingCountry => 'País o región';
+
+  @override
+  String get landingOrganization => 'Organización';
+
+  @override
+  String get landingNotQueried => 'Sin consultar';
+
+  @override
+  String get landingQuerying => 'Consultando…';
+
+  @override
+  String get landingRefreshing => 'Actualizando…';
+
+  @override
+  String get landingQueryFailed => 'Error de consulta';
+
+  @override
+  String get landingUnknown => 'Salida desconocida';
+
+  @override
+  String get landingQualityFailed => 'No se pudo consultar la organización';
+
+  @override
+  String get landingRefresh => 'Actualizar información de salida';
+
+  @override
+  String get landingRetry => 'Reintentar la consulta de salida';
+
+  @override
+  String get landingInspect => 'Inspeccionar el nodo de salida actual';
+
+  @override
+  String landingQueryDelay(int delay) {
+    return 'Latencia de consulta de salida: $delay milisegundos';
+  }
+
+  @override
   String customImportDroppedSubRules(num count, Object label) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

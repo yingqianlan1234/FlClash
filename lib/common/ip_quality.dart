@@ -226,12 +226,14 @@ _Answer? _fromIpApiCom(String ip, Map<String, dynamic> json) {
     hosting: _flag(json['hosting']),
     mobile: _flag(json['mobile']),
   );
+  final isp = _text(json['isp']);
   return _quality(
     ip,
     IpQualitySource.ipApiCom,
     type ?? IpType.residential,
     inferred: type == null,
-    organization: _text(json['org']) ?? _text(json['isp']),
+    organization: _text(json['org']) ?? isp,
+    isp: isp,
     asn: _asn(json['as']),
     isProxy: _flag(json['proxy']),
   );
@@ -239,7 +241,8 @@ _Answer? _fromIpApiCom(String ip, Map<String, dynamic> json) {
 
 _Answer? _fromIpQuery(String ip, Map<String, dynamic> json) {
   final risk = _object(json['risk']);
-  final isp = _object(json['isp']);
+  final network = _object(json['isp']);
+  final isp = _text(network['isp']);
   final type = _pickType(
     hosting: _flag(risk['is_datacenter']),
     mobile: _flag(risk['is_mobile']),
@@ -249,8 +252,9 @@ _Answer? _fromIpQuery(String ip, Map<String, dynamic> json) {
     IpQualitySource.ipQuery,
     type ?? IpType.residential,
     inferred: type == null,
-    organization: _text(isp['org']) ?? _text(isp['isp']),
-    asn: _asn(isp['asn']),
+    organization: _text(network['org']) ?? isp,
+    isp: isp,
+    asn: _asn(network['asn']),
     isProxy: _flag(risk['is_proxy']),
     isVpn: _flag(risk['is_vpn']),
     isTor: _flag(risk['is_tor']),
@@ -337,6 +341,7 @@ _Answer? _quality(
   IpType? type, {
   bool inferred = false,
   String? organization,
+  String? isp,
   int? asn,
   bool isProxy = false,
   bool isVpn = false,
@@ -351,6 +356,7 @@ _Answer? _quality(
     source: source,
     type: type,
     organization: organization,
+    isp: isp,
     asn: asn,
     isProxy: isProxy,
     isVpn: isVpn,

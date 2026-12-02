@@ -6132,6 +6132,84 @@ abstract class AppLocalizations {
   /// **'Available to add'**
   String get dashboardAddableSection;
 
+  /// No description provided for @landingInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit information'**
+  String get landingInfo;
+
+  /// No description provided for @landingCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Country/region'**
+  String get landingCountry;
+
+  /// No description provided for @landingOrganization.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization'**
+  String get landingOrganization;
+
+  /// No description provided for @landingNotQueried.
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked'**
+  String get landingNotQueried;
+
+  /// No description provided for @landingQuerying.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get landingQuerying;
+
+  /// No description provided for @landingRefreshing.
+  ///
+  /// In en, this message translates to:
+  /// **'Refreshing…'**
+  String get landingRefreshing;
+
+  /// No description provided for @landingQueryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Query failed'**
+  String get landingQueryFailed;
+
+  /// No description provided for @landingUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit unknown'**
+  String get landingUnknown;
+
+  /// No description provided for @landingQualityFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization lookup failed'**
+  String get landingQualityFailed;
+
+  /// No description provided for @landingRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh exit information'**
+  String get landingRefresh;
+
+  /// No description provided for @landingRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry exit lookup'**
+  String get landingRetry;
+
+  /// No description provided for @landingInspect.
+  ///
+  /// In en, this message translates to:
+  /// **'Inspect the current outbound node'**
+  String get landingInspect;
+
+  /// No description provided for @landingQueryDelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit query latency: {delay} milliseconds'**
+  String landingQueryDelay(int delay);
+
   /// No description provided for @customImportDroppedSubRules.
   ///
   /// In en, this message translates to:

@@ -47,9 +47,10 @@ class _FakeInspectorService extends NodeInspectorService {
     info: IpInfo(ip: '203.0.113.88', countryCode: 'US'),
     quality: IpQuality(
       ip: '203.0.113.88',
-      source: IpQualitySource.ipLocate,
+      source: IpQualitySource.ipApiCom,
       type: IpType.residential,
-      organization: 'Home Fiber ISP',
+      organization: 'Example Fiber Network',
+      isp: 'Home Fiber ISP',
       asn: 64502,
     ),
     latencyMs: 128,
@@ -608,7 +609,11 @@ void main() {
 
         expect(find.text('落地 IP'), findsOneWidget);
         expect(find.text('203.0.113.88'), findsWidgets);
+        expect(find.text('组织'), findsOneWidget);
+        expect(find.text('Example Fiber Network'), findsOneWidget);
+        expect(find.text('运营商'), findsNWidgets(2));
         expect(find.text('Home Fiber ISP'), findsWidgets);
+        expect(find.text('AS64502'), findsOneWidget);
         expect(find.text('128 ms'), findsOneWidget);
         expect(find.text('中转'), findsWidgets);
         expect(find.text('家宽'), findsWidgets);

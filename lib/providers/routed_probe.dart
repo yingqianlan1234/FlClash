@@ -203,10 +203,10 @@ mixin RoutedProbe<K, V>
     final retry = _retries.remove(target);
     retry?.cancel();
     final due = _due[target];
-    if (due != null && !due.forced) {
+    if (due != null && due.refresh == null) {
       _due.remove(target);
     }
-    if (retry != null || due != null && !due.forced) {
+    if (retry != null || due != null && due.refresh == null) {
       scheduleMicrotask(() => _forget(target));
     }
     if (_watchers.isEmpty && ref.mounted) {
@@ -231,22 +231,23 @@ mixin RoutedProbe<K, V>
   /// A refresh is the user asking, so it runs for targets nobody watches
   /// too, and waits neither for the route to settle nor for the throttle;
   /// the answer lands in the cache and stays until the route moves.
-  void refresh(Iterable<K> targets) {
+  void refresh(Iterable<K> targets, {bool confirmFailure = true}) {
+    final refresh = confirmFailure ? _Refresh.confirmFailure : _Refresh.once;
     for (final target in targets) {
-      _mark(target, keepValue: true, forced: true);
+      _mark(target, keepValue: true, refresh: refresh);
     }
   }
 
   ProbeEntry<V> _entryOf(K target) => state.entryOf(target);
 
-  void _mark(K target, {bool keepValue = false, bool forced = false}) {
+  void _mark(K target, {bool keepValue = false, _Refresh? refresh}) {
     if (_inFlight.containsKey(target)) {
       return;
     }
     final previous = _due[target];
     _due[target] = (
       keepValue: keepValue || (previous?.keepValue ?? false),
-      forced: forced || (previous?.forced ?? false),
+      refresh: refresh ?? previous?.refresh,
       supersede: previous?.supersede ?? false,
       settle: false,
       retry: null,
@@ -268,17 +269,18 @@ mixin RoutedProbe<K, V>
       return;
     }
     final route = _route;
-    final targets = <K>[];
+    final targets = <K, bool>{};
     final cooled = <K>[];
     final entries = Map<K, ProbeEntry<V>>.of(state.entries);
     final waiting = <K, _Due>{};
     for (final MapEntry(key: target, value: due) in _due.entries) {
-      final wanted = due.forced || _watchers.containsKey(target);
+      final forced = due.refresh != null;
+      final wanted = forced || _watchers.containsKey(target);
       if (!wanted || (_inFlight.containsKey(target) && !due.supersede)) {
         continue;
       }
       final throttled =
-          !due.forced &&
+          !forced &&
           !due.supersede &&
           due.retry != _Retry.confirm &&
           _cooling.containsKey(target) &&
@@ -287,16 +289,18 @@ mixin RoutedProbe<K, V>
         waiting[target] = due;
         continue;
       }
-      targets.add(target);
+      targets[target] = due.refresh == _Refresh.once;
       _landed.remove(target);
       _unverified.remove(target);
       _retries.remove(target)?.cancel();
       _launchPicks[target] = route.picks;
       if (due.retry != _Retry.confirm) cooled.add(target);
       if (due.retry == null) {
+        final retained = due.keepValue ? entries[target] : null;
         entries[target] = ProbeEntry(
           phase: ProbePhase.probing,
-          value: due.keepValue ? entries[target]?.value : null,
+          value: retained?.value,
+          stamp: retained?.value == null ? null : retained?.stamp,
         );
       }
     }
@@ -308,14 +312,15 @@ mixin RoutedProbe<K, V>
     }
     state = RoutedProbeState(entries);
     final run = ++_runs;
-    for (final target in targets) {
+    for (final target in targets.keys) {
       _inFlight[target] = run;
     }
     for (final target in cooled) {
       _cool(target);
     }
-    for (final target in targets) {
-      unawaited(_run(target, route, run));
+    for (final MapEntry(key: target, value: skipConfirmation)
+        in targets.entries) {
+      unawaited(_run(target, route, run, skipConfirmation: skipConfirmation));
     }
   }
 
@@ -333,7 +338,12 @@ mixin RoutedProbe<K, V>
   }
 
   /// A target a newer route asked again belongs to that run from then on.
-  Future<void> _run(K target, RouteState route, int run) async {
+  Future<void> _run(
+    K target,
+    RouteState route,
+    int run, {
+    required bool skipConfirmation,
+  }) async {
     var answers = <K, ProbeAnswer<V>>{};
     try {
       answers = await probe(target, route);
@@ -361,7 +371,7 @@ mixin RoutedProbe<K, V>
           target,
           ProbeEntry(phase: ProbePhase.failed, stamp: stamp),
           entries,
-          timedOut: true,
+          skipConfirmation: true,
         );
       } else {
         entries.remove(target);
@@ -369,10 +379,11 @@ mixin RoutedProbe<K, V>
     } else {
       _staleUnder.remove(target);
       final settled = _settledEntry(answer.value, stamp);
+      final immediate = skipConfirmation || answer.timedOut;
       if (stamp.routeVersion == current.routeVersion) {
-        _show(target, settled, entries, timedOut: answer.timedOut);
+        _show(target, settled, entries, skipConfirmation: immediate);
       } else {
-        _landed[target] = (entry: settled, timedOut: answer.timedOut);
+        _landed[target] = (entry: settled, skipConfirmation: immediate);
         _unverified.add(target);
       }
     }
@@ -423,7 +434,7 @@ mixin RoutedProbe<K, V>
     K target,
     ProbeEntry<V> entry,
     Map<K, ProbeEntry<V>> entries, {
-    bool timedOut = false,
+    bool skipConfirmation = false,
   }) {
     _retries.remove(target)?.cancel();
     if (entry.phase != ProbePhase.failed) {
@@ -443,7 +454,7 @@ mixin RoutedProbe<K, V>
         _sameExits(previous.stamp.hits, stamp.hits);
     // Step zero waits for confirmation. A displayed failure advances to its next check.
     var step = 0;
-    if (timedOut || agrees) {
+    if (skipConfirmation || agrees) {
       entries[target] = entry;
       step = agrees ? min(previous.step + 1, _recheckDelays.length) : 1;
     }
@@ -471,7 +482,7 @@ mixin RoutedProbe<K, V>
     }
     _due[target] = (
       keepValue: true,
-      forced: false,
+      refresh: null,
       supersede: false,
       settle: false,
       retry: retry,
@@ -525,7 +536,7 @@ mixin RoutedProbe<K, V>
           _forgetFailures(target);
           _due[target] = (
             keepValue: true,
-            forced: false,
+            refresh: null,
             supersede: true,
             settle: false,
             retry: null,
@@ -551,7 +562,7 @@ mixin RoutedProbe<K, V>
           _watchers.containsKey(target)) {
         _due[target] = (
           keepValue: false,
-          forced: false,
+          refresh: null,
           supersede: false,
           settle: false,
           retry: null,
@@ -659,7 +670,12 @@ mixin RoutedProbe<K, V>
         stamp: verified,
       );
       if (landing != null) {
-        _show(target, checked, entries, timedOut: landing.timedOut);
+        _show(
+          target,
+          checked,
+          entries,
+          skipConfirmation: landing.skipConfirmation,
+        );
       } else {
         entries[target] = checked;
       }
@@ -696,7 +712,7 @@ mixin RoutedProbe<K, V>
       entries[target] = ProbeEntry(phase: ProbePhase.probing);
       _due[target] = (
         keepValue: false,
-        forced: false,
+        refresh: null,
         supersede: true,
         settle: true,
         retry: null,
@@ -714,7 +730,7 @@ mixin RoutedProbe<K, V>
       entries[target] = ProbeEntry(phase: ProbePhase.probing);
       _due[target] = (
         keepValue: false,
-        forced: false,
+        refresh: null,
         supersede: false,
         settle: false,
         retry: null,
@@ -755,12 +771,14 @@ bool _sameExits(List<RouteHit> previous, List<RouteHit> hits) {
 /// Both keep the displayed verdict. Only confirmation can skip the throttle.
 enum _Retry { confirm, recheck }
 
+enum _Refresh { confirmFailure, once }
+
 typedef _Due = ({
   bool keepValue,
-  bool forced,
+  _Refresh? refresh,
   bool supersede,
   bool settle,
   _Retry? retry,
 });
 
-typedef _Landing<V> = ({ProbeEntry<V> entry, bool timedOut});
+typedef _Landing<V> = ({ProbeEntry<V> entry, bool skipConfirmation});

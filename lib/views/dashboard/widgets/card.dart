@@ -39,6 +39,7 @@ class DashboardCard extends StatelessWidget {
     this.padding,
     this.onTap,
     this.semanticLabel,
+    this.minimumFillOpacity = 0,
     this.clipBehavior = Clip.none,
     this.side = BorderSide.none,
     required this.child,
@@ -47,6 +48,7 @@ class DashboardCard extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final VoidCallback? onTap;
   final String? semanticLabel;
+  final double minimumFillOpacity;
 
   /// Drawn over the content, which may bleed to the card's edge.
   final BorderSide side;
@@ -65,7 +67,10 @@ class DashboardCard extends StatelessWidget {
       child: child,
     );
     final onTap = this.onTap;
-    final color = DashboardColors.of(context).card;
+    final fill = DashboardColors.of(context).card;
+    final color = fill.a < minimumFillOpacity
+        ? fill.withValues(alpha: minimumFillOpacity)
+        : fill;
     final card = Container(
       clipBehavior: clipBehavior,
       decoration: ShapeDecoration(color: color, shape: shape),
@@ -222,6 +227,7 @@ class DashboardCardHeader extends StatelessWidget {
     this.leading = const [],
     this.trailing = const [],
     this.chevron = false,
+    this.wrapTitle = false,
   });
 
   static const height = 24.0;
@@ -234,6 +240,7 @@ class DashboardCardHeader extends StatelessWidget {
   final List<Widget> leading;
   final List<Widget> trailing;
   final bool chevron;
+  final bool wrapTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -259,36 +266,40 @@ class DashboardCardHeader extends StatelessWidget {
         Flexible(
           child: Text(
             title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            maxLines: wrapTitle ? null : 1,
+            overflow: wrapTitle ? null : TextOverflow.ellipsis,
             style: style,
           ),
         ),
         ...leading,
       ],
     );
-    return SizedBox(
-      height: (mobile ? 26 : height) * scale,
-      child: Row(
-        spacing: 8,
-        children: [
-          if (glyph case final glyph?)
-            GlyphIcon(glyph, size: glyphSize, color: iconColor),
-          Expanded(
-            child: end.isEmpty
-                ? start
-                : DashboardCappedRow(
-                    start: start,
-                    end: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 8,
-                      children: end,
-                    ),
+    final header = Row(
+      spacing: 8,
+      children: [
+        if (glyph case final glyph?)
+          GlyphIcon(glyph, size: glyphSize, color: iconColor),
+        Expanded(
+          child: end.isEmpty
+              ? start
+              : DashboardCappedRow(
+                  start: start,
+                  end: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 8,
+                    children: end,
                   ),
-          ),
-        ],
-      ),
+                ),
+        ),
+      ],
     );
+    final minHeight = (mobile ? 26 : height) * scale;
+    return wrapTitle
+        ? ConstrainedBox(
+            constraints: BoxConstraints(minHeight: minHeight),
+            child: header,
+          )
+        : SizedBox(height: minHeight, child: header);
   }
 }
 

@@ -3349,6 +3349,47 @@ class AppLocalizationsKo extends AppLocalizations {
   String get dashboardAddableSection => '추가 가능';
 
   @override
+  String get landingInfo => '출구 정보';
+
+  @override
+  String get landingCountry => '국가/지역';
+
+  @override
+  String get landingOrganization => '조직';
+
+  @override
+  String get landingNotQueried => '조회 안 됨';
+
+  @override
+  String get landingQuerying => '조회 중';
+
+  @override
+  String get landingRefreshing => '새로 고치는 중';
+
+  @override
+  String get landingQueryFailed => '조회 실패';
+
+  @override
+  String get landingUnknown => '출구 알 수 없음';
+
+  @override
+  String get landingQualityFailed => '조직 조회 실패';
+
+  @override
+  String get landingRefresh => '출구 정보 새로 고침';
+
+  @override
+  String get landingRetry => '출구 조회 다시 시도';
+
+  @override
+  String get landingInspect => '현재 아웃바운드 노드 진단';
+
+  @override
+  String landingQueryDelay(int delay) {
+    return '출구 조회 지연 시간 $delay밀리초';
+  }
+
+  @override
   String customImportDroppedSubRules(num count, Object label) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

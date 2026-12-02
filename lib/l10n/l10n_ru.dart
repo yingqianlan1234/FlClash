@@ -3432,6 +3432,47 @@ class AppLocalizationsRu extends AppLocalizations {
   String get dashboardAddableSection => 'Можно добавить';
 
   @override
+  String get landingInfo => 'Сведения о выходе';
+
+  @override
+  String get landingCountry => 'Страна или регион';
+
+  @override
+  String get landingOrganization => 'Организация';
+
+  @override
+  String get landingNotQueried => 'Не проверено';
+
+  @override
+  String get landingQuerying => 'Выполняется запрос…';
+
+  @override
+  String get landingRefreshing => 'Обновление…';
+
+  @override
+  String get landingQueryFailed => 'Ошибка запроса';
+
+  @override
+  String get landingUnknown => 'Выход неизвестен';
+
+  @override
+  String get landingQualityFailed => 'Не удалось узнать организацию';
+
+  @override
+  String get landingRefresh => 'Обновить сведения о выходе';
+
+  @override
+  String get landingRetry => 'Повторить запрос сведений о выходе';
+
+  @override
+  String get landingInspect => 'Проверить текущий исходящий узел';
+
+  @override
+  String landingQueryDelay(int delay) {
+    return 'Задержка запроса сведений о выходе: $delay мс';
+  }
+
+  @override
   String customImportDroppedSubRules(num count, Object label) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

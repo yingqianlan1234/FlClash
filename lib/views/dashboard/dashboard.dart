@@ -368,10 +368,9 @@ class _MobileDashboard extends ConsumerWidget {
                   children: [
                     for (final widget in widgets)
                       _OnScreen(
-                        child: RepaintBoundary(
-                          key: cardKeyOf(widget),
-                          child: widget.card,
-                        ),
+                        key: ValueKey(widget),
+                        item: widget,
+                        cardKey: cardKeyOf(widget),
                       ),
                   ],
                 ),
@@ -387,9 +386,12 @@ class _MobileDashboard extends ConsumerWidget {
 /// Stops a card's tickers, polls and provider updates out of view, where an
 /// update still costs Impeller a frame of the whole screen.
 class _OnScreen extends StatefulWidget {
-  const _OnScreen({required this.child});
+  const _OnScreen({super.key, required this.item, required this.cardKey});
 
-  final Widget child;
+  final DashboardWidget item;
+  final GlobalKey cardKey;
+
+  bool get confirmVisibility => item == DashboardWidget.landingInfo;
 
   @override
   State<_OnScreen> createState() => _OnScreenState();
@@ -397,7 +399,7 @@ class _OnScreen extends StatefulWidget {
 
 class _OnScreenState extends State<_OnScreen> {
   ScrollPosition? _position;
-  var _shown = true;
+  late var _shown = !widget.confirmVisibility;
   var _checkPending = false;
 
   @override
@@ -434,7 +436,7 @@ class _OnScreenState extends State<_OnScreen> {
       return;
     }
     final RenderObject? viewport = RenderAbstractViewport.maybeOf(box);
-    if (viewport is! RenderBox) {
+    if (viewport is! RenderBox || !viewport.hasSize) {
       return;
     }
     final rect = MatrixUtils.transformRect(
@@ -450,6 +452,46 @@ class _OnScreenState extends State<_OnScreen> {
   @override
   Widget build(BuildContext context) {
     _checkAfterLayout();
-    return TickerMode(enabled: _shown, child: widget.child);
+    final child = TickerMode(
+      enabled: _shown,
+      child: RepaintBoundary(
+        key: widget.cardKey,
+        child: widget.item.buildCard(visible: _shown),
+      ),
+    );
+    return widget.confirmVisibility
+        ? _ViewportPaint(onPaint: _checkAfterLayout, child: child)
+        : child;
+  }
+}
+
+class _ViewportPaint extends SingleChildRenderObjectWidget {
+  const _ViewportPaint({required this.onPaint, required super.child});
+
+  final VoidCallback onPaint;
+
+  @override
+  _ViewportPaintBox createRenderObject(BuildContext context) =>
+      _ViewportPaintBox(onPaint);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _ViewportPaintBox renderObject,
+  ) {
+    renderObject.onPaint = onPaint;
+  }
+}
+
+class _ViewportPaintBox extends RenderProxyBox {
+  _ViewportPaintBox(this.onPaint);
+
+  VoidCallback onPaint;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    // A card above can resize without moving the scroll position.
+    onPaint();
+    super.paint(context, offset);
   }
 }

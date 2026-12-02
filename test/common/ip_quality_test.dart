@@ -124,6 +124,7 @@ void main() {
         source: IpQualitySource.ipApiCom,
         type: IpType.hosting,
         organization: 'Example Cloud',
+        isp: 'Example Hosting',
         asn: 64501,
         isProxy: true,
       ),
@@ -146,6 +147,7 @@ void main() {
         source: IpQualitySource.ipQuery,
         type: IpType.mobile,
         organization: 'Example Mobile',
+        isp: 'Example',
         asn: 64502,
         isTor: true,
       ),
@@ -229,6 +231,39 @@ void main() {
       expect(await lookup.result, expected);
     });
   }
+
+  test('an explicit ISP can also supply the organization', () async {
+    final lookup = _lookup({
+      'ip-api.com': _ok({
+        'status': 'success',
+        'hosting': true,
+        'isp': 'Example Network',
+      }),
+    });
+    final quality = await lookup.result;
+
+    expect(quality.organization, 'Example Network');
+    expect(quality.isp, 'Example Network');
+    expect(IpQuality.fromJson(quality.toJson()), quality);
+  });
+
+  test(
+    'a winning organization-only response and old cache have no ISP',
+    () async {
+      final lookup = _lookup({
+        'api.ipquery.io': _ok({
+          'isp': {'org': 'Example Network'},
+          'risk': {'is_mobile': true},
+        }),
+      });
+      final quality = await lookup.result;
+
+      expect(quality.organization, 'Example Network');
+      expect(quality.isp, isNull);
+      final legacy = quality.toJson()..remove('isp');
+      expect(IpQuality.fromJson(legacy), quality);
+    },
+  );
 
   test('looks up the target address instead of the caller', () async {
     final lookup = _lookup({});

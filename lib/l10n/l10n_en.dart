@@ -3441,6 +3441,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboardAddableSection => 'Available to add';
 
   @override
+  String get landingInfo => 'Exit information';
+
+  @override
+  String get landingCountry => 'Country/region';
+
+  @override
+  String get landingOrganization => 'Organization';
+
+  @override
+  String get landingNotQueried => 'Not checked';
+
+  @override
+  String get landingQuerying => 'Checking…';
+
+  @override
+  String get landingRefreshing => 'Refreshing…';
+
+  @override
+  String get landingQueryFailed => 'Query failed';
+
+  @override
+  String get landingUnknown => 'Exit unknown';
+
+  @override
+  String get landingQualityFailed => 'Organization lookup failed';
+
+  @override
+  String get landingRefresh => 'Refresh exit information';
+
+  @override
+  String get landingRetry => 'Retry exit lookup';
+
+  @override
+  String get landingInspect => 'Inspect the current outbound node';
+
+  @override
+  String landingQueryDelay(int delay) {
+    return 'Exit query latency: $delay milliseconds';
+  }
+
+  @override
   String customImportDroppedSubRules(num count, Object label) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/service_probe.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
@@ -81,6 +83,62 @@ void main() {
 
     expect((await asked()).proxyName, directOutbound);
   });
+
+  test(
+    'records elapsed outbound time instead of the Core source delay',
+    () async {
+      when(() => core.outboundIp(any())).thenAnswer((_) async {
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+        return _answer.copyWith(delay: 9000);
+      });
+      final container = build();
+      final arrived = Completer<IpInfo>();
+      container.listen(
+        outboundIpProbeProvider.select((s) => s.valueOf(routedOutbound)),
+        (_, value) {
+          if (value != null) arrived.complete(value);
+        },
+      );
+
+      container.read(outboundIpProbeProvider.notifier).watch(routedOutbound);
+
+      expect((await arrived.future).latencyMs, inInclusiveRange(20, 8999));
+      verify(() => core.outboundIp(any())).called(1);
+    },
+  );
+
+  testWidgets(
+    'a single-round refresh preserves the verified sample until a failure',
+    (tester) async {
+      final refreshing = Completer<OutboundIpResult>();
+      var calls = 0;
+      when(() => core.outboundIp(any())).thenAnswer(
+        (_) => calls++ == 0 ? Future.value(_answer) : refreshing.future,
+      );
+      final container = build();
+      final probe = container.read(outboundIpProbeProvider.notifier);
+      ProbeEntry<IpInfo> entry() =>
+          container.read(outboundIpProbeProvider).entryOf(routedOutbound);
+
+      probe.watch(routedOutbound);
+      await tester.pump();
+      final fresh = entry();
+      expect(fresh.phase, ProbePhase.fresh);
+
+      probe.refresh([routedOutbound], confirmFailure: false);
+      await tester.pump();
+      expect(entry().phase, ProbePhase.probing);
+      expect(entry().value, fresh.value);
+      expect(entry().stamp, fresh.stamp);
+
+      refreshing.complete(_answer.copyWith(error: 'failed'));
+      await tester.pump();
+      expect(entry().phase, ProbePhase.failed);
+      await tester.pump(const Duration(seconds: 6));
+      expect(calls, 2);
+      container.dispose();
+    },
+  );
 
   test('looks a node up through itself', () async {
     when(() => core.outboundIp(any())).thenAnswer((_) async => _answer);
