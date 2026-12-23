@@ -80,88 +80,15 @@ class IrisOverview extends ConsumerWidget {
           child: LayoutBuilder(
             builder: (context, box) {
               final wide = box.maxWidth >= 760;
-              final identity = Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    spacing: 16,
-                    children: [
-                      Expanded(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: AnimatedSwitcher(
-                            duration: context.motionDuration(
-                              const Duration(milliseconds: 160),
-                            ),
-                            child: Text(
-                              status,
-                              key: ValueKey(status),
-                              style: AppTextStyle.display
-                                  .of(context, emphasized: true)
-                                  .copyWith(
-                                    fontSize: wide ? 64 : 48,
-                                    letterSpacing: -1.5,
-                                  ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      IrisPowerSwitch(running: active, suspended: paused),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  PressRegion(
-                    onTap: () =>
-                        showProxiesSheet(context, groupName: group?.name),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: Row(
-                        spacing: 12,
-                        children: [
-                          GlyphIcon(
-                            AppGlyphs.proxies,
-                            size: 20,
-                            color: scheme.onSurface,
-                          ),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  group?.name ?? strings.outboundExit,
-                                  style: DashboardText.label(context),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                AnimatedSwitcher(
-                                  duration: context.motionDuration(
-                                    const Duration(milliseconds: 160),
-                                  ),
-                                  child: Text(
-                                    exit,
-                                    key: ValueKey(exit),
-                                    style: AppTextStyle.headline.of(context),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Text(
-                            delay == null || delay == 0
-                                ? '—'
-                                : delay < 0
-                                ? delayFailureText(delay, strings)
-                                : '$delay ms',
-                            style: DashboardText.label(context),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+              final identity = _identity(
+                context,
+                wide: wide,
+                active: active,
+                paused: paused,
+                status: status,
+                groupName: group?.name,
+                exit: exit,
+                delay: delay,
               );
               final map = _ExitMap(key: ValueKey(target), node: target);
               final line = Container(height: 1, color: scheme.outlineVariant);
@@ -188,32 +115,7 @@ class IrisOverview extends ConsumerWidget {
                   const SizedBox(height: 24),
                   Row(
                     children: [
-                      Expanded(
-                        child: PressRegion(
-                          onTap: () => showProfilesSheet(context),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            child: Row(
-                              spacing: 10,
-                              children: [
-                                GlyphIcon(
-                                  AppGlyphs.dashboard,
-                                  size: 18,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                                Expanded(
-                                  child: Text(
-                                    profile ?? strings.profiles,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTextStyle.body.of(context),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
+                      _profile(context, profile),
                       if (wide)
                         const SizedBox(
                           width: 360,
@@ -232,6 +134,127 @@ class IrisOverview extends ConsumerWidget {
       ),
     );
   }
+
+  Widget _identity(
+    BuildContext context, {
+    required bool wide,
+    required bool active,
+    required bool paused,
+    required String status,
+    required String? groupName,
+    required String exit,
+    required int? delay,
+  }) {
+    final strings = context.appLocalizations;
+    final scheme = context.colorScheme;
+    const display = AppTextStyle.display;
+    final size = wide ? 64.0 : 48.0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          spacing: 16,
+          children: [
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: AnimatedSwitcher(
+                  duration: context.motionDuration(
+                    const Duration(milliseconds: 160),
+                  ),
+                  child: Text(
+                    status,
+                    key: ValueKey(status),
+                    style: AppTextStyle.custom(
+                      context,
+                      size: size,
+                      leading: size * (display.leading / display.size),
+                      weight: display.emphasizedWeight,
+                    ).copyWith(letterSpacing: -1.5),
+                  ),
+                ),
+              ),
+            ),
+            IrisPowerSwitch(running: active, suspended: paused),
+          ],
+        ),
+        const SizedBox(height: 24),
+        PressRegion(
+          onTap: () => showProxiesSheet(context, groupName: groupName),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(
+              spacing: 12,
+              children: [
+                GlyphIcon(AppGlyphs.proxies, size: 20, color: scheme.onSurface),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        groupName ?? strings.outboundExit,
+                        style: DashboardText.label(context),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      AnimatedSwitcher(
+                        duration: context.motionDuration(
+                          const Duration(milliseconds: 160),
+                        ),
+                        child: Text(
+                          exit,
+                          key: ValueKey(exit),
+                          style: AppTextStyle.headline.of(context),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  delay == null || delay == 0
+                      ? '—'
+                      : delay < 0
+                      ? delayFailureText(delay, strings)
+                      : '$delay ms',
+                  style: DashboardText.label(context),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _profile(BuildContext context, String? profile) => Expanded(
+    child: PressRegion(
+      onTap: () => showProfilesSheet(context),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Row(
+          spacing: 10,
+          children: [
+            GlyphIcon(
+              AppGlyphs.dashboard,
+              size: 18,
+              color: context.colorScheme.onSurfaceVariant,
+            ),
+            Expanded(
+              child: Text(
+                profile ?? context.appLocalizations.profiles,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyle.body.of(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _ExitMap extends ConsumerStatefulWidget {
