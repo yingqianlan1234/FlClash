@@ -1,3 +1,4 @@
+import 'package:fl_clash/ui/iris_theme.dart';
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
@@ -25,9 +26,11 @@ class InitErrorApp extends StatelessWidget {
 
   ThemeData _theme(Brightness brightness) {
     return ThemeData(
-      colorScheme: seededColorScheme(
-        seedColor: const Color(defaultPrimaryColor),
-        brightness: brightness,
+      colorScheme: irisScheme(
+        seededColorScheme(
+          seedColor: const Color(defaultPrimaryColor),
+          brightness: brightness,
+        ),
       ),
     );
   }
@@ -36,7 +39,7 @@ class InitErrorApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return PrismApp(
       debugShowCheckedModeBanner: false,
-      title: appName,
+      title: appDisplayName,
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
       localizationsDelegates: const [

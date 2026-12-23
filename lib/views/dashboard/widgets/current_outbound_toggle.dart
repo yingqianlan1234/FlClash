@@ -422,3 +422,115 @@ class _BloomPainter extends CustomPainter {
       oldDelegate.discColor != discColor ||
       oldDelegate.ring != ring;
 }
+
+class IrisPowerSwitch extends StatelessWidget {
+  const IrisPowerSwitch({
+    super.key,
+    required this.running,
+    required this.suspended,
+  });
+  final bool running;
+  final bool suspended;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    final track = running ? scheme.primary : scheme.surfaceContainerHighest;
+    final thumb = running ? scheme.onPrimary : scheme.onSurface;
+    return _StartPress(
+      running: running,
+      suspended: suspended,
+      builder: (overlay, ring) => AnimatedContainer(
+        width: 96,
+        height: 50,
+        padding: const EdgeInsets.all(4),
+        duration: context.motionDuration(const Duration(milliseconds: 160)),
+        decoration: ShapeDecoration(
+          color: Color.alphaBlend(thumb.withValues(alpha: overlay), track),
+          shape: AppShape.full.copyWith(
+            side: ring ?? BorderSide(color: running ? track : scheme.outline),
+          ),
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Positioned(
+              left: 18,
+              child: SizedBox(
+                width: 2,
+                height: 12,
+                child: ColoredBox(color: thumb),
+              ),
+            ),
+            Positioned(
+              right: 14,
+              child: Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: thumb, width: 1.6),
+                ),
+              ),
+            ),
+            TweenAnimationBuilder<double>(
+              duration: context.motionDuration(
+                const Duration(milliseconds: 360),
+              ),
+              curve: const _IrisSpring(),
+              tween: Tween(end: running ? 1 : 0),
+              builder: (_, value, child) =>
+                  Align(alignment: Alignment(2 * value - 1, 0), child: child),
+              child: AnimatedContainer(
+                duration: context.motionDuration(
+                  const Duration(milliseconds: 160),
+                ),
+                width: 42,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: ShapeDecoration(shape: AppShape.full, color: thumb),
+                child: AnimatedRotation(
+                  turns: running ? 0 : -.25,
+                  duration: context.motionDuration(
+                    const Duration(milliseconds: 280),
+                  ),
+                  child: GlyphIcon(
+                    suspended ? AppGlyphs.wifiOff : AppGlyphs.power,
+                    size: 20,
+                    color: track,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _IrisSpring extends Curve {
+  const _IrisSpring();
+  @override
+  double transformInternal(double t) {
+    const points = [
+      (0.0, 0.0),
+      (.07, .09),
+      (.16, .34),
+      (.30, .71),
+      (.44, .93),
+      (.55, 1.0),
+      (.66, 1.018),
+      (.8, 1.009),
+      (1.0, 1.0),
+    ];
+    for (var i = 1; i < points.length; i++) {
+      final (end, to) = points[i];
+      if (t <= end) {
+        final (start, from) = points[i - 1];
+        return lerpDouble(from, to, (t - start) / (end - start))!;
+      }
+    }
+    return 1;
+  }
+}

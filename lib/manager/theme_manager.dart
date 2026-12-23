@@ -1,3 +1,4 @@
+import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart' show ViewMode;
 import 'package:fl_clash/providers/action.dart';
@@ -39,7 +40,7 @@ ThemeData watchAppTheme(WidgetRef ref, Brightness brightness) {
     return theme;
   }
   final theme = ThemeData(
-    colorScheme: colorScheme,
+    colorScheme: irisScheme(colorScheme),
     fontFamily: fontFamily,
     fontFamilyFallback: appFontFamilyFallback(
       platform: defaultTargetPlatform,

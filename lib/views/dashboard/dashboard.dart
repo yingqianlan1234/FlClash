@@ -13,6 +13,7 @@ import 'package:flutter/widgets.dart';
 import 'edit.dart';
 import 'flow.dart';
 import 'grid.dart';
+import 'iris_overview.dart';
 import 'layout.dart';
 import 'slot_sheet.dart';
 import 'status_settings.dart';
@@ -42,7 +43,9 @@ enum _Layout {
 }
 
 class DashboardView extends ConsumerStatefulWidget {
-  const DashboardView({super.key, this.platform});
+  const DashboardView({super.key, this.platform, this.overview = false});
+
+  final bool overview;
 
   /// The host's platform when null.
   final SupportPlatform? platform;
@@ -54,6 +57,7 @@ class DashboardView extends ConsumerStatefulWidget {
 class _DashboardViewState extends ConsumerState<DashboardView> {
   /// The layout being edited: turning to another ends the edit.
   _Layout? _editing;
+  late bool _overview = widget.overview;
   final _cardKeys = <DashboardWidget, GlobalKey>{};
   late final ScrollController _controller;
 
@@ -92,7 +96,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     final appLocalizations = context.appLocalizations;
     return Scaffold(
       backgroundColor: DashboardColors.of(context).page,
-      title: appLocalizations.dashboard,
+      title: _overview ? appDisplayName : appLocalizations.dashboard,
       statusActions: [if (!editing) const LiveStatusButton()],
       confirmationAction: editing
           ? IconButtonData(
@@ -103,6 +107,12 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
           : null,
       iconActions: [
         if (!editing)
+          IconButtonData(
+            glyph: AppGlyphs.dashboard,
+            tooltip: _overview ? appLocalizations.dashboard : appDisplayName,
+            onPressed: () => setState(() => _overview = !_overview),
+          ),
+        if (!editing && !_overview)
           IconButtonData(
             glyph: AppGlyphs.edit,
             tooltip: appLocalizations.edit,
@@ -117,29 +127,31 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
           return DashboardDensityScope(
             density: DashboardDensity.of(room),
             scale: scale,
-            child: switch (shown) {
-              _Layout.phone => _MobileDashboard(
-                controller: _controller,
-                platform: platform,
-                gap: gap,
-                editing: _editing == shown,
-                cardKeyOf: _cardKeyOf,
-                onDone: () => _edit(null),
-              ),
-              _Layout.flow => _FlowDashboard(
-                platform: platform,
-                gap: gap,
-                editing: _editing == shown,
-                cardKeyOf: _cardKeyOf,
-                onDone: () => _edit(null),
-              ),
-              _Layout.grid => _DesktopDashboard(
-                platform: platform,
-                gap: gap,
-                editing: _editing == shown,
-                onDone: () => _edit(null),
-              ),
-            },
+            child: _overview && !editing
+                ? IrisOverview(controller: _controller)
+                : switch (shown) {
+                    _Layout.phone => _MobileDashboard(
+                      controller: _controller,
+                      platform: platform,
+                      gap: gap,
+                      editing: _editing == shown,
+                      cardKeyOf: _cardKeyOf,
+                      onDone: () => _edit(null),
+                    ),
+                    _Layout.flow => _FlowDashboard(
+                      platform: platform,
+                      gap: gap,
+                      editing: _editing == shown,
+                      cardKeyOf: _cardKeyOf,
+                      onDone: () => _edit(null),
+                    ),
+                    _Layout.grid => _DesktopDashboard(
+                      platform: platform,
+                      gap: gap,
+                      editing: _editing == shown,
+                      onDone: () => _edit(null),
+                    ),
+                  },
           );
         },
       ),

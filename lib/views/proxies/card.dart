@@ -17,6 +17,7 @@ void selectGroupProxy(
 }) {
   final isComputedSelected = groupType.isComputedSelected;
   if (isComputedSelected || groupType == GroupType.Selector) {
+    ref.read(proxiesActionProvider.notifier).updateCurrentGroupName(groupName);
     final currentProxyName = ref.read(proxyNameProvider(groupName));
     final nextProxyName = switch (isComputedSelected) {
       true => currentProxyName == proxyName ? '' : proxyName,

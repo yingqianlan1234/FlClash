@@ -28,7 +28,7 @@ class Navigation implements NavigationPort {
       NavigationItem(
         glyph: AppGlyphs.dashboard,
         label: PageLabel.dashboard,
-        builder: (_) => const DashboardView(),
+        builder: (_) => const DashboardView(overview: true),
       ),
       if (capturing) requests,
       NavigationItem(
