@@ -221,7 +221,6 @@ void main() {
 
   testWidgets('about view renders version and link sections', (tester) async {
     final container = containerFor(tester);
-
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -231,18 +230,14 @@ void main() {
     await tester.pump();
 
     expect(find.byType(AboutView), findsOneWidget);
+    final strings = currentAppLocalizations;
     expect(find.text('Telegram'), findsNothing);
-    expect(find.text(currentAppLocalizations.disclaimer), findsOneWidget);
-    expect(
-      find.text(currentAppLocalizations.disclaimerLicenseTitle),
-      findsOneWidget,
-    );
+    expect(find.text(strings.disclaimer), findsOneWidget);
+    expect(find.text(strings.disclaimerLicenseTitle), findsOneWidget);
+    bool plate(Widget w) => w is SizedBox && w.width == 40 && w.height == 40;
     final neutralPlate = find.ancestor(
       of: find.byGlyph(AppGlyphs.code),
-      matching: find.byWidgetPredicate(
-        (widget) =>
-            widget is SizedBox && widget.width == 40 && widget.height == 40,
-      ),
+      matching: find.byWidgetPredicate(plate),
     );
     expect(neutralPlate, findsOneWidget);
     expect(find.byType(GlyphBadge), findsNothing);
