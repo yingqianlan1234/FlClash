@@ -4,6 +4,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/ui/iris_theme.dart';
+import 'package:fl_clash/views/iris_motion.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -144,8 +145,8 @@ class _ThemeLivePreviewState extends ConsumerState<ThemeLivePreview>
     }
     final tabAnimation = ref.read(appSettingProvider).tabAnimation;
     final fade = tabAnimation == TabAnimation.fade;
-    _slide.duration = fade ? fadeTabDuration : kTabScrollDuration;
-    _slideCurve.curve = fade ? fadeTabCurve : Curves.easeOut;
+    _slide.duration = fade ? IrisMotion.page : kTabScrollDuration;
+    _slideCurve.curve = fade ? IrisMotion.enter : Curves.easeOut;
     setState(() {
       _previous = _selected;
       _selected = index;
