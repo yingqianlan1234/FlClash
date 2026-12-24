@@ -156,6 +156,23 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
       body: SectionsView(
         children: [
           generateSection(
+            title: appLocalizations.local,
+            items: [
+              ListItem(
+                onTap: () {
+                  _backupOnLocal();
+                },
+                title: Text(appLocalizations.backup),
+              ),
+              ListItem(
+                onTap: () {
+                  _restoreOnLocal();
+                },
+                title: Text(appLocalizations.restore),
+              ),
+            ],
+          ),
+          generateSection(
             title: appLocalizations.remote,
             items: [
               if (dav == null)
@@ -221,23 +238,6 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
                   title: Text(appLocalizations.restore),
                 ),
               ],
-            ],
-          ),
-          generateSection(
-            title: appLocalizations.local,
-            items: [
-              ListItem(
-                onTap: () {
-                  _backupOnLocal();
-                },
-                title: Text(appLocalizations.backup),
-              ),
-              ListItem(
-                onTap: () {
-                  _restoreOnLocal();
-                },
-                title: Text(appLocalizations.restore),
-              ),
             ],
           ),
           generateSection(
