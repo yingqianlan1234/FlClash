@@ -671,7 +671,12 @@ void main() {
 
       expect(percent('120%'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Reset').last);
+      final reset = find.descendant(
+        of: find.byType(ThemeTextScaleItem),
+        matching: find.byTooltip('Reset'),
+      );
+      expect(reset.hitTestable(), findsOneWidget);
+      await tester.tap(reset);
       await tester.pumpAndSettle();
 
       expect(readTheme().textScale.scale, 1);
