@@ -3,6 +3,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/proxies/iris_nodes.dart';
 import 'package:fl_clash/views/proxies/list.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
@@ -152,7 +153,6 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
 
   @override
   Widget build(BuildContext context) {
-    final style = ref.watch(proxiesStyleSettingProvider);
     final isLoading = ref.watch(loadingProvider(LoadingTag.proxies));
     final isInit = ref.watch(initProvider);
     final isUnlisted =
@@ -160,6 +160,13 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
         ref.watch(
           currentGroupsStateProvider.select((state) => state.value.isEmpty),
         );
+    if (widget.nodes) {
+      return IrisNodesView(
+        isLoading: isLoading || !isInit,
+        isUnlisted: isUnlisted,
+      );
+    }
+    final style = ref.watch(proxiesStyleSettingProvider);
     final picker = widget.picker;
     final mobile = ViewScope.isMobileOf(context);
     final locate = IconButtonData(

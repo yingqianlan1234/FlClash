@@ -1,0 +1,373 @@
+import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/models/custom_proxy_names.dart';
+import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/state.dart';
+import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/iris_theme.dart';
+import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'card.dart';
+
+bool _isAddableProxy(Proxy proxy, {required bool isCustomProfile}) {
+  return (proxy.providerName != null || !isCustomProfile) &&
+      !reservedCustomProxyNames.contains(proxy.name) &&
+      GroupTypeExtension.getGroupType(proxy.type) == null;
+}
+
+class IrisNodesHairlineMatrix extends StatelessWidget {
+  const IrisNodesHairlineMatrix({
+    super.key,
+    required this.group,
+    required this.proxies,
+    required this.resolvedLabels,
+  });
+
+  final Group group;
+  final List<Proxy> proxies;
+  final Map<String, IrisLabelData> resolvedLabels;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final columns = width >= 820
+            ? 3
+            : width >= 520
+            ? 2
+            : 1;
+        final rowCount = (proxies.length + columns - 1) ~/ columns;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var row = 0; row < rowCount; row++) ...[
+              if (row > 0)
+                SizedBox(
+                  height: 1,
+                  child: ColoredBox(color: scheme.irisSubtleHairline),
+                ),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var col = 0; col < columns; col++) ...[
+                      if (col > 0)
+                        SizedBox(
+                          width: 1,
+                          child: ColoredBox(color: scheme.irisSubtleHairline),
+                        ),
+                      Expanded(
+                        child: row * columns + col < proxies.length
+                            ? _NodeMatrixCell(
+                                key: ValueKey(
+                                  '${group.name}.${proxies[row * columns + col].name}',
+                                ),
+                                group: group,
+                                proxy: proxies[row * columns + col],
+                                labelData:
+                                    resolvedLabels[proxies[row * columns + col]
+                                        .name],
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _NodeMatrixCell extends ConsumerStatefulWidget {
+  const _NodeMatrixCell({
+    super.key,
+    required this.group,
+    required this.proxy,
+    required this.labelData,
+  });
+
+  final Group group;
+  final Proxy proxy;
+  final IrisLabelData? labelData;
+
+  @override
+  ConsumerState<_NodeMatrixCell> createState() => _NodeMatrixCellState();
+}
+
+class _NodeMatrixCellState extends ConsumerState<_NodeMatrixCell> {
+  bool _hovered = false;
+
+  void _select() {
+    selectGroupProxy(
+      ref,
+      groupName: widget.group.name,
+      groupType: widget.group.type,
+      proxyName: widget.proxy.name,
+    );
+  }
+
+  void _testSingle() {
+    ref
+        .read(proxiesActionProvider.notifier)
+        .proxyDelayTest(widget.proxy, widget.group.testUrl);
+  }
+
+  List<PopupMenuItem> _menuItems(
+    BuildContext context, {
+    required bool inUse,
+    required bool pinned,
+    required bool addable,
+  }) {
+    final strings = context.appLocalizations;
+    final group = widget.group;
+    final proxy = widget.proxy;
+    return [
+      if (group.type == GroupType.Selector)
+        PopupMenuItem(
+          glyph: AppGlyphs.checkCircle,
+          label: strings.select,
+          checked: inUse,
+          onPressed: _select,
+        )
+      else if (group.type.isComputedSelected)
+        PopupMenuItem(
+          glyph: AppGlyphs.pin,
+          label: strings.preferred,
+          checked: pinned,
+          onPressed: _select,
+        ),
+      PopupMenuItem(
+        glyph: AppGlyphs.speed,
+        label: strings.delayTest,
+        onPressed: _testSingle,
+      ),
+      if (addable)
+        PopupMenuItem(
+          glyph: AppGlyphs.listAdd,
+          label: strings.addToLocalProxies,
+          onPressed: () {
+            final actions = ref.read(proxiesActionProvider.notifier);
+            globalState.safeRun(() => actions.addToLocalProxies(proxy.name));
+          },
+        ),
+    ];
+  }
+
+  Widget _buildBody(
+    BuildContext context, {
+    required bool inUse,
+    required bool pinned,
+    required String subtitle,
+    required int? delay,
+    required DelayTestPhase? phase,
+  }) {
+    final scheme = context.colorScheme;
+    final fg = inUse ? scheme.irisSelectedFg : scheme.onSurface;
+    final subFg = inUse
+        ? scheme.irisSelectedSecondaryFg
+        : scheme.onSurfaceVariant;
+    final bg = inUse
+        ? scheme.irisSelectedBg
+        : _hovered
+        ? scheme.surfaceContainerHigh
+        : SurfaceLevel.card.colorOf(scheme);
+    return ColoredBox(
+      color: bg,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              spacing: 6,
+              children: [
+                Expanded(
+                  child: IrisNameText(
+                    widget.proxy.name,
+                    resolved: widget.labelData,
+                    inverted: inUse,
+                    style: AppTextStyle.subheadline
+                        .of(context, emphasized: true)
+                        .copyWith(color: fg),
+                  ),
+                ),
+                if (pinned)
+                  GlyphIcon(
+                    AppGlyphs.pin,
+                    size: 14,
+                    color: inUse ? fg : scheme.onSurfaceVariant,
+                    fill: inUse ? 1 : 0,
+                  )
+                else if (inUse)
+                  GlyphIcon(AppGlyphs.check, size: 15, color: fg, fill: 1),
+              ],
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              spacing: 8,
+              children: [
+                Expanded(
+                  child: Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyle.footnote
+                        .of(context)
+                        .copyWith(color: subFg),
+                  ),
+                ),
+                _MatrixDelayChip(
+                  delay: delay,
+                  phase: phase,
+                  inverted: inUse,
+                  tooltip: context.appLocalizations.delayTest,
+                  onTap: _testSingle,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final group = widget.group;
+    final proxy = widget.proxy;
+    final inUse = ref.watch(
+      selectedProxyNameProvider(
+        group.name,
+      ).select((name) => name == proxy.name),
+    );
+    final pinned =
+        group.type.isComputedSelected &&
+        ref.watch(
+          proxyNameProvider(group.name).select((name) => name == proxy.name),
+        );
+    final isGroupProxy = GroupType.values.any((t) => t.name == proxy.type);
+    final resolvedTarget = isGroupProxy
+        ? ref.watch(
+            realSelectedProxyStateProvider(
+              proxy.name,
+            ).select((state) => state.proxyName),
+          )
+        : null;
+    final delay = ref.watch(
+      delayProvider(proxyName: proxy.name, testUrl: group.testUrl),
+    );
+    final phase = ref.watch(
+      delayTestPhaseProvider(proxyName: proxy.name, testUrl: group.testUrl),
+    );
+    final isCustomProfile = ref.watch(
+      currentProfileProvider.select(
+        (profile) => profile?.type == ProfileType.custom,
+      ),
+    );
+    final subtitle =
+        resolvedTarget != null &&
+            resolvedTarget.isNotEmpty &&
+            resolvedTarget != proxy.name
+        ? '${proxy.type} · ${parseIrisLabel(resolvedTarget).text}'
+        : proxy.type;
+    return ContextMenuRegion(
+      menuItems: _menuItems(
+        context,
+        inUse: inUse,
+        pinned: pinned,
+        addable: _isAddableProxy(proxy, isCustomProfile: isCustomProfile),
+      ),
+      child: Semantics(
+        button: true,
+        selected: inUse,
+        label: '${widget.labelData?.text ?? proxy.name}, $subtitle',
+        child: PressRegion(
+          onTap: _select,
+          onHover: (value) => setState(() => _hovered = value),
+          child: _buildBody(
+            context,
+            inUse: inUse,
+            pinned: pinned,
+            subtitle: subtitle,
+            delay: delay,
+            phase: phase,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MatrixDelayChip extends StatelessWidget {
+  const _MatrixDelayChip({
+    required this.delay,
+    required this.phase,
+    required this.inverted,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final int? delay;
+  final DelayTestPhase? phase;
+  final bool inverted;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    final strings = context.appLocalizations;
+    final subFg = inverted
+        ? scheme.irisSelectedSecondaryFg
+        : scheme.onSurfaceVariant;
+    final fg = inverted ? scheme.irisSelectedFg : scheme.onSurface;
+    if (phase == DelayTestPhase.running) {
+      return SizedBox.square(
+        dimension: 15,
+        child: ActivityIndicator(size: 14, color: fg),
+      );
+    }
+    if (phase == DelayTestPhase.queued) {
+      return GlyphIcon(AppGlyphs.clock, size: 14, color: subFg);
+    }
+    final label = delay == null || delay == 0
+        ? '—'
+        : delay! < 0
+        ? delayFailureText(delay!, strings)
+        : '$delay ms';
+    return HoverTooltip(
+      message: tooltip,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+          child: Text(
+            label,
+            maxLines: 1,
+            style: AppTextStyle.caption1
+                .of(context, emphasized: scheme.isFastOrErrorDelay(delay))
+                .toJetBrainsMono
+                .toTabular
+                .copyWith(
+                  color: scheme.delayColor(delay, inverted: inverted) ?? subFg,
+                ),
+          ),
+        ),
+      ),
+    );
+  }
+}
