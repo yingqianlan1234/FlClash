@@ -125,7 +125,7 @@ class _IrisMapState extends State<IrisMap> with SingleTickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _reduce = MediaQuery.disableAnimationsOf(context);
+    _reduce = context.disableAnimations;
     _update();
   }
 
@@ -159,9 +159,7 @@ class _IrisMapState extends State<IrisMap> with SingleTickerProviderStateMixin {
     if (_reduce) {
       _motion.value = 1;
     } else {
-      _motion.duration = Duration(
-        milliseconds: (200 + arc.length * .5).clamp(200, 400).round(),
-      );
+      _motion.duration = IrisMotion.arc(arc.length);
       _motion.forward(from: 0);
     }
   }

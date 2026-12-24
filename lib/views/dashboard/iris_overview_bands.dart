@@ -72,6 +72,9 @@ class IrisPrimaryExitCard extends StatelessWidget {
                       style: DashboardText.label(context),
                     ),
                     AnimatedSwitcher(
+                      reverseDuration: context.motionDuration(IrisMotion.press),
+                      switchInCurve: IrisMotion.enter,
+                      switchOutCurve: IrisMotion.exit.flipped,
                       duration: context.motionDuration(IrisMotion.fast),
                       child: Align(
                         key: ValueKey(exit),

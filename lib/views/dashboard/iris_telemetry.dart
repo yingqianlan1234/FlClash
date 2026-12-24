@@ -209,15 +209,33 @@ class IrisHalftoneWave extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return RepaintBoundary(
-      child: CustomPaint(
-        painter: _HalftoneWavePainter(
-          values: values,
-          stroke: stroke,
-          dotInk: dotInk,
-          dashed: dashed,
+      child: TweenAnimationBuilder<List<double>>(
+        tween: _Samples(values),
+        duration: context.motionDuration(IrisMotion.expand),
+        curve: IrisMotion.enter,
+        builder: (context, samples, _) => CustomPaint(
+          painter: _HalftoneWavePainter(
+            values: samples,
+            stroke: stroke,
+            dotInk: dotInk,
+            dashed: dashed,
+          ),
         ),
       ),
     );
+  }
+}
+
+class _Samples extends Tween<List<double>> {
+  _Samples(List<double> samples) : super(end: samples);
+  @override
+  List<double> lerp(double t) {
+    final from = begin!;
+    final to = end!;
+    return List.generate(to.length, (i) {
+      final old = i < from.length ? from[i] : 0.0;
+      return old + (to[i] - old) * t;
+    }, growable: false);
   }
 }
 
