@@ -185,9 +185,9 @@ class AppSidebarContainer extends ConsumerWidget {
 
   const AppSidebarContainer({super.key, required this.child});
 
-  void _clearSideBarWidth(WidgetRef ref) {
+  void _clearSideBarWidth(BuildContext context, WidgetRef ref) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (ref.read(sideWidthProvider) != 0) {
+      if (context.mounted && ref.read(sideWidthProvider) != 0) {
         ref.read(sideWidthProvider.notifier).value = 0;
       }
     });
@@ -234,7 +234,7 @@ class AppSidebarContainer extends ConsumerWidget {
       isMacOS: system.isMacOS,
       version: version,
     ).width;
-    _clearSideBarWidth(ref);
+    _clearSideBarWidth(context, ref);
     return Container(
       color: backdropOpacity != null ? Colors.transparent : page,
       child: Column(
