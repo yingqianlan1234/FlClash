@@ -176,6 +176,7 @@ class TrackerInfoItem extends StatelessWidget {
         final wide = width >= 620;
         final totals = SizedBox(
           width: wide ? 104 : 84,
+          height: 40,
           child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: AlignmentDirectional.centerEnd,
@@ -184,7 +185,7 @@ class TrackerInfoItem extends StatelessWidget {
         );
         return DecorationListItem(
           isSelected: selected,
-          leading: TrackerAppWell(trackerInfo: trackerInfo, size: 32),
+          leading: TrackerAppWell(trackerInfo: trackerInfo, size: 40),
           title: wide
               ? Row(
                   spacing: 12,
