@@ -335,6 +335,21 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        final bar = tester.getRect(find.byType(IrisTopNavBar));
+        expect(bar, Rect.fromLTWH(0, 0, width, irisTopNavHeight));
+        final strip = tester.widget<IrisTopNavStrip>(
+          find.byType(IrisTopNavStrip),
+        );
+        expect(strip.compact, width == 620);
+        final labels = destinations
+            .map((item) => tester.getRect(find.text(item.label)))
+            .toList();
+        expect(labels, hasLength(4));
+        for (final (index, label) in labels.indexed) {
+          expect(label.center.dy, bar.center.dy);
+          if (index > 0)
+            expect(label.left, greaterThan(labels[index - 1].right));
+        }
         await tester.tap(find.text('Nodes'));
         await tester.pumpAndSettle();
         expect(selected, 1);
@@ -402,20 +417,25 @@ void main() {
 
       final stripRect = tester.getRect(find.byType(IrisTopNavStrip));
       final actionsRect = tester.getRect(find.byType(WindowHeaderActions));
+      expect(actionsRect.center.dy, stripRect.center.dy);
+      expect(actionsRect.height, irisTopNavHeight);
       expect(actionsRect.right, lessThanOrEqualTo(620.5));
       expect(stripRect.right, lessThanOrEqualTo(actionsRect.left + 0.5));
 
       await tester.ensureVisible(find.text('Settings'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Settings'));
+      await tester.pump();
+      final strings = currentAppLocalizations;
+      await tester.tap(find.byTooltip(strings.minimize));
       await tester.pumpAndSettle();
       expect(headerSelected, 3);
-
-      final strings = currentAppLocalizations;
+      expect(minimized, 1);
+      expect(tester.getRect(find.byType(WindowHeaderActions)), actionsRect);
       await tester.tap(find.byTooltip(strings.minimize));
       await tester.tap(find.byTooltip(strings.close));
       await tester.pumpAndSettle();
-      expect(minimized, 1);
+      expect(minimized, 2);
       expect(closed, 1);
       expect(tester.takeException(), isNull);
     },
