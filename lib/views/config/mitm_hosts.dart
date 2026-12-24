@@ -51,7 +51,7 @@ class MitmHostRowItem extends StatelessWidget {
       trailing: row.exclude
           ? Text(
               context.appLocalizations.mitmExcluded,
-              style: TextStyle(color: colorScheme.warning),
+              style: TextStyle(color: colorScheme.warningFill),
             )
           : null,
       onPressed: issue == null

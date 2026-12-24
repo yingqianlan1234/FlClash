@@ -27,13 +27,13 @@ String _statusLabel(BuildContext context, ServiceProbeStatus status) {
 Color _statusColor(BuildContext context, ServiceProbeStatus status) {
   final colorScheme = context.colorScheme;
   return switch (status) {
-    ServiceProbeStatus.available => colorScheme.success,
+    ServiceProbeStatus.available => colorScheme.successFill,
     ServiceProbeStatus.restricted ||
     ServiceProbeStatus.disallowedIsp ||
     ServiceProbeStatus.blocked ||
     ServiceProbeStatus.unsupportedRegion ||
     ServiceProbeStatus.originalsOnly ||
-    ServiceProbeStatus.comingSoon => colorScheme.warning,
+    ServiceProbeStatus.comingSoon => colorScheme.warningFill,
     ServiceProbeStatus.unavailable ||
     ServiceProbeStatus.timeout ||
     ServiceProbeStatus.failed => colorScheme.error,

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/state.dart';
+import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -172,7 +173,7 @@ class _ThemeLivePreviewState extends ConsumerState<ThemeLivePreview>
       ThemeMode.dark => Brightness.dark,
       ThemeMode.system => MediaQuery.platformBrightnessOf(context),
     };
-    final colorScheme = ref.watch(genColorSchemeProvider(brightness));
+    final colorScheme = irisScheme(ref.watch(genColorSchemeProvider(brightness)));
     final floatingBar = ref.watch(
       appSettingProvider.select((state) => state.floatingNavigationBar),
     );

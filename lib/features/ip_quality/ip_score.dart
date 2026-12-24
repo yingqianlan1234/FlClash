@@ -302,7 +302,7 @@ class IpScoreBreakdown extends StatelessWidget {
         value: points == null ? '—' : '−$points',
         color: flag == IpFlag.tor || flag == IpFlag.abuser
             ? context.colorScheme.error
-            : context.colorScheme.warning,
+            : context.colorScheme.warningFill,
       ),
     };
   }

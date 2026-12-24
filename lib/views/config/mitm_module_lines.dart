@@ -343,7 +343,7 @@ class _MitmLineParts {
           ],
           tag: action,
           tagColor: action.startsWith('reject')
-              ? colorScheme.warning
+              ? colorScheme.warningFill
               : colorScheme.tertiary,
         ),
       final MitmHeaderRewriteView view => _MitmLineParts(
@@ -434,7 +434,7 @@ class _MitmLineParts {
       return _MitmLineParts(
         primary: entry,
         tag: exclude ? appLocalizations.mitmExcluded : null,
-        tagColor: colorScheme.warning,
+        tagColor: colorScheme.warningFill,
       );
     }
     return _MitmLineParts(

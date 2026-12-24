@@ -36,7 +36,7 @@ final class MitmConsentStatus extends LiveStatus {
     final colorScheme = context.colorScheme;
     final appLocalizations = context.appLocalizations;
     return (
-      tint: colorScheme.warningContainer,
+      tint: colorScheme.errorContainer,
       hero: _ConsentHero(names: names),
       title: appLocalizations.mitmModulesTurnedOff,
       body: names.length == 1

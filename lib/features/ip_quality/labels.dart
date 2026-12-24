@@ -51,8 +51,8 @@ extension IpQualityLevelView on IpQualityLevel {
 
   Color statusColor(BuildContext context) {
     return switch (this) {
-      IpQualityLevel.good => context.colorScheme.success,
-      IpQualityLevel.normal => context.colorScheme.warning,
+      IpQualityLevel.good => context.colorScheme.successFill,
+      IpQualityLevel.normal => context.colorScheme.warningFill,
       IpQualityLevel.risky => context.colorScheme.error,
     };
   }

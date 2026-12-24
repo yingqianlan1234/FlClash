@@ -84,7 +84,7 @@ class TrackerAppWell extends StatelessWidget implements ListLeadingSpace {
               width: dot,
               height: dot,
               decoration: ShapeDecoration(
-                color: colorScheme.success,
+                color: colorScheme.successFill,
                 shape: CircleBorder(
                   side: BorderSide(
                     color: context.raisedSurfaceLevel.colorOf(colorScheme),

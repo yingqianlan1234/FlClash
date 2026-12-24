@@ -41,13 +41,13 @@ final class WarningsStatus extends LiveStatus {
     final colorScheme = context.colorScheme;
     final appLocalizations = context.appLocalizations;
     return (
-      tint: colorScheme.warningContainer,
+      tint: colorScheme.errorContainer,
       hero: LiveStatusListHero(
         count: groups.length,
         rowOf: (index) => _rowOf(appLocalizations, groups[index]),
         listLinesOf: (index) => _namesOf(groups[index]),
         glyph: AppGlyphs.warning,
-        glyphColor: colorScheme.warning,
+        glyphColor: colorScheme.warningFill,
         scope: scope,
       ),
       title: appLocalizations.configWarnings,

@@ -158,8 +158,8 @@ extension RecordToneExt on RecordTone {
   Color? accentColor(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return switch (this) {
-      RecordTone.success => colorScheme.success,
-      RecordTone.warning => colorScheme.warning,
+      RecordTone.success => colorScheme.successFill,
+      RecordTone.warning => colorScheme.warningFill,
       RecordTone.error => colorScheme.error,
       RecordTone.neutral => null,
     };
@@ -169,8 +169,8 @@ extension RecordToneExt on RecordTone {
     final colorScheme = Theme.of(context).colorScheme;
     return switch (this) {
       RecordTone.neutral => colorScheme.onSurfaceVariant,
-      RecordTone.success => colorScheme.onSuccessContainer,
-      RecordTone.warning => colorScheme.onWarningContainer,
+      RecordTone.success => colorScheme.onSecondaryContainer,
+      RecordTone.warning => colorScheme.warningFill,
       RecordTone.error => colorScheme.onErrorContainer,
     };
   }
@@ -179,8 +179,8 @@ extension RecordToneExt on RecordTone {
     final colorScheme = Theme.of(context).colorScheme;
     return switch (this) {
       RecordTone.neutral => context.raisedSurfaceLevel.colorOf(colorScheme),
-      RecordTone.success => colorScheme.successContainer,
-      RecordTone.warning => colorScheme.warningContainer,
+      RecordTone.success => colorScheme.secondaryContainer,
+      RecordTone.warning => colorScheme.errorContainer,
       RecordTone.error => colorScheme.errorContainer,
     };
   }

@@ -27,8 +27,8 @@ String httpStatusText(int status, String reason) =>
 Color? httpStatusColor(ColorScheme colorScheme, int status) =>
     switch (httpStatusTone(status)) {
       RecordTone.error => colorScheme.error,
-      RecordTone.success => colorScheme.success,
-      RecordTone.warning => colorScheme.warning,
+      RecordTone.success => colorScheme.successFill,
+      RecordTone.warning => colorScheme.warningFill,
       RecordTone.neutral => null,
     };
 

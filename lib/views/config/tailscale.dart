@@ -181,7 +181,7 @@ class _StatusItem extends ConsumerWidget {
     final phase = ref.watch(tailnetPhaseProvider);
     final color = switch (phase) {
       TailnetPhase.needsLogin ||
-      TailnetPhase.needsApproval => context.colorScheme.warning,
+      TailnetPhase.needsApproval => context.colorScheme.warningFill,
       TailnetPhase.failed => context.colorScheme.error,
       _ => null,
     };

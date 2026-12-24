@@ -2,6 +2,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/state.dart';
+import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
@@ -67,12 +68,12 @@ class _ThemeModeItem extends ConsumerWidget {
     final floatingBar = ref.watch(themeFloatingBarProvider);
     final liquidGlass = ref.watch(themeLiquidGlassProvider);
     final light = MiniScreen(
-      colorScheme: ref.watch(genColorSchemeProvider(Brightness.light)),
+      colorScheme: irisScheme(ref.watch(genColorSchemeProvider(Brightness.light))),
       floatingBar: floatingBar,
       liquidGlass: liquidGlass,
     );
     final dark = MiniScreen(
-      colorScheme: ref.watch(genColorSchemeProvider(Brightness.dark)),
+      colorScheme: irisScheme(ref.watch(genColorSchemeProvider(Brightness.dark))),
       floatingBar: floatingBar,
       liquidGlass: liquidGlass,
     );
@@ -120,8 +121,8 @@ class _PureBlackItem extends ConsumerWidget {
     final liquidGlass = ref.watch(themeLiquidGlassProvider);
     Widget preview(bool pureBlack) => MiniScreenThumb(
       screen: MiniScreen(
-        colorScheme: ref.watch(
-          genColorSchemeProvider(Brightness.dark, pureBlack: pureBlack),
+        colorScheme: irisScheme(
+          ref.watch(genColorSchemeProvider(Brightness.dark, pureBlack: pureBlack)),
         ),
         floatingBar: floatingBar,
         liquidGlass: liquidGlass,

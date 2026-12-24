@@ -216,7 +216,7 @@ final class UpdateStatus extends LiveStatus {
         ),
       ),
       final UpdateReady download => (
-        tint: colorScheme.successContainer,
+        tint: colorScheme.secondaryContainer,
         hero: _ReadyHero(
           tag: download.tag,
           onDiscard: scope.effect(() => unawaited(action.discard())),
@@ -336,7 +336,7 @@ class _CoreHero extends StatelessWidget {
         colorScheme.onSurfaceVariant,
         colorScheme.successFill,
         colorScheme.onSuccessFill,
-        colorScheme.success,
+        colorScheme.successFill,
       ),
     };
     final link = switch (phase) {
@@ -352,7 +352,7 @@ class _CoreHero extends StatelessWidget {
       CoreStatus.connected => SizedBox(
         width: _linkWidth,
         height: 2,
-        child: ColoredBox(color: colorScheme.success),
+        child: ColoredBox(color: colorScheme.successFill),
       ),
     };
     return Center(
@@ -532,11 +532,11 @@ class _ReadyHero extends StatelessWidget {
             GlyphIcon(
               AppGlyphs.chevronForward,
               size: 16,
-              color: colorScheme.onSuccessContainer,
+              color: colorScheme.onSecondaryContainer,
             ),
             LiveStatusHeroChip(
               tag.replaceFirst(RegExp('^v'), ''),
-              color: colorScheme.success,
+              color: colorScheme.successFill,
               emphasized: true,
             ),
           ],

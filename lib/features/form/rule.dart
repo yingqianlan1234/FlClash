@@ -62,8 +62,8 @@ class RuleItem extends StatelessWidget {
     if (message == null && rule.ruleAction != RuleAction.SUB_RULE) {
       final ruleTarget = (rule.ruleTarget ?? '').toUpperCase();
       final color = switch (ruleTarget) {
-        'DIRECT' || 'COMPATIBLE' => context.colorScheme.success,
-        'REJECT' || 'REJECT-DROP' => context.colorScheme.warning,
+        'DIRECT' || 'COMPATIBLE' => context.colorScheme.successFill,
+        'REJECT' || 'REJECT-DROP' => context.colorScheme.warningFill,
         'PASS' || 'PASS-RULE' || 'GLOBAL' => context.colorScheme.tertiary,
         _ when meshOutbounds.contains(rule.ruleTarget) =>
           context.colorScheme.tertiary,

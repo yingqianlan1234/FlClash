@@ -281,7 +281,7 @@ class _DavConnectionIndicator extends StatelessWidget {
                       shape: BoxShape.circle,
                       color: !isConnected
                           ? context.colorScheme.error
-                          : context.colorScheme.success,
+                          : context.colorScheme.successFill,
                     ),
                     width: 12,
                     height: 12,

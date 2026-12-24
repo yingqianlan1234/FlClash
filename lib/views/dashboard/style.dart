@@ -34,10 +34,10 @@ class DashboardColors {
         colorScheme.primary.withValues(alpha: 0.45),
         card,
       ),
-      ok: colorScheme.success,
+      ok: colorScheme.successFill,
       okFill: colorScheme.successFill,
       onOkFill: colorScheme.onSuccessFill,
-      warn: colorScheme.warning,
+      warn: colorScheme.warningFill,
       warnFill: colorScheme.warningFill,
       onWarnFill: colorScheme.onWarningFill,
     );

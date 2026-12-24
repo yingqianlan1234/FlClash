@@ -409,7 +409,7 @@ class _MitmCertificateSheetState extends ConsumerState<MitmCertificateSheet>
           trust: MitmTrust.notInstalled || MitmTrust.untrusted,
         ),
       ) =>
-        colorScheme.warning,
+        colorScheme.warningFill,
       _ => null,
     };
     return ListItem(
