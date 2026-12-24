@@ -128,21 +128,25 @@ class _HomeShell extends ConsumerWidget {
           AnimatedVisibility.bottomNavigation(
             visible: showBar && !floating,
             child: _NavigationPadding(
-              child: NavigationBar(
-                destinations: [
-                  for (final (index, item) in navigationItems.indexed)
-                    NavigationDestination(
-                      icon: AnimatedGlyph(
-                        glyph: item.glyph,
-                        filled: index == state.currentIndex,
+              child: IrisRail(
+                index: state.currentIndex,
+                count: navigationItems.length,
+                child: NavigationBar(
+                  destinations: [
+                    for (final (index, item) in navigationItems.indexed)
+                      NavigationDestination(
+                        icon: AnimatedGlyph(
+                          glyph: item.glyph,
+                          filled: index == state.currentIndex,
+                        ),
+                        label: item.label.label,
                       ),
-                      label: item.label.label,
-                    ),
-                ],
-                selectedIndex: state.currentIndex,
-                onDestinationSelected: (index) {
-                  _handleToPage(navigationItems[index].label, ref);
-                },
+                  ],
+                  selectedIndex: state.currentIndex,
+                  onDestinationSelected: (index) {
+                    _handleToPage(navigationItems[index].label, ref);
+                  },
+                ),
               ),
             ),
           ),
@@ -348,9 +352,7 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
       setState(() => _order = null);
       _pageController.jumpToPage(current);
     }
-    if (ignoreAnimateTo ||
-        context.disableAnimations ||
-        (!isMobile && tabAnimation != TabAnimation.fade)) {
+    if (ignoreAnimateTo || context.disableAnimations) {
       _switching.value = false;
       _pageController.jumpToPage(index);
       return;
@@ -365,12 +367,12 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
       });
       _pageController.jumpToPage(adjacent);
     }
-    final fade = tabAnimation == TabAnimation.fade;
+    final fade = !isMobile || tabAnimation == TabAnimation.fade;
     _switching.value = true;
     await _pageController.animateToPage(
       index,
-      duration: fade ? IrisMotion.page : kTabScrollDuration,
-      curve: fade ? IrisMotion.enter : Curves.easeOut,
+      duration: IrisMotion.page,
+      curve: fade ? IrisMotion.enter : IrisMotion.shift,
     );
     if (!mounted || slide != _slide) {
       return;
@@ -396,11 +398,13 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
   @override
   Widget build(BuildContext context) {
     final itemCount = widget.navigationItems.length;
-    final fade = ref.watch(
-      appSettingProvider.select(
-        (state) => state.tabAnimation == TabAnimation.fade,
-      ),
-    );
+    final fade =
+        !ref.watch(isMobileViewProvider) ||
+        ref.watch(
+          appSettingProvider.select(
+            (state) => state.tabAnimation == TabAnimation.fade,
+          ),
+        );
     return PageView.builder(
       controller: _pageController,
       physics: const NeverScrollableScrollPhysics(),
@@ -569,7 +573,7 @@ class _FadeTabPageState extends State<_FadeTabPage> {
         return FractionalTranslation(
           translation: Offset(-delta, 0),
           child: Transform.translate(
-            offset: Offset(0, 6 * delta.abs()),
+            offset: Offset(0, IrisMotion.lift * delta.abs()),
             child: child,
           ),
         );

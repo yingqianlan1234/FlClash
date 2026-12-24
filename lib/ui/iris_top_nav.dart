@@ -4,6 +4,7 @@ import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 import 'fonts.dart';
+import 'iris_motion.dart';
 import 'iris_theme.dart';
 
 const irisTopNavHeight = 44.0;
@@ -188,7 +189,7 @@ class _IrisTopNavStripState extends State<IrisTopNavStrip> {
       return const SizedBox.shrink();
     }
     final scheme = context.colorScheme;
-    final duration = context.motionDuration(const Duration(milliseconds: 220));
+    final duration = context.motionDuration(IrisMotion.nav);
     return FocusTraversalGroup(
       policy: WidgetOrderTraversalPolicy(),
       child: Focus(
@@ -219,7 +220,7 @@ class _IrisTopNavStripState extends State<IrisTopNavStrip> {
               if (_hasMetrics)
                 AnimatedPositioned(
                   duration: duration,
-                  curve: const Cubic(0.35, 0, 0.2, 1),
+                  curve: IrisMotion.shift,
                   left: _indicatorLeft,
                   bottom: 0,
                   width: _indicatorWidth,

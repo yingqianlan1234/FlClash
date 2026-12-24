@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 import 'fonts.dart';
+import 'iris_motion.dart';
 import 'iris_theme.dart';
 
 class IrisDotCanvas extends StatelessWidget {
@@ -158,8 +159,8 @@ class IrisRollingDigits extends StatelessWidget {
     super.key,
     this.style,
     this.unitStyle,
-    this.duration = const Duration(milliseconds: 220),
-    this.curve = const Cubic(0.35, 0, 0.2, 1),
+    this.duration = IrisMotion.nav,
+    this.curve = IrisMotion.shift,
   });
 
   final String value;
@@ -235,7 +236,8 @@ class _RollingSlot extends StatelessWidget {
       child: AnimatedSwitcher(
         duration: duration,
         switchInCurve: curve,
-        switchOutCurve: curve,
+        reverseDuration: IrisMotion.fast,
+        switchOutCurve: IrisMotion.exit.flipped,
         layoutBuilder: (currentChild, previousChildren) => Stack(
           alignment: Alignment.center,
           children: [...previousChildren, ?currentChild],

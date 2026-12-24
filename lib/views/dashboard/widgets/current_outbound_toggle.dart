@@ -1,3 +1,4 @@
+import 'package:fl_clash/ui/iris_motion.dart';
 import 'dart:math' as math;
 import 'dart:ui' show clampDouble, lerpDouble;
 
@@ -444,7 +445,7 @@ class IrisPowerSwitch extends StatelessWidget {
         width: 96,
         height: 50,
         padding: const EdgeInsets.all(4),
-        duration: context.motionDuration(const Duration(milliseconds: 160)),
+        duration: context.motionDuration(IrisMotion.fast),
         decoration: ShapeDecoration(
           color: Color.alphaBlend(thumb.withValues(alpha: overlay), track),
           shape: AppShape.full.copyWith(
@@ -474,26 +475,21 @@ class IrisPowerSwitch extends StatelessWidget {
               ),
             ),
             TweenAnimationBuilder<double>(
-              duration: context.motionDuration(
-                const Duration(milliseconds: 360),
-              ),
-              curve: const _IrisSpring(),
+              duration: context.motionDuration(IrisMotion.power),
+              curve: IrisMotion.spring,
               tween: Tween(end: running ? 1 : 0),
               builder: (_, value, child) =>
                   Align(alignment: Alignment(2 * value - 1, 0), child: child),
               child: AnimatedContainer(
-                duration: context.motionDuration(
-                  const Duration(milliseconds: 160),
-                ),
+                duration: context.motionDuration(IrisMotion.fast),
                 width: 42,
                 height: 42,
                 alignment: Alignment.center,
                 decoration: ShapeDecoration(shape: AppShape.full, color: thumb),
                 child: AnimatedRotation(
+                  curve: IrisMotion.shift,
                   turns: running ? 0 : -.25,
-                  duration: context.motionDuration(
-                    const Duration(milliseconds: 280),
-                  ),
+                  duration: context.motionDuration(IrisMotion.icon),
                   child: NeonIcon(
                     suspended ? AppGlyphs.wifiOff : AppGlyphs.power,
                     size: 20,
@@ -506,31 +502,5 @@ class IrisPowerSwitch extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-class _IrisSpring extends Curve {
-  const _IrisSpring();
-  @override
-  double transformInternal(double t) {
-    const points = [
-      (0.0, 0.0),
-      (.07, .09),
-      (.16, .34),
-      (.30, .71),
-      (.44, .93),
-      (.55, 1.0),
-      (.66, 1.018),
-      (.8, 1.009),
-      (1.0, 1.0),
-    ];
-    for (var i = 1; i < points.length; i++) {
-      final (end, to) = points[i];
-      if (t <= end) {
-        final (start, from) = points[i - 1];
-        return lerpDouble(from, to, (t - start) / (end - start))!;
-      }
-    }
-    return 1;
   }
 }
