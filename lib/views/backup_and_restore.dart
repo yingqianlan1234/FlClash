@@ -17,6 +17,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'iris_motion.dart';
+
 class BackupAndRestore extends ConsumerStatefulWidget {
   const BackupAndRestore({super.key});
 
@@ -27,13 +29,15 @@ class BackupAndRestore extends ConsumerStatefulWidget {
 class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
     with UniqueKeyStateMixin {
   final _davConnection = DAVConnectionController();
+  bool _remote = false;
+  bool _options = false;
 
   @override
   void initState() {
     super.initState();
     ref.listenManual(davSettingProvider, (_, _) {
-      _updateDAVClient();
-    }, fireImmediately: true);
+      if (_remote) _updateDAVClient();
+    });
   }
 
   void _updateDAVClient() {
@@ -173,9 +177,21 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
             ],
           ),
           generateSection(
-            title: appLocalizations.remote,
             items: [
-              if (dav == null)
+              ListItem(
+                title: Text('${appLocalizations.remote} · WebDAV'),
+                trailing: AnimatedRotation(
+                  turns: _remote ? 0 : -0.25,
+                  duration: context.motionDuration(IrisMotion.fast),
+                  curve: IrisMotion.enter,
+                  child: const GlyphIcon(Glyphs.caretDown),
+                ),
+                onTap: () {
+                  setState(() => _remote = !_remote);
+                  if (_remote) _updateDAVClient();
+                },
+              ),
+              if (_remote && dav == null)
                 ListItem(
                   leading: const GlyphIcon(AppGlyphs.account),
                   title: Text(appLocalizations.noInfo),
@@ -187,7 +203,7 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
                     },
                   ),
                 )
-              else ...[
+              else if (_remote && dav != null) ...[
                 ListItem(
                   leading: const GlyphIcon(AppGlyphs.account),
                   title: TooltipText(
@@ -241,19 +257,31 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
             ],
           ),
           generateSection(
-            title: appLocalizations.options,
             items: [
-              ConfigOptionsItem<RestoreStrategy>(
-                title: (l) => l.restoreStrategy,
-                options: RestoreStrategy.values,
-                textBuilder: (strategy) => strategy.label,
-                selector: appSettingProvider.select(
-                  (state) => state.restoreStrategy,
+              ListItem(
+                title: Text(appLocalizations.options),
+                trailing: AnimatedRotation(
+                  turns: _options ? 0 : -0.25,
+                  duration: context.motionDuration(IrisMotion.fast),
+                  curve: IrisMotion.enter,
+                  child: const GlyphIcon(Glyphs.caretDown),
                 ),
-                onChanged: (ref, value) => ref
-                    .read(appSettingProvider.notifier)
-                    .update((state) => state.copyWith(restoreStrategy: value)),
+                onTap: () => setState(() => _options = !_options),
               ),
+              if (_options)
+                ConfigOptionsItem<RestoreStrategy>(
+                  title: (l) => l.restoreStrategy,
+                  options: RestoreStrategy.values,
+                  textBuilder: (strategy) => strategy.label,
+                  selector: appSettingProvider.select(
+                    (state) => state.restoreStrategy,
+                  ),
+                  onChanged: (ref, value) => ref
+                      .read(appSettingProvider.notifier)
+                      .update(
+                        (state) => state.copyWith(restoreStrategy: value),
+                      ),
+                ),
             ],
           ),
         ],
