@@ -45,8 +45,18 @@ class ProfilesView extends ConsumerStatefulWidget {
 }
 
 class _ProfilesViewState extends ConsumerState<ProfilesView> {
-  Future<void> _update() =>
-      ref.read(profilesActionProvider.notifier).updateProfiles();
+  Future<void> _update() {
+    final profiles = ref.read(profilesProvider);
+    if (profiles.length == 1) {
+      final profile = profiles.single;
+      if (profile.type == ProfileType.url &&
+          !ref.read(isUpdatingProvider(profile.updatingKey))) {
+        return syncProfile(ref, profile);
+      }
+      return Future<void>.value();
+    }
+    return ref.read(profilesActionProvider.notifier).updateProfiles();
+  }
 
   List<IconButtonData> _buildActions(List<Profile> profiles, bool mobile) {
     final resources = IconButtonData(
@@ -59,24 +69,25 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
       return [resources];
     }
     return [
-      if (!mobile)
+      if (!mobile && profiles.any((profile) => profile.type == ProfileType.url))
         IconButtonData(
           glyph: AppGlyphs.sync,
           tooltip: context.appLocalizations.update,
           onPressed: _update,
         ),
-      IconButtonData(
-        glyph: AppGlyphs.sort,
-        onPressed: () {
-          showNestedSheet(
-            context,
-            builder: (_) {
-              return ReorderableProfilesSheet(profiles: profiles);
-            },
-          );
-        },
-        tooltip: context.appLocalizations.profilesSort,
-      ),
+      if (profiles.length > 1)
+        IconButtonData(
+          glyph: AppGlyphs.sort,
+          onPressed: () {
+            showNestedSheet(
+              context,
+              builder: (_) {
+                return ReorderableProfilesSheet(profiles: profiles);
+              },
+            );
+          },
+          tooltip: context.appLocalizations.profilesSort,
+        ),
       resources,
     ];
   }
@@ -103,9 +114,16 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
         final picker = widget.picker;
         final isMobile =
             getViewMode(MediaQuery.sizeOf(context).width) == ViewMode.mobile;
-        final refresh = !picker && state.profiles.isNotEmpty;
+        final refresh =
+            !picker &&
+            state.profiles.any((profile) => profile.type == ProfileType.url);
         final refreshing =
-            refresh && ref.watch(loadingProvider(LoadingTag.profilesRefresh));
+            refresh &&
+            (ref.watch(loadingProvider(LoadingTag.profilesRefresh)) ||
+                state.profiles.length == 1 &&
+                    ref.watch(
+                      isUpdatingProvider(state.profiles.single.updatingKey),
+                    ));
         final grid = _ProfilesGrid(
           profiles: state.profiles,
           currentProfileId: state.currentProfileId,

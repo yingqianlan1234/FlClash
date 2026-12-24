@@ -101,6 +101,7 @@ void main() {
       WidgetTester tester, {
       required bool isMobile,
       _PendingDownload? download,
+      bool multiple = false,
     }) async {
       final size = isMobile ? const Size(390, 900) : const Size(1400, 900);
       tester.view.physicalSize = size;
@@ -111,7 +112,12 @@ void main() {
         overrides: [
           if (download != null)
             profilesActionProvider.overrideWith(() => download),
-          profilesProvider.overrideWith(() => TestProfiles([profile])),
+          profilesProvider.overrideWith(
+            () => TestProfiles([
+              profile,
+              if (multiple) profile.copyWith(id: 2, label: 'Other'),
+            ]),
+          ),
         ],
       );
       addTearDown(container.dispose);
@@ -284,7 +290,7 @@ void main() {
       await pump(tester, isMobile: true);
 
       expect(tip('Update'), findsNothing);
-      expect(tip('Sort profiles'), findsOneWidget);
+      expect(tip('Sort profiles'), findsNothing);
       expect(tip('Profile resources'), findsOneWidget);
       expect(tip('Add profile'), findsOneWidget);
       expect(find.byType(SliverRefresh, skipOffstage: false), findsOneWidget);
@@ -310,8 +316,16 @@ void main() {
       );
     });
 
-    testWidgets('a wide bar keeps all four profile actions', (tester) async {
+    testWidgets('a single desktop subscription has no sort action', (
+      tester,
+    ) async {
       await pump(tester, isMobile: false);
+      expect(tip('Sort profiles'), findsNothing);
+      expect(tip('Update'), findsOneWidget);
+    });
+
+    testWidgets('a wide bar keeps all four profile actions', (tester) async {
+      await pump(tester, isMobile: false, multiple: true);
 
       expect(find.byType(SliverRefresh, skipOffstage: false), findsNothing);
       expect(tip('Update'), findsOneWidget);
