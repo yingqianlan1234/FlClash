@@ -748,7 +748,7 @@ void main() {
 
     expect(find.text(currentAppLocalizations.httpCapture), findsNothing);
     expect(
-      find.text(currentAppLocalizations.closeActiveConnections),
+      find.text('${currentAppLocalizations.closeActiveConnections} (0)'),
       findsOneWidget,
     );
     expect(find.byGlyph(AppGlyphs.block), findsNothing);

@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 
 import 'tracker_app_well.dart';
 import 'tracker_clock.dart';
+import 'tracker_detail_parts.dart';
 import 'tracker_menu.dart';
 import 'tracker_selection.dart';
 import 'tracker_texts.dart';
@@ -114,19 +115,37 @@ class TrackerInfoItem extends StatelessWidget {
     final metadata = trackerInfo.metadata;
     final secondary = colorScheme.onSurfaceVariant;
     final failure = trackerInfo.failure;
+    final rule = trackerRuleLine(context.appLocalizations, trackerInfo);
     final row = DecorationListItem(
       isSelected: selected,
       leading: TrackerAppWell(trackerInfo: trackerInfo, size: 40),
-      title: Text(
-        metadata.host.isNotEmpty
-            ? metadata.host
-            : trackerEndpointText(
-                metadata.destinationIP,
-                metadata.destinationPort,
+      title: Row(
+        children: [
+          Expanded(
+            child: Text(
+              metadata.host.isNotEmpty
+                  ? metadata.host
+                  : trackerEndpointText(
+                      metadata.destinationIP,
+                      metadata.destinationPort,
+                    ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyle.subheadline.of(context),
+            ),
+          ),
+          if (metadata.process.isNotEmpty)
+            Flexible(
+              child: Text(
+                metadata.process,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyle.caption1
+                    .of(context)
+                    .copyWith(color: secondary),
               ),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: AppTextStyle.subheadline.of(context),
+            ),
+        ],
       ),
       subtitle: DefaultTextStyle.merge(
         style: AppTextStyle.caption1
@@ -135,6 +154,7 @@ class TrackerInfoItem extends StatelessWidget {
             .copyWith(color: secondary),
         child: failure != null
             ? RecordLabelLine(
+                text: rule,
                 labels: trackerLabels(context, trackerInfo),
                 underTitle: true,
               )
@@ -142,8 +162,9 @@ class TrackerInfoItem extends StatelessWidget {
                 trackerInfo: trackerInfo,
                 builder: (lifetime) => RecordLabelLine(
                   underTitle: true,
+                  text: rule,
                   labels: [
-                    if (trackerInfo.chains.lastOrNull case final node?
+                    if (trackerInfo.chains.firstOrNull case final node?
                         when node.isNotEmpty)
                       RecordLabel(label: node),
                     RecordLabel(label: lifetime),

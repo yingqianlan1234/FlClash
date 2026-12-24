@@ -5,6 +5,8 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/features.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/usage/usage.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -277,7 +279,7 @@ class _RequestsViewState extends ConsumerState<RequestsView>
   }
 
   List<PopupMenuItem> _buildMenuItems({
-    required bool hasActive,
+    required int activeCount,
     required bool offersCapture,
   }) {
     final appLocalizations = context.appLocalizations;
@@ -294,10 +296,10 @@ class _RequestsViewState extends ConsumerState<RequestsView>
       ...switch (_segment) {
         RequestsSegment.connections => [
           PopupMenuItem(
-            label: appLocalizations.closeActiveConnections,
+            label: '${appLocalizations.closeActiveConnections} ($activeCount)',
             danger: true,
             section: section,
-            onPressed: hasActive
+            onPressed: activeCount > 0
                 ? () => _connections.closeActiveConnections(appLocalizations)
                 : null,
           ),
@@ -316,8 +318,8 @@ class _RequestsViewState extends ConsumerState<RequestsView>
 
   @override
   Widget build(BuildContext context) {
-    final hasActive = ref.watch(
-      requestsProvider.select((log) => log.activeCount > 0),
+    final activeCount = ref.watch(
+      requestsProvider.select((log) => log.activeCount),
     );
     final showsHttp = ref.watch(patchClashConfigProvider.select(_showsHttp));
     final offersCapture = ref.watch(
@@ -348,7 +350,7 @@ class _RequestsViewState extends ConsumerState<RequestsView>
               body,
               mobile: mobile,
               split: split,
-              hasActive: hasActive,
+              activeCount: activeCount,
               showsHttp: showsHttp,
               offersCapture: offersCapture,
             );
@@ -425,7 +427,7 @@ class _RequestsViewState extends ConsumerState<RequestsView>
     Widget body, {
     required bool mobile,
     required bool split,
-    required bool hasActive,
+    required int activeCount,
     required bool showsHttp,
     required bool offersCapture,
   }) {
@@ -446,10 +448,17 @@ class _RequestsViewState extends ConsumerState<RequestsView>
     );
     return Scaffold(
       title: PageLabel.requests.label,
+      iconActions: [
+        IconButtonData(
+          glyph: AppGlyphs.dataUsage,
+          tooltip: context.appLocalizations.trafficUsage,
+          onPressed: () => pushNestedPage<void>(context, const UsageView()),
+        ),
+      ],
       searchState: AppBarSearchState(onSearch: _search),
       header: split ? null : header,
       menuItems: _buildMenuItems(
-        hasActive: hasActive,
+        activeCount: activeCount,
         offersCapture: offersCapture,
       ),
       body: split

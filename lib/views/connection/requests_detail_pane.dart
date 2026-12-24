@@ -29,33 +29,37 @@ class RequestsSplitLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final barInset = MediaQuery.paddingOf(context).top;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          width: _listWidth,
-          child: Padding(
-            padding: EdgeInsets.only(top: barInset),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                header,
-                Expanded(
-                  child: MediaQuery.removePadding(
-                    context: context,
-                    removeTop: true,
-                    child: FloatingBarScope(
-                      inset: 0,
-                      child: TopInsetScope(inset: 0, child: list),
+    return WidthBuilder(
+      builder: (_, width) => Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: (width * 0.62)
+                .clamp(0.0, width - RequestsDetailPane.minWidth)
+                .toDouble(),
+            child: Padding(
+              padding: EdgeInsets.only(top: barInset),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  header,
+                  Expanded(
+                    child: MediaQuery.removePadding(
+                      context: context,
+                      removeTop: true,
+                      child: FloatingBarScope(
+                        inset: 0,
+                        child: TopInsetScope(inset: 0, child: list),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-        Expanded(child: detail),
-      ],
+          Expanded(child: detail),
+        ],
+      ),
     );
   }
 }
