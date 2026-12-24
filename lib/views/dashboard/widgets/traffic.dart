@@ -22,7 +22,8 @@ enum TrafficDirection {
 
   num of(Traffic traffic) => this == upload ? traffic.up : traffic.down;
 
-  Glyph get glyph => this == upload ? AppGlyphs.trafficUp : AppGlyphs.trafficDown;
+  Glyph get glyph =>
+      this == upload ? AppGlyphs.trafficUp : AppGlyphs.trafficDown;
 
   Color colorOf(BuildContext context) => this == upload
       ? DashboardColors.of(context).series2

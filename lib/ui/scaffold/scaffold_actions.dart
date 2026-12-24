@@ -182,10 +182,7 @@ class _BusySlot extends StatelessWidget {
 }
 
 Widget _actionButton(IconButtonData data, {Widget? icon}) =>
-    AppBarActionButton(
-      data: data,
-      icon: icon ?? NeonIcon(data.resolveGlyph()),
-    );
+    AppBarActionButton(data: data, icon: icon ?? NeonIcon(data.resolveGlyph()));
 
 Widget _barButton(IconButtonData data, {Widget? icon}) => ElasticPress(
   enabled:

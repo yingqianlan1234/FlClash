@@ -89,10 +89,7 @@ abstract final class AppGlyphs {
     GlyphCircle(6.25, 7, 2.25),
     GlyphCircle(17.75, 17, 2.25),
     GlyphPath('M8.5 7H14a3.75 3.75 0 0 1 3.75 3.75v4', role: GlyphRole.line),
-    GlyphPath(
-      'M15.5 17H10a3.75 3.75 0 0 1-3.75-3.75v-4',
-      role: GlyphRole.line,
-    ),
+    GlyphPath('M15.5 17H10a3.75 3.75 0 0 1-3.75-3.75v-4', role: GlyphRole.line),
     GlyphCircle(17.75, 17, 0.85, solid: true, role: GlyphRole.line),
     GlyphCircle(12, 7, 0.85, solid: true, role: GlyphRole.line),
     GlyphCircle(12, 17, 0.8, solid: true, role: GlyphRole.line),

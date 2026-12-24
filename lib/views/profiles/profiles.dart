@@ -120,9 +120,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
           iconActions: picker
               ? const []
               : _buildActions(state.profiles, isMobile),
-          actions: state.profiles.isEmpty || picker
-              ? null
-              : [_addButton()],
+          actions: state.profiles.isEmpty || picker ? null : [_addButton()],
           body: NullStatusSwitcher(
             isEmpty: state.profiles.isEmpty,
             nullStatus: NullStatus(

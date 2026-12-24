@@ -173,7 +173,9 @@ class _ThemeLivePreviewState extends ConsumerState<ThemeLivePreview>
       ThemeMode.dark => Brightness.dark,
       ThemeMode.system => MediaQuery.platformBrightnessOf(context),
     };
-    final colorScheme = irisScheme(ref.watch(genColorSchemeProvider(brightness)));
+    final colorScheme = irisScheme(
+      ref.watch(genColorSchemeProvider(brightness)),
+    );
     final floatingBar = ref.watch(
       appSettingProvider.select((state) => state.floatingNavigationBar),
     );

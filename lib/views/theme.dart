@@ -68,12 +68,16 @@ class _ThemeModeItem extends ConsumerWidget {
     final floatingBar = ref.watch(themeFloatingBarProvider);
     final liquidGlass = ref.watch(themeLiquidGlassProvider);
     final light = MiniScreen(
-      colorScheme: irisScheme(ref.watch(genColorSchemeProvider(Brightness.light))),
+      colorScheme: irisScheme(
+        ref.watch(genColorSchemeProvider(Brightness.light)),
+      ),
       floatingBar: floatingBar,
       liquidGlass: liquidGlass,
     );
     final dark = MiniScreen(
-      colorScheme: irisScheme(ref.watch(genColorSchemeProvider(Brightness.dark))),
+      colorScheme: irisScheme(
+        ref.watch(genColorSchemeProvider(Brightness.dark)),
+      ),
       floatingBar: floatingBar,
       liquidGlass: liquidGlass,
     );
