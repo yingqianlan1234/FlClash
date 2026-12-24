@@ -128,11 +128,16 @@ class HotKeyView extends StatelessWidget {
   }
 }
 
-class _HotKeyIntro extends StatelessWidget {
+class _HotKeyIntro extends ConsumerWidget {
   const _HotKeyIntro();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bound = ref.watch(
+      hotKeyActionsProvider.select(
+        (actions) => actions.where((item) => item.key != null).length,
+      ),
+    );
     final colorScheme = context.colorScheme;
     return Container(
       padding: EdgeInsets.symmetric(
@@ -154,6 +159,10 @@ class _HotKeyIntro extends StatelessWidget {
                   .of(context)
                   .copyWith(color: colorScheme.onSurfaceVariant),
             ),
+          ),
+          Text(
+            '$bound / ${HotAction.values.length}',
+            style: AppTextStyle.footnote.of(context).toTabular,
           ),
         ],
       ),
