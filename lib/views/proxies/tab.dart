@@ -268,7 +268,7 @@ class ProxyGroupView extends ConsumerWidget {
       thumbVisibility: true,
       child: ArrivalCacheExtentBuilder(
         builder: (cacheExtent) => RefreshScrollView(
-          glyph: AppGlyphs.bolt,
+          glyph: AppGlyphs.speed,
           label: context.appLocalizations.delayTest,
           refreshingLabel: context.appLocalizations.testingDelay,
           refreshing: busy,

@@ -167,7 +167,7 @@ class _UserAgentsViewState extends ConsumerState<UserAgentsView> {
         IconButton(
           tooltip: appLocalizations.add,
           onPressed: _handleAdd,
-          icon: const GlyphIcon(AppGlyphs.addCircle),
+          icon: const NeonIcon(AppGlyphs.add),
         ),
       ],
       body: PrismReorderableListView(

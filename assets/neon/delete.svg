@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- 删除：极简梯形桶身 + 灰面填充与次灰内槽 -->
+  <path d="M4.25 6.5h15.5"/>
+  <path d="M9.25 6.5V4.75A1.25 1.25 0 0 1 10.5 3.5h3a1.25 1.25 0 0 1 1.25 1.25V6.5"/>
+  <path d="M6.25 6.5h11.5l-.8 12.6a1.65 1.65 0 0 1-1.65 1.55H8.7a1.65 1.65 0 0 1-1.65-1.55Z" fill="currentColor" fill-opacity="0.1"/>
+  <path d="M10 10.75v5.75M14 10.75v5.75" stroke-opacity="0.45" stroke-width="1.45"/>
+</svg>

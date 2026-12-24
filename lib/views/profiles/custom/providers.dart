@@ -152,7 +152,7 @@ class _ProxyProviderItem extends ConsumerWidget {
                 child: IconButton(
                   tooltip: context.appLocalizations.edit,
                   onPressed: () => _handleEdit(context, ref),
-                  icon: const GlyphIcon(AppGlyphs.edit),
+                  icon: const NeonIcon(AppGlyphs.edit),
                 ),
               ),
             ),

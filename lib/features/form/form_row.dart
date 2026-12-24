@@ -19,7 +19,7 @@ class InfoMessageButton extends StatelessWidget {
         onPressed: () {
           dialogs.showAlert(message: TextSpan(text: message));
         },
-        icon: GlyphIcon(
+        icon: NeonIcon(
           AppGlyphs.info,
           fill: 1,
           size: 20.ap(context),

@@ -45,7 +45,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
 
   Widget _buildNavigationMenuItem(NavigationItem navigationItem) {
     return ListItem.open(
-      leading: GlyphIcon(navigationItem.glyph),
+      leading: NeonIcon(navigationItem.glyph),
       title: Text(navigationItem.label.label),
       builder: navigationItem.builder,
       forceFull: navigationItem.modes.contains(NavigationItemMode.moreFull),
@@ -159,7 +159,7 @@ class _ThemeItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.open(
-      leading: const GlyphIcon(AppGlyphs.paintbrush),
+      leading: const NeonIcon(AppGlyphs.paintbrush),
       title: Text(context.appLocalizations.theme),
       widget: const ThemeView(),
     );
@@ -211,7 +211,7 @@ class _GeneralItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.open(
-      leading: const GlyphIcon(AppGlyphs.settings),
+      leading: const NeonIcon(AppGlyphs.settings),
       title: Text(context.appLocalizations.general),
       widget: const GeneralView(),
     );
@@ -264,7 +264,7 @@ class _InfoItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.open(
-      leading: const GlyphIcon(AppGlyphs.info),
+      leading: const NeonIcon(AppGlyphs.info),
       title: Text(context.appLocalizations.about),
       widget: const AboutView(),
     );
@@ -277,7 +277,7 @@ class _DeveloperItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.open(
-      leading: const GlyphIcon(AppGlyphs.cpu),
+      leading: const NeonIcon(AppGlyphs.cpu),
       title: Text(context.appLocalizations.developerMode),
       widget: const DeveloperView(),
     );

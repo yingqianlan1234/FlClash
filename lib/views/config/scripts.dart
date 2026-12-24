@@ -290,7 +290,7 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
             return IconButton(
               tooltip: appLocalizations.add,
               onPressed: open,
-              icon: const GlyphIcon(AppGlyphs.addCircle),
+              icon: const NeonIcon(AppGlyphs.add),
             );
           },
           popupBuilder: (_) => PopupMenu(

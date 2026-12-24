@@ -85,6 +85,7 @@ flutter:
     - shaders/flag_globe.frag
   assets:
     - assets/data/
+    - assets/neon/
     - assets/fonts/
     - assets/images/
     - assets/images/avatar/

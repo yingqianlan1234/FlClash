@@ -24,7 +24,7 @@ class ProfileResourcesView extends StatelessWidget {
             items: [
               ListItem.open(
                 title: Text(appLocalizations.addedRules),
-                leading: const GlyphIcon(AppGlyphs.rules),
+                leading: const NeonIcon(AppGlyphs.rules),
                 widget: const AddedRulesView(),
               ),
               ListItem.open(
@@ -40,7 +40,7 @@ class ProfileResourcesView extends StatelessWidget {
             items: [
               ListItem.open(
                 title: Text(appLocalizations.proxies),
-                leading: const GlyphIcon(AppGlyphs.proxies),
+                leading: const NeonIcon(AppGlyphs.proxies),
                 widget: const CustomProxiesView(),
               ),
               ListItem.open(

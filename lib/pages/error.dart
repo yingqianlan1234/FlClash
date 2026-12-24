@@ -201,7 +201,7 @@ class _InitErrorScreenState extends State<InitErrorScreen> {
                                 child: SizedBox.square(
                                   dimension: 56,
                                   child: Center(
-                                    child: GlyphIcon(
+                                    child: NeonIcon(
                                       AppGlyphs.warning,
                                       size: 28,
                                       color: colorScheme.onErrorContainer,
@@ -281,7 +281,7 @@ class _InitErrorScreenState extends State<InitErrorScreen> {
                 ElasticButton(
                   child: OutlinedButton.icon(
                     onPressed: _copyDetails,
-                    icon: const GlyphIcon(AppGlyphs.copy, size: 18),
+                    icon: const NeonIcon(AppGlyphs.copy, size: 18),
                     label: Text(appLocalizations.copy),
                   ),
                 ),

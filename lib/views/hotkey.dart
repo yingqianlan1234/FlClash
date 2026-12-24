@@ -219,7 +219,7 @@ class _HotKeyItem extends ConsumerWidget {
                   onPressed: () {
                     _saveBinding(ref, HotKeyAction(action: action));
                   },
-                  icon: const GlyphIcon(
+                  icon: const NeonIcon(
                     AppGlyphs.close,
                     size: _removeGlyphSize,
                   ),

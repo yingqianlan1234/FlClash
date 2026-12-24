@@ -344,7 +344,7 @@ class _Throughput extends ConsumerWidget {
               spacing: 6,
               children: [
                 DashboardCardHeader(
-                  glyph: AppGlyphs.arrowDown,
+                  glyph: AppGlyphs.trafficDown,
                   title: l.captureThroughput,
                   scalesDown: true,
                   trailing: [
@@ -379,8 +379,8 @@ class _Throughput extends ConsumerWidget {
                   child: Row(
                     spacing: 5,
                     children: [
-                      GlyphIcon(
-                        AppGlyphs.arrowDown,
+                      NeonIcon(
+                        AppGlyphs.trafficDown,
                         size: 13,
                         color: context.colorScheme.primary,
                       ),
@@ -391,8 +391,8 @@ class _Throughput extends ConsumerWidget {
                         style: style,
                       ),
                       const SizedBox(width: 4),
-                      GlyphIcon(
-                        AppGlyphs.arrowUp,
+                      NeonIcon(
+                        AppGlyphs.trafficUp,
                         size: 13,
                         color: context.colorScheme.onSurfaceVariant,
                       ),

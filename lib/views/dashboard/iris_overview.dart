@@ -187,7 +187,13 @@ class IrisOverview extends ConsumerWidget {
             child: Row(
               spacing: 12,
               children: [
-                GlyphIcon(AppGlyphs.proxies, size: 20, color: scheme.onSurface),
+                NeonIcon(
+                  delay == null || delay <= 0
+                      ? AppGlyphs.proxies
+                      : AppGlyphs.signal,
+                  size: 20,
+                  color: scheme.onSurface,
+                ),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -237,7 +243,7 @@ class IrisOverview extends ConsumerWidget {
         child: Row(
           spacing: 10,
           children: [
-            GlyphIcon(
+            NeonIcon(
               AppGlyphs.dashboard,
               size: 18,
               color: context.colorScheme.onSurfaceVariant,

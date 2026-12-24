@@ -100,7 +100,7 @@ class TrackerRailRow extends StatelessWidget {
                   spacing: 4,
                   children: [
                     ?trailing,
-                    if (opens) const GlyphIcon(Glyphs.chevronForward),
+                    if (opens) const NeonIcon(Glyphs.chevronForward),
                   ],
                 ),
               ),
@@ -203,7 +203,7 @@ class TrackerTrafficSummary extends StatelessWidget {
       children: [
         Expanded(
           child: _TrafficCell(
-            glyph: AppGlyphs.arrowDown,
+            glyph: AppGlyphs.trafficDown,
             label: appLocalizations.download,
             bytes: trackerInfo.download,
             speed: active ? trackerInfo.downloadSpeed ?? 0 : null,
@@ -211,7 +211,7 @@ class TrackerTrafficSummary extends StatelessWidget {
         ),
         Expanded(
           child: _TrafficCell(
-            glyph: AppGlyphs.arrowUp,
+            glyph: AppGlyphs.trafficUp,
             label: appLocalizations.upload,
             bytes: trackerInfo.upload,
             speed: active ? trackerInfo.uploadSpeed ?? 0 : null,

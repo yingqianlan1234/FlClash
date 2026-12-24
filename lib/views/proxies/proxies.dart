@@ -116,7 +116,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
   IconButtonData _delayAction() {
     final isDelayTesting = ref.watch(currentGroupDelayTestingProvider);
     return IconButtonData(
-      glyph: AppGlyphs.bolt,
+      glyph: AppGlyphs.speed,
       onPressed: () {
         _proxiesTabKey.currentState?.delayTestCurrentGroup();
       },

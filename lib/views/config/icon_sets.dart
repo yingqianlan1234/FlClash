@@ -224,7 +224,7 @@ class _IconSetsViewState extends ConsumerState<IconSetsView> {
             return IconButton(
               tooltip: appLocalizations.add,
               onPressed: open,
-              icon: const GlyphIcon(AppGlyphs.addCircle),
+              icon: const NeonIcon(AppGlyphs.add),
             );
           },
           popupBuilder: (_) => PopupMenu(

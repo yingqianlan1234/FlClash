@@ -131,7 +131,7 @@ class _GroupTabsState extends State<GroupTabs> {
           targetBuilder: (open) => IconButton(
             tooltip: context.appLocalizations.proxyGroup,
             onPressed: open,
-            icon: const GlyphIcon(AppGlyphs.chevronDown),
+            icon: const NeonIcon(AppGlyphs.chevronDown),
           ),
           popupBuilder: (_) => PopupMenu(
             maxVisibleItems: 7,

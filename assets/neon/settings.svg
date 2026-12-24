@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- 设置：六齿精密齿轮 + 次灰同心环 + 轴心微点 -->
+  <path d="M10.2 3.2h3.6l.55 2.15 1.95 1.12 2.15-.55 1.8 3.12-1.58 1.58v2.76l1.58 1.58-1.8 3.12-2.15-.55-1.95 1.12-.55 2.15h-3.6l-.55-2.15-1.95-1.12-2.15.55-1.8-3.12 1.58-1.58v-2.76L3.75 9.04l1.8-3.12 2.15.55 1.95-1.12Z" fill="currentColor" fill-opacity="0.1"/>
+  <circle cx="12" cy="12" r="4.9" stroke-opacity="0.3" stroke-width="1.2"/>
+  <circle cx="12" cy="12" r="2.45"/>
+  <circle cx="12" cy="12" r="0.75" fill="currentColor" fill-opacity="0.55" stroke="none"/>
+</svg>

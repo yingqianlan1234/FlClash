@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- 规则 / 分流：主次灰阶条目 + 几何标点与尾迹网点 -->
+  <rect x="3.5" y="4.75" width="2.5" height="2.5" rx="0.65" fill="currentColor" stroke="none"/>
+  <path d="M9 6h11.5"/>
+  <rect x="3.5" y="10.75" width="2.5" height="2.5" rx="0.65" fill="currentColor" fill-opacity="0.18" stroke-width="1.35"/>
+  <path d="M9 12h7.5"/>
+  <path d="M9 18h11.5" stroke-opacity="0.45" stroke-width="1.6"/>
+  <g fill="currentColor" stroke="none">
+    <circle cx="4.75" cy="18" r="1.05" fill-opacity="0.45"/>
+    <circle cx="18.8" cy="12" r="0.8" fill-opacity="0.6"/>
+    <circle cx="20.8" cy="12" r="0.75" fill-opacity="0.32"/>
+  </g>
+</svg>

@@ -22,7 +22,7 @@ enum TrafficDirection {
 
   num of(Traffic traffic) => this == upload ? traffic.up : traffic.down;
 
-  Glyph get glyph => this == upload ? AppGlyphs.arrowUp : AppGlyphs.arrowDown;
+  Glyph get glyph => this == upload ? AppGlyphs.trafficUp : AppGlyphs.trafficDown;
 
   Color colorOf(BuildContext context) => this == upload
       ? DashboardColors.of(context).series2
@@ -141,7 +141,7 @@ class SpeedCard extends ConsumerWidget {
                   child: Row(
                     spacing: 8,
                     children: [
-                      GlyphIcon(
+                      NeonIcon(
                         direction.glyph,
                         size: 18,
                         color: direction.glyphColorOf(context),
@@ -282,7 +282,7 @@ class _SpeedTile extends StatelessWidget {
                     Row(
                       spacing: 4,
                       children: [
-                        GlyphIcon(direction.glyph, size: 16, color: color),
+                        NeonIcon(direction.glyph, size: 16, color: color),
                         Flexible(
                           child: Text(
                             direction.labelOf(context),

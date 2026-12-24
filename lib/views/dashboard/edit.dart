@@ -229,7 +229,7 @@ class DashboardEditRow extends StatelessWidget {
                 shape: AppShape.circle,
               ),
               child: Center(
-                child: GlyphIcon(
+                child: NeonIcon(
                   AppGlyphs.add,
                   size: 16,
                   color: colorScheme.primary,

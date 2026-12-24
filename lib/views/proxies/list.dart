@@ -773,7 +773,7 @@ class _GroupActions extends StatelessWidget {
                   onPressed: isDelayTesting ? null : onDelayTest,
                   icon: isDelayTesting
                       ? const ActivityIndicator(size: 24)
-                      : const GlyphIcon(AppGlyphs.bolt),
+                      : const NeonIcon(AppGlyphs.speed),
                 ),
               ],
             )

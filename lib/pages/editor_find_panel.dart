@@ -75,7 +75,7 @@ class FindPanel extends StatelessWidget implements PreferredSizeWidget {
             IconButton(
               tooltip: appLocalizations.nextMatch,
               onPressed: hasMatches ? controller.next : null,
-              icon: const GlyphIcon(AppGlyphs.chevronDown),
+              icon: const NeonIcon(AppGlyphs.chevronDown),
             ),
           ],
         ),

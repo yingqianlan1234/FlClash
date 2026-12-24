@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- 总流量 / 数据统计：三层圆柱体 + 灰阶顶面与容量刻度点 -->
+  <ellipse cx="12" cy="6.25" rx="7.25" ry="2.75" fill="currentColor" fill-opacity="0.15"/>
+  <path d="M4.75 6.25v11.5a7.25 2.75 0 0 0 14.5 0V6.25" fill="currentColor" fill-opacity="0.06"/>
+  <path d="M4.75 12a7.25 2.75 0 0 0 14.5 0" stroke-opacity="0.45" stroke-width="1.5"/>
+  <g fill="currentColor" stroke="none">
+    <circle cx="8.2" cy="10.1" r="0.75" fill-opacity="0.6"/>
+    <circle cx="8.2" cy="15.8" r="0.75" fill-opacity="0.45"/>
+  </g>
+</svg>

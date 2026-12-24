@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- 警告 / 异常：唯一保留克制暗赭红语义的图标 -->
+  <path d="M10.45 4.65 3.4 17.15a1.8 1.8 0 0 0 1.55 2.7h14.1a1.8 1.8 0 0 0 1.55-2.7l-7.05-12.5a1.8 1.8 0 0 0-3.1 0Z" fill="currentColor" fill-opacity="0.13"/>
+  <path d="M12 9.5v4.5" stroke-width="1.85"/>
+  <circle cx="12" cy="16.75" r="1.05" fill="currentColor" stroke="none"/>
+</svg>

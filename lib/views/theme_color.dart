@@ -466,7 +466,7 @@ class _AddColorButton extends StatelessWidget {
                 color: context.raisedSurfaceLevel.colorOf(colorScheme),
                 shape: AppShape.circle,
               ),
-              child: GlyphIcon(
+              child: NeonIcon(
                 AppGlyphs.add,
                 size: 20,
                 color: colorScheme.onSurfaceVariant,

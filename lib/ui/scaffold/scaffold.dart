@@ -4,9 +4,8 @@ import 'dart:ui' show ImageFilter, lerpDouble;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
-import 'package:fl_clash/ui/icons/app_glyphs.dart';
+import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:flutter/widgets.dart';
-import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 part 'scaffold_actions.dart';
@@ -446,7 +445,7 @@ class ScaffoldState extends State<Scaffold>
     }
     final lead = hasSearch && !form.hasDockedSearch
         ? IconButtonData(
-            glyph: Glyphs.search,
+            glyph: AppGlyphs.search,
             tooltip: UiLocalizations.of(context).search,
             onPressed: _handleToSearch,
           )
@@ -489,7 +488,7 @@ class ScaffoldState extends State<Scaffold>
           lead,
           icon: _SearchGlyph(
             motion: _searchMotion,
-            child: GlyphIcon(lead.glyph),
+            child: NeonIcon(lead.glyph),
           ),
         ),
       if (grouped != null)
@@ -500,9 +499,9 @@ class ScaffoldState extends State<Scaffold>
                   ? _SearchLead(
                       key: _searchLeadKey,
                       motion: _searchMotion,
-                      child: AppBarActionButton(data: data),
+                      child: _actionButton(data),
                     )
-                  : AppBarActionButton(data: data),
+                  : _actionButton(data),
           ],
         ),
       for (final data in buttons.skip(grouped?.length ?? 0)) _barButton(data),
@@ -563,7 +562,7 @@ class ScaffoldState extends State<Scaffold>
       cancel: fills
           ? _barButton(
               IconButtonData(
-                glyph: Glyphs.close,
+                glyph: AppGlyphs.close,
                 tooltip: UiLocalizations.of(context).cancel,
                 // Not a navigator pop: before BackLayerScope's entry lands,
                 // that would pop the page itself.

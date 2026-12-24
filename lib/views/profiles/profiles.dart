@@ -81,13 +81,13 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
     ];
   }
 
-  Widget _addButton(bool isMobile) {
+  Widget _addButton() {
     final appLocalizations = context.appLocalizations;
     return AddProfileMenu(
       builder: (open) => IconButton(
         tooltip: appLocalizations.addProfile,
         onPressed: open,
-        icon: GlyphIcon(isMobile ? AppGlyphs.add : AppGlyphs.addCircle),
+        icon: const NeonIcon(AppGlyphs.add),
       ),
     );
   }
@@ -122,7 +122,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
               : _buildActions(state.profiles, isMobile),
           actions: state.profiles.isEmpty || picker
               ? null
-              : [_addButton(isMobile)],
+              : [_addButton()],
           body: NullStatusSwitcher(
             isEmpty: state.profiles.isEmpty,
             nullStatus: NullStatus(

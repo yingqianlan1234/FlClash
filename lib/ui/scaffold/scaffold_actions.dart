@@ -6,10 +6,10 @@ Widget _buildPopButton(
   required VoidCallback onPressed,
 }) {
   final localizations = UiLocalizations.of(context);
-  return AppBarActionButton(
-    data: useCloseIcon
+  return _actionButton(
+    useCloseIcon
         ? IconButtonData(
-            glyph: Glyphs.close,
+            glyph: AppGlyphs.close,
             onPressed: onPressed,
             tooltip: localizations.close,
           )
@@ -181,10 +181,16 @@ class _BusySlot extends StatelessWidget {
   );
 }
 
+Widget _actionButton(IconButtonData data, {Widget? icon}) =>
+    AppBarActionButton(
+      data: data,
+      icon: icon ?? NeonIcon(data.resolveGlyph()),
+    );
+
 Widget _barButton(IconButtonData data, {Widget? icon}) => ElasticPress(
   enabled:
       !data.isLoading && (data.onPressed != null || data.menuItems != null),
-  child: AppBarActionButton(data: data, icon: icon),
+  child: _actionButton(data, icon: icon),
 );
 
 /// [Scaffold.selectionActions] as the bar shows them, searching or not.
@@ -204,7 +210,7 @@ class _SelectionButtons {
       TonalButtonGroup(
         children: [
           for (final data in actions.take(_maxGroupedActions))
-            AppBarActionButton(data: data),
+            _actionButton(data),
         ],
       ),
     for (final data in _singles) _barButton(data),
@@ -366,8 +372,8 @@ class _TitleMenuButton extends StatelessWidget {
         spacing: compact ? 2 : 4,
         children: [
           Flexible(child: Text(title)),
-          GlyphIcon(
-            Glyphs.chevronDown,
+          NeonIcon(
+            AppGlyphs.chevronDown,
             size: compact ? 16 : 20,
             color: context.colorScheme.onSurfaceVariant,
           ),

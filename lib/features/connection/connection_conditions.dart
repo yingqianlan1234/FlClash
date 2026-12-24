@@ -334,7 +334,7 @@ class _ConditionChip extends StatelessWidget {
                   width: 28,
                   height: _chipHeight,
                   child: Center(
-                    child: GlyphIcon(
+                    child: NeonIcon(
                       AppGlyphs.close,
                       size: 16,
                       color: secondary,

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- 刷新 / 同步：主次灰阶双弧闭环 + 中心轴点 -->
+  <path d="M4.5 11.5a7.5 7.5 0 0 1 13.4-4.6L19.5 8.5"/>
+  <path d="M19.5 4.5v4h-4"/>
+  <path d="M19.5 12.5a7.5 7.5 0 0 1-13.4 4.6L4.5 15.5" stroke-opacity="0.48"/>
+  <path d="M4.5 19.5v-4h4" stroke-opacity="0.48"/>
+  <circle cx="12" cy="12" r="2.2" fill="currentColor" fill-opacity="0.12" stroke="none"/>
+  <circle cx="12" cy="12" r="0.8" fill="currentColor" fill-opacity="0.55" stroke="none"/>
+</svg>

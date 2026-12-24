@@ -28,7 +28,7 @@ final class WarningsStatus extends LiveStatus {
       fill: colorScheme.warningFill,
       content: colorScheme.onWarningFill,
       label: context.appLocalizations.configWarnings,
-      glyph: const GlyphIcon(AppGlyphs.warning, fill: 1),
+      glyph: const NeonIcon(AppGlyphs.warning, fill: 1),
     );
   }
 

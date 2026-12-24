@@ -140,8 +140,8 @@ class UsageFigures extends StatelessWidget {
                 spacing: 12,
                 children: [
                   for (final (glyph, label, value) in [
-                    (AppGlyphs.arrowDown, l.download, sum.down),
-                    (AppGlyphs.arrowUp, l.upload, sum.up),
+                    (AppGlyphs.trafficDown, l.download, sum.down),
+                    (AppGlyphs.trafficUp, l.upload, sum.up),
                   ])
                     Semantics(
                       label: label,
@@ -149,7 +149,7 @@ class UsageFigures extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         spacing: 3,
                         children: [
-                          GlyphIcon(
+                          NeonIcon(
                             glyph,
                             size: footnoteGlyphSize,
                             color: secondary.color,

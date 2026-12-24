@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- 上行流量：与下行严格镜像 + 箭翼灰面与底部点阵 -->
+  <path d="M8.5 8.75 12 5.25l3.5 3.5Z" fill="currentColor" fill-opacity="0.16" stroke="none"/>
+  <path d="M12 15.25v-11"/>
+  <path d="m6.5 9.75 5.5-5.5 5.5 5.5"/>
+  <g fill="currentColor" stroke="none">
+    <circle cx="12" cy="18" r="0.85" fill-opacity="0.58"/>
+    <circle cx="12" cy="20.5" r="0.75" fill-opacity="0.3"/>
+  </g>
+</svg>

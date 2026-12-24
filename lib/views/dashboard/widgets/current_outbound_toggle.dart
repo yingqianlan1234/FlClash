@@ -338,7 +338,7 @@ class _BloomStartToggleState extends State<BloomStartToggle>
             child: SizedBox.square(
               dimension: size,
               child: Center(
-                child: GlyphIcon(
+                child: NeonIcon(
                   glyph,
                   size: size * _glyphShare,
                   color: Color.lerp(
@@ -494,7 +494,7 @@ class IrisPowerSwitch extends StatelessWidget {
                   duration: context.motionDuration(
                     const Duration(milliseconds: 280),
                   ),
-                  child: GlyphIcon(
+                  child: NeonIcon(
                     suspended ? AppGlyphs.wifiOff : AppGlyphs.power,
                     size: 20,
                     color: track,

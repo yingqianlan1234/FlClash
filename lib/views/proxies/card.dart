@@ -216,7 +216,7 @@ class ProxyCard extends ConsumerWidget {
                   children: [
                     Expanded(child: proxyNameText),
                     if (pinned)
-                      SelectionBadge(glyph: Glyphs.pin, tonal: !inUse)
+                      SelectionBadge(glyph: AppGlyphs.pin, tonal: !inUse)
                     else if (inUse)
                       const SelectionBadge(),
                   ],
@@ -375,7 +375,7 @@ class _DelayTextState extends ConsumerState<_DelayText> {
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap: _handleTestCurrentDelay,
-                          child: GlyphIcon(AppGlyphs.bolt, size: slot),
+                          child: NeonIcon(AppGlyphs.speed, size: slot),
                         ),
                       ),
                     }),

@@ -633,7 +633,7 @@ class _UnknownCountry extends StatelessWidget {
       child: SizedBox.square(
         dimension: size,
         child: Center(
-          child: GlyphIcon(AppGlyphs.proxies, size: size * 0.42, color: color),
+          child: NeonIcon(AppGlyphs.proxies, size: size * 0.42, color: color),
         ),
       ),
     );

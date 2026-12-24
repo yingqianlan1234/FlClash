@@ -177,7 +177,7 @@ class _AddedRulesViewState extends ConsumerState<AddedRulesView> {
             IconButton(
               tooltip: appLocalizations.add,
               onPressed: _handleAddOrUpdate,
-              icon: const GlyphIcon(AppGlyphs.addCircle),
+              icon: const NeonIcon(AppGlyphs.add),
             ),
         ],
         iconActions: [

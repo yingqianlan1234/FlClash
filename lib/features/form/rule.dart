@@ -99,7 +99,7 @@ class RuleItem extends StatelessWidget {
             ),
           );
         },
-        icon: GlyphIcon(
+        icon: NeonIcon(
           AppGlyphs.info,
           fill: 1,
           size: 16.ap(context),

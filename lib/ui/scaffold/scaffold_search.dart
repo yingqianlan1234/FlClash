@@ -53,7 +53,7 @@ Widget _buildDockedSearch(
       size: TonalButtonSize.docked,
       child: _barButton(
         IconButtonData(
-          glyph: Glyphs.close,
+          glyph: AppGlyphs.close,
           tooltip: UiLocalizations.of(context).cancel,
           onPressed: onCancel,
         ),
@@ -428,8 +428,8 @@ class _BarSearch extends StatelessWidget {
     final inset = appBarActionInset(context, cancel != null);
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final height = TonalButtonSize.bar.button;
-    final glyph = GlyphIcon(
-      Glyphs.search,
+    final glyph = NeonIcon(
+      AppGlyphs.search,
       fill: 1,
       size: TonalButtonSize.bar.icon,
       color: context.colorScheme.onSurface,
