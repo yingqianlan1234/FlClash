@@ -25,6 +25,9 @@ void main() {
     controller.offer([_connection(1), _connection(2, open: false)]);
     expect(controller.countOf(ConnectionStatus.all), 2);
     expect(controller.countOf(ConnectionStatus.active), 1);
+    expect(controller.countOf(ConnectionStatus.closed), 1);
+    expect(ConnectionStatus.closed.holds(_connection(1)), isFalse);
+    expect(ConnectionStatus.closed.holds(_connection(2, open: false)), isTrue);
     expect(told, 1);
     expect(controller.options.value, isEmpty);
 

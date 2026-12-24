@@ -37,12 +37,14 @@ class ConditionFilterRow<T extends Object, S extends Enum>
       listenable: controller,
       builder: (context, _) {
         final order = this.order?.call(context);
+        final stacked = statusTabs && controller is ConnectionFilterController;
         return Padding(
           padding: EdgeInsets.symmetric(horizontal: context.listInsets.margin),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 8,
             children: [
+              if (stacked) _StatusTabs(controller: controller),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 spacing: 8,
@@ -52,11 +54,12 @@ class ConditionFilterRow<T extends Object, S extends Enum>
                       mainAxisSize: MainAxisSize.min,
                       spacing: 8,
                       children: [
-                        Flexible(
-                          child: statusTabs
-                              ? _StatusTabs(controller: controller)
-                              : _StatusMenuButton(controller: controller),
-                        ),
+                        if (!stacked)
+                          Flexible(
+                            child: statusTabs
+                                ? _StatusTabs(controller: controller)
+                                : _StatusMenuButton(controller: controller),
+                          ),
                         ?order,
                       ],
                     ),

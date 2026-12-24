@@ -129,6 +129,7 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<int> {
   int countOf(ConnectionStatus status) => switch (status) {
     ConnectionStatus.all => _held.length,
     ConnectionStatus.active => _active,
+    ConnectionStatus.closed => _held.length - _active,
     ConnectionStatus.failed => _failed,
   };
 

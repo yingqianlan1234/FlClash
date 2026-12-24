@@ -6,12 +6,13 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
 
-enum ConnectionStatus { all, active, failed }
+enum ConnectionStatus { all, active, closed, failed }
 
 extension ConnectionStatusExt on ConnectionStatus {
   bool holds(TrackerInfo trackerInfo) => switch (this) {
     ConnectionStatus.all => true,
     ConnectionStatus.active => trackerInfo.isActive,
+    ConnectionStatus.closed => !trackerInfo.isActive,
     ConnectionStatus.failed => trackerInfo.failure != null,
   };
 
@@ -20,6 +21,7 @@ extension ConnectionStatusExt on ConnectionStatus {
     return switch (this) {
       ConnectionStatus.all => appLocalizations.connectionsAll,
       ConnectionStatus.active => appLocalizations.connectionsActive,
+      ConnectionStatus.closed => appLocalizations.connectionClosed,
       ConnectionStatus.failed => appLocalizations.connectionsFailed,
     };
   }
@@ -29,6 +31,9 @@ extension ConnectionStatusExt on ConnectionStatus {
       appLocalizations.connections,
     ),
     ConnectionStatus.active => appLocalizations.noActiveConnections,
+    ConnectionStatus.closed => appLocalizations.nullTip(
+      appLocalizations.connectionClosed,
+    ),
     ConnectionStatus.failed => appLocalizations.noFailedConnections,
   };
 }
@@ -384,7 +389,10 @@ class ConnectionFilterController
 
   /// Failed rows carry no traffic, so they keep to time.
   List<ConnectionOrder> get orders => switch (status) {
-    ConnectionStatus.all => const [ConnectionOrder.time, ConnectionOrder.total],
+    ConnectionStatus.all || ConnectionStatus.closed => const [
+      ConnectionOrder.time,
+      ConnectionOrder.total,
+    ],
     ConnectionStatus.active => ConnectionOrder.values,
     ConnectionStatus.failed => const [],
   };
@@ -399,7 +407,8 @@ class ConnectionFilterController
 
   ConnectionOrder get shownOrder => switch ((status, _order)) {
     (ConnectionStatus.failed, _) => ConnectionOrder.time,
-    (ConnectionStatus.all, ConnectionOrder.speed) => ConnectionOrder.total,
+    (ConnectionStatus.all || ConnectionStatus.closed, ConnectionOrder.speed) =>
+      ConnectionOrder.total,
     (_, final order) => order,
   };
 }

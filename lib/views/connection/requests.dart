@@ -442,6 +442,7 @@ class _RequestsViewState extends ConsumerState<RequestsView>
             child: body,
           );
     final header = _RequestsHeader(
+      ledger: widget.entry == RequestsEntry.activeConnections,
       segment: _segment,
       showsHttp: showsHttp,
       onChanged: _pickSegment,
@@ -505,11 +506,13 @@ class _RequestsHeader extends StatelessWidget {
   final RequestsSegment segment;
   final bool showsHttp;
   final ValueChanged<RequestsSegment> onChanged;
+  final bool ledger;
   final ConnectionFilterController connectionsFilters;
   final HttpFilterController httpFilters;
   final DnsFilterController dnsFilters;
 
   const _RequestsHeader({
+    required this.ledger,
     required this.segment,
     required this.showsHttp,
     required this.onChanged,
@@ -546,6 +549,7 @@ class _RequestsHeader extends StatelessWidget {
           switch (segment) {
             RequestsSegment.connections => ConditionFilterRow(
               controller: connectionsFilters,
+              statusTabs: ledger,
               order: (context) =>
                   connectionOrderButton(context, connectionsFilters),
             ),

@@ -350,6 +350,7 @@ void main() {
     expect(rows.counts, {
       ConnectionStatus.all: 4,
       ConnectionStatus.active: 4,
+      ConnectionStatus.closed: 0,
       ConnectionStatus.failed: 0,
     });
   });

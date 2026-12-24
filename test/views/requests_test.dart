@@ -2347,21 +2347,26 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(shownStatusText(tester), 'All 2');
     await openStatusMenu(tester);
-    expect(statusMenuItems(tester), ['All 2 ✓', 'Active 1', 'Failed 1']);
+    expect(statusMenuItems(tester), ['All 2 ✓', 'Active 1', 'Closed 1', 'Failed 1']);
     addRequest(_failed(id: 3, host: 'gamma.test', second: 3));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(statusMenuItems(tester), ['All 3 ✓', 'Active 1', 'Failed 2']);
+    expect(statusMenuItems(tester), ['All 3 ✓', 'Active 1', 'Closed 2', 'Failed 2']);
     expect(shownStatusText(tester), 'All 3');
     await closeStatusMenu(tester);
 
     await pickStatus(tester, 'Failed 2');
     expect(shownStatusText(tester), 'Failed 2');
     await openStatusMenu(tester);
-    expect(statusMenuItems(tester), ['All 3', 'Active 1', 'Failed 2 ✓']);
+    expect(statusMenuItems(tester), ['All 3', 'Active 1', 'Closed 2', 'Failed 2 ✓']);
     await closeStatusMenu(tester);
     expect(targetOf('alpha.test'), findsNothing);
     expect(recordLinesIn(tester), ['[!Timeout]', '[!Timeout]']);
 
+    await pickStatus(tester, 'Closed 2');
+    expect(shownStatusText(tester), 'Closed 2');
+    expect(targetOf('alpha.test'), findsNothing);
+    expect(targetOf('beta.test'), findsWidgets);
+    expect(targetOf('gamma.test'), findsWidgets);
     await pickStatus(tester, 'Active 1');
     expect(shownStatusText(tester), 'Active 1');
     expect(targetOf('alpha.test'), findsWidgets);
