@@ -38,73 +38,52 @@ void main() {
       if (item.modes.contains(mode)) item.label,
   ];
 
-  test('the desktop sidebar lists requests before proxies while HTTP is '
-      'captured, and after profiles otherwise', () {
-    expect(labelsFor(NavigationItemMode.desktop), [
-      PageLabel.dashboard,
-      PageLabel.proxies,
-      PageLabel.profiles,
-      PageLabel.requests,
-      PageLabel.logs,
-      PageLabel.usage,
-      PageLabel.tools,
-    ]);
-    expect(labelsFor(NavigationItemMode.desktop, capturing: true), [
-      PageLabel.dashboard,
-      PageLabel.requests,
-      PageLabel.proxies,
-      PageLabel.profiles,
-      PageLabel.logs,
-      PageLabel.usage,
-      PageLabel.tools,
-    ]);
+  const primary = [
+    PageLabel.dashboard,
+    PageLabel.proxies,
+    PageLabel.requests,
+    PageLabel.tools,
+  ];
+
+  test('desktop order stays fixed across HTTP capture changes', () {
+    expect(labelsFor(NavigationItemMode.desktop), primary);
+    expect(labelsFor(NavigationItemMode.desktop, capturing: true), primary);
   });
 
-  test('logs sit in the desktop sidebar and the mobile tools list', () {
+  test('logs and profiles live in settings on both layouts', () {
     for (final mode in NavigationItemMode.values) {
-      expect(
-        labelsFor(mode).contains(PageLabel.logs),
-        mode == NavigationItemMode.desktop || mode == NavigationItemMode.more,
-        reason: '$mode',
-      );
+      for (final label in [PageLabel.logs, PageLabel.profiles]) {
+        expect(
+          labelsFor(mode).contains(label),
+          mode == NavigationItemMode.more,
+          reason: '$mode / $label',
+        );
+      }
     }
   });
 
-  test('usage leaves the desktop sidebar while traffic statistics are off', () {
+  test('usage stays inside connections with recording on or off', () {
     for (final mode in NavigationItemMode.values) {
       expect(
-        labelsFor(mode).contains(PageLabel.usage),
-        mode == NavigationItemMode.desktop || mode == NavigationItemMode.more,
+        labelsFor(mode),
+        isNot(contains(PageLabel.usage)),
         reason: 'recording, $mode',
       );
       expect(
-        labelsFor(mode, trafficStatistics: false).contains(PageLabel.usage),
-        mode == NavigationItemMode.more,
+        labelsFor(mode, trafficStatistics: false),
+        isNot(contains(PageLabel.usage)),
         reason: 'not recording, $mode',
       );
     }
   });
 
-  test('requests leaves the tools list for the mobile bar only while HTTP '
-      'is captured', () {
-    expect(labelsFor(NavigationItemMode.mobile), [
-      PageLabel.dashboard,
-      PageLabel.proxies,
-      PageLabel.profiles,
-      PageLabel.tools,
-    ]);
+  test('connections remains third on mobile regardless of capture', () {
+    expect(labelsFor(NavigationItemMode.mobile), primary);
     expect(
       labelsFor(NavigationItemMode.moreFull),
-      contains(PageLabel.requests),
+      isNot(contains(PageLabel.requests)),
     );
-
-    expect(labelsFor(NavigationItemMode.mobile, capturing: true), [
-      PageLabel.dashboard,
-      PageLabel.requests,
-      PageLabel.proxies,
-      PageLabel.profiles,
-      PageLabel.tools,
-    ]);
+    expect(labelsFor(NavigationItemMode.mobile, capturing: true), primary);
     expect(
       labelsFor(NavigationItemMode.moreFull, capturing: true),
       isNot(contains(PageLabel.requests)),

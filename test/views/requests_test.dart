@@ -664,7 +664,7 @@ void main() {
       expect(find.byType(TrackerInfoItem), findsOneWidget, reason: '$size');
       expect(find.byType(RecordMinuteHeader), findsOneWidget, reason: '$size');
       expect(find.text('Target'), findsNothing, reason: '$size');
-      expect(find.text('Requests'), findsWidgets, reason: '$size');
+      expect(find.text('Connections'), findsWidgets, reason: '$size');
       await teardownView(tester);
     }
   });

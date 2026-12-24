@@ -276,7 +276,7 @@ void main() {
       );
       ScrollPosition position() =>
           tester.state<ScrollableState>(scrollable).position;
-      await tester.tap(_glyph(AppGlyphs.tools));
+      await tester.tap(_glyph(AppGlyphs.settings));
       await tester.pump();
       for (var frame = 0; frame < 40; frame++) {
         await tester.pump(const Duration(milliseconds: 16));
@@ -295,7 +295,7 @@ void main() {
       expect(savedOffset, greaterThan(0));
       await tester.tap(_glyph(AppGlyphs.dashboard));
       await tester.pumpAndSettle();
-      await tester.tap(_glyph(AppGlyphs.tools));
+      await tester.tap(_glyph(AppGlyphs.settings));
       await tester.pumpAndSettle();
 
       expect(position().pixels, savedOffset);

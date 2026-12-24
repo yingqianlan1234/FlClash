@@ -442,7 +442,7 @@ void main() {
     expect(identical(state.value.single.all, shared), isTrue);
   });
 
-  test('the navigation learns of proxies without keeping the groups shown', () {
+  test('navigation keeps nodes without subscribing to visible groups', () {
     container.read(initProvider.notifier).value = true;
     container
         .read(patchClashConfigProvider.notifier)
@@ -463,7 +463,7 @@ void main() {
       (item) => item.label == PageLabel.proxies && item.modes.isNotEmpty,
     );
 
-    expect(listsProxies(), isFalse);
+    expect(listsProxies(), isTrue);
     container
         .read(groupsProvider.notifier)
         .update(
@@ -524,7 +524,7 @@ void main() {
       expect(run.dock.last, run.dock.first);
     });
 
-    test('drops the proxies item when init ends without any group', () async {
+    test('keeps the proxies item when init ends without any group', () async {
       final run = startUp();
 
       await pumpEventQueue();
@@ -533,11 +533,10 @@ void main() {
 
       expect(run.dock.map((items) => items.contains(PageLabel.proxies)), [
         true,
-        false,
       ]);
     });
 
-    test('never shows the proxies item in direct mode', () async {
+    test('keeps the proxies item in direct mode', () async {
       final run = startUp(mode: Mode.direct);
 
       await pumpEventQueue();
@@ -546,14 +545,13 @@ void main() {
       run.container.read(groupsProvider.notifier).value = [group('Proxy')];
       await pumpEventQueue();
 
-      expect(
-        run.dock.any((items) => items.contains(PageLabel.proxies)),
-        isFalse,
-      );
+      expect(run.dock.map((items) => items.contains(PageLabel.proxies)), [
+        true,
+      ]);
     });
 
     test('a rejected config, for which the core reports only the hidden '
-        'GLOBAL, hides the proxies item in rule mode once init ends', () async {
+        'GLOBAL, keeps the proxies item in rule mode once init ends', () async {
       final run = startUp();
 
       await pumpEventQueue();
@@ -567,13 +565,12 @@ void main() {
 
       expect(run.dock.map((items) => items.contains(PageLabel.proxies)), [
         true,
-        false,
       ]);
     });
 
-    for (final (mode, kept) in [(Mode.rule, false), (Mode.global, true)]) {
+    for (final mode in [Mode.rule, Mode.global]) {
       test('switching to a config without groups, for which the core reports '
-          'only GLOBAL, ${kept ? 'keeps' : 'drops'} the proxies item in '
+          'only GLOBAL, keeps the proxies item in '
           '${mode.name} mode', () async {
         final run = startUp(mode: mode);
         run.container.read(initProvider.notifier).value = true;
@@ -589,14 +586,14 @@ void main() {
 
         expect(
           run.dock.map((items) => items.contains(PageLabel.proxies)),
-          kept ? isEmpty : [false],
+          isEmpty,
         );
         expect(
           run.container
               .read(currentNavigationItemsStateProvider)
               .value
               .any((item) => item.label == PageLabel.proxies),
-          kept,
+          isTrue,
         );
       });
     }
@@ -607,13 +604,15 @@ void main() {
         .read(viewSizeProvider.notifier)
         .update((_) => Size(maxMobileWidth.toDouble(), 800));
     final mobile = container.read(currentNavigationItemsStateProvider).value;
+    expect(mobile.map((item) => item.label), [
+      PageLabel.dashboard,
+      PageLabel.proxies,
+      PageLabel.requests,
+      PageLabel.tools,
+    ]);
     expect(
       mobile.map((item) => item.label),
-      containsAll([PageLabel.dashboard, PageLabel.profiles, PageLabel.tools]),
-    );
-    expect(
-      mobile.map((item) => item.label),
-      isNot(contains(PageLabel.requests)),
+      isNot(contains(PageLabel.profiles)),
     );
 
     container
@@ -633,10 +632,10 @@ void main() {
     container
         .read(currentPageLabelProvider.notifier)
         .toPage(PageLabel.resources);
-    expect(container.read(navigationStateProvider).currentIndex, 0);
+    expect(container.read(navigationStateProvider).currentIndex, 3);
   });
 
-  test('home pages keep desktop stacks only while the destination exists', () {
+  test('home pages reject secondary stacks and keep the settings stack', () {
     container.listen(homePagesProvider, (_, _) {});
     final stacks = container.read(stackedDestinationsProvider.notifier);
     container
@@ -648,7 +647,7 @@ void main() {
     List<PageLabel> pages() => [
       for (final item in container.read(homePagesProvider).value) item.label,
     ];
-    expect(pages(), contains(PageLabel.logs));
+    expect(pages(), isNot(contains(PageLabel.logs)));
     expect(pages().where((label) => label == PageLabel.tools), hasLength(1));
     container
         .read(appSettingProvider.notifier)
@@ -657,7 +656,7 @@ void main() {
     expect(container.read(stackedDestinationsProvider), {PageLabel.tools});
   });
 
-  test('requests joins the mobile bar only while HTTP is captured, and '
+  test('connections stays on the mobile bar across capture changes and '
       'stays in the desktop sidebar either way', () {
     container
         .read(currentPageLabelProvider.notifier)
@@ -683,16 +682,15 @@ void main() {
               ),
             );
         final reason = 'decrypting: $enable, capturing: $capture';
-        final joinsBar = enable && capture;
 
         container
             .read(viewSizeProvider.notifier)
             .update((_) => Size(maxMobileWidth.toDouble(), 800));
-        expect(bar().contains(PageLabel.requests), joinsBar, reason: reason);
-        expect(tools().contains(PageLabel.requests), !joinsBar, reason: reason);
+        expect(bar().contains(PageLabel.requests), isTrue, reason: reason);
+        expect(tools().contains(PageLabel.requests), isFalse, reason: reason);
         expect(
           container.read(shownPageLabelProvider),
-          joinsBar ? PageLabel.requests : bar().first,
+          PageLabel.requests,
           reason: reason,
         );
 
@@ -709,7 +707,7 @@ void main() {
     }
   });
 
-  test('usage leaves the desktop sidebar for the tools list while traffic '
+  test('usage always resolves to connections even when traffic '
       'statistics are off', () {
     final subscription = container.listen(
       currentNavigationItemsStateProvider,
@@ -735,11 +733,11 @@ void main() {
       container
           .read(viewSizeProvider.notifier)
           .update((_) => const Size(1200, 800));
-      expect(bar().contains(PageLabel.usage), recording, reason: reason);
-      expect(tools().contains(PageLabel.usage), !recording, reason: reason);
+      expect(bar().contains(PageLabel.usage), isFalse, reason: reason);
+      expect(tools().contains(PageLabel.usage), isFalse, reason: reason);
       expect(
         container.read(shownPageLabelProvider),
-        recording ? PageLabel.usage : PageLabel.dashboard,
+        PageLabel.requests,
         reason: reason,
       );
 
@@ -747,7 +745,7 @@ void main() {
           .read(viewSizeProvider.notifier)
           .update((_) => Size(maxMobileWidth.toDouble(), 800));
       expect(bar(), isNot(contains(PageLabel.usage)), reason: reason);
-      expect(tools(), contains(PageLabel.usage), reason: reason);
+      expect(tools(), isNot(contains(PageLabel.usage)), reason: reason);
     }
   });
 

@@ -7,6 +7,7 @@ import 'package:fl_clash/manager/app_manager.dart';
 import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/iris_motion.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -347,7 +348,9 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
       setState(() => _order = null);
       _pageController.jumpToPage(current);
     }
-    if (!isMobile || ignoreAnimateTo) {
+    if (ignoreAnimateTo ||
+        context.disableAnimations ||
+        (!isMobile && tabAnimation != TabAnimation.fade)) {
       _switching.value = false;
       _pageController.jumpToPage(index);
       return;
@@ -366,8 +369,8 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
     _switching.value = true;
     await _pageController.animateToPage(
       index,
-      duration: fade ? fadeTabDuration : kTabScrollDuration,
-      curve: fade ? fadeTabCurve : Curves.easeOut,
+      duration: fade ? IrisMotion.page : kTabScrollDuration,
+      curve: fade ? IrisMotion.enter : Curves.easeOut,
     );
     if (!mounted || slide != _slide) {
       return;
@@ -565,7 +568,10 @@ class _FadeTabPageState extends State<_FadeTabPage> {
         _painter.opacity = 1 - delta.abs();
         return FractionalTranslation(
           translation: Offset(-delta, 0),
-          child: child,
+          child: Transform.translate(
+            offset: Offset(0, 6 * delta.abs()),
+            child: child,
+          ),
         );
       },
       child: SnapshotWidget(

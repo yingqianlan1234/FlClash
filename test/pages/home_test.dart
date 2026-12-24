@@ -310,7 +310,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.getSize(sidebar).width, 48);
-    expect(find.text('Tools'), findsNWidgets(2));
+    expect(find.text('Settings'), findsNWidgets(2));
     expect(container.read(appSettingProvider).sidebarExpanded, isTrue);
     expect(tester.takeException(), isNull);
   });
@@ -726,63 +726,61 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'the page on screen keeps its state when capture moves its item',
-    (tester) async {
-      tester.view.physicalSize = const Size(1200, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets('the page on screen keeps its state when capture changes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
 
-      List<NavigationItem> items({required bool capturing}) => [
-        for (final item in navigation.getItems(
-          hasProxies: true,
-          capturing: capturing,
-        ))
-          item.copyWith(
-            builder: (_) => Center(child: _TapCounter(label: item.label)),
-          ),
-      ];
-      final container = ProviderContainer(
-        overrides: [
-          navigationItemsStateProvider.overrideWith(
-            (ref) => NavigationItemsState(
-              value: ref.watch(_navigationItemsProvider),
-            ),
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
-      globalState.container = container;
-      container.read(viewSizeProvider.notifier).value = const Size(1200, 800);
-      final shown = container.read(_navigationItemsProvider.notifier)
-        ..set(items(capturing: false));
-      container
-          .read(currentPageLabelProvider.notifier)
-          .toPage(PageLabel.requests);
-
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const TestApp(includeNavigatorKey: false, child: HomePage()),
+    List<NavigationItem> items({required bool capturing}) => [
+      for (final item in navigation.getItems(
+        hasProxies: true,
+        capturing: capturing,
+      ))
+        item.copyWith(
+          builder: (_) => Center(child: _TapCounter(label: item.label)),
         ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('requests:0'));
-      await tester.pump();
+    ];
+    final container = ProviderContainer(
+      overrides: [
+        navigationItemsStateProvider.overrideWith(
+          (ref) =>
+              NavigationItemsState(value: ref.watch(_navigationItemsProvider)),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    globalState.container = container;
+    container.read(viewSizeProvider.notifier).value = const Size(1200, 800);
+    final shown = container.read(_navigationItemsProvider.notifier)
+      ..set(items(capturing: false));
+    container
+        .read(currentPageLabelProvider.notifier)
+        .toPage(PageLabel.requests);
 
-      for (final capturing in [true, false]) {
-        shown.set(items(capturing: capturing));
-        await tester.pumpAndSettle();
-        expect(
-          find.text('requests:1').hitTestable(),
-          findsOneWidget,
-          reason: 'capturing: $capturing',
-        );
-        expect(tester.takeException(), isNull);
-      }
-    },
-  );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(includeNavigatorKey: false, child: HomePage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('requests:0'));
+    await tester.pump();
+
+    for (final capturing in [true, false]) {
+      shown.set(items(capturing: capturing));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('requests:1').hitTestable(),
+        findsOneWidget,
+        reason: 'capturing: $capturing',
+      );
+      expect(tester.takeException(), isNull);
+    }
+  });
 
   testWidgets('a non-floating bottom bar leaves the page no bottom inset', (
     tester,

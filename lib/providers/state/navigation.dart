@@ -2,35 +2,7 @@ part of '../state.dart';
 
 @riverpod
 NavigationItemsState navigationItemsState(Ref ref) {
-  final openLogs = ref.watch(
-    appSettingProvider.select((state) => state.openLogs),
-  );
-  final trafficStatistics = ref.watch(
-    appSettingProvider.select((state) => state.trafficStatistics),
-  );
-  final isInit = ref.watch(initProvider);
-  final hasProfiles = ref.watch(
-    profilesProvider.select((state) => state.isNotEmpty),
-  );
-  final mode = ref.watch(
-    patchClashConfigProvider.select((state) => state.mode),
-  );
-  final hasGroups = ref.watch(
-    groupsProvider.select((groups) => _shownGroups(mode, groups).isNotEmpty),
-  );
-  final capturing = ref.watch(
-    patchClashConfigProvider.select((state) => state.mitm.capturesHttp),
-  );
-  return NavigationItemsState(
-    value:
-        navigationPort?.getItems(
-          openLogs: openLogs,
-          hasProxies: isInit ? hasGroups : mode != Mode.direct && hasProfiles,
-          capturing: capturing,
-          trafficStatistics: trafficStatistics,
-        ) ??
-        const [],
-  );
+  return NavigationItemsState(value: navigationPort?.getItems() ?? const []);
 }
 
 @riverpod
@@ -64,6 +36,16 @@ class StackedDestinations extends _$StackedDestinations {
 
   void setStacked(PageLabel label, bool stacked) {
     if (state.contains(label) == stacked) return;
+    if (stacked &&
+        !ref
+            .read(navigationItemsStateProvider)
+            .value
+            .any(
+              (item) =>
+                  item.label == label &&
+                  item.modes.contains(NavigationItemMode.desktop),
+            ))
+      return;
     state = stacked ? {...state, label} : ({...state}..remove(label));
   }
 }
@@ -93,6 +75,15 @@ PageLabel shownPageLabelOf(
       navigationItems.any((item) => item.label == pageLabel)) {
     return pageLabel;
   }
+  final parent = switch (pageLabel) {
+    PageLabel.usage || PageLabel.dns => PageLabel.requests,
+    PageLabel.logs ||
+    PageLabel.resources ||
+    PageLabel.profiles => PageLabel.tools,
+    _ => null,
+  };
+  if (parent != null && navigationItems.any((item) => item.label == parent))
+    return parent;
   return navigationItems.first.label;
 }
 
