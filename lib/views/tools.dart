@@ -184,6 +184,44 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     );
   }
 
+  Widget _sensitiveControls(BuildContext context, List<Widget> sensitive) {
+    final strings = context.appLocalizations;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            spacing: 8,
+            children: [
+              if (sensitive.isNotEmpty)
+                GlyphIcon(
+                  AppGlyphs.warning,
+                  size: 16,
+                  color: context.colorScheme.error,
+                ),
+              Expanded(
+                child: Text(
+                  sensitive.isEmpty
+                      ? '${strings.allowLan} · ${strings.httpsDecryption} · ${strings.externalController}   —   ${strings.disabled}'
+                      : '${strings.serviceStatus}  ·  ${sensitive.length}',
+                  style: AppTextStyle.footnote
+                      .of(context, emphasized: sensitive.isNotEmpty)
+                      .copyWith(
+                        color: sensitive.isEmpty
+                            ? context.colorScheme.onSurfaceVariant
+                            : context.colorScheme.error,
+                      ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (sensitive.isNotEmpty) generateGroup(sensitive),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = context.appLocalizations;
@@ -259,47 +297,13 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           ? '$appDisplayName · ${installedVersionLabel(globalState.packageInfo.version)}'
           : null,
     );
-    final alert = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            spacing: 8,
-            children: [
-              if (sensitive.isNotEmpty)
-                GlyphIcon(
-                  AppGlyphs.warning,
-                  size: 16,
-                  color: context.colorScheme.error,
-                ),
-              Expanded(
-                child: Text(
-                  sensitive.isEmpty
-                      ? '${strings.allowLan} · ${strings.httpsDecryption} · ${strings.externalController}   —   ${strings.disabled}'
-                      : '${strings.serviceStatus}  ·  ${sensitive.length}',
-                  style: AppTextStyle.footnote
-                      .of(context, emphasized: sensitive.isNotEmpty)
-                      .copyWith(
-                        color: sensitive.isEmpty
-                            ? context.colorScheme.onSurfaceVariant
-                            : context.colorScheme.error,
-                      ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (sensitive.isNotEmpty) generateGroup(sensitive),
-      ],
-    );
     return Scaffold(
       title: strings.settings,
       isLoading: ref.watch(loadingProvider(LoadingTag.mitm)),
       body: WidthBuilder(
         builder: (context, width) {
           final items = [
-            alert,
+            _sensitiveControls(context, sensitive),
             if (width >= 900)
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

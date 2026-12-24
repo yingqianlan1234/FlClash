@@ -30,6 +30,7 @@ import '../helpers/hidden_segments.dart';
 import '../helpers/keep_alive.dart';
 import '../helpers/page_activity.dart';
 import '../helpers/record_lines.dart';
+import '../helpers/request_tracker.dart';
 import '../helpers/scrollbar.dart';
 import '../helpers/status_menu.dart';
 import '../helpers/test_app.dart';
@@ -39,31 +40,6 @@ const _tableSize = Size(1400, 1000);
 const _listSize = Size(600, 1000);
 const _sheetSize = Size(800, 1000);
 
-TrackerInfo _tracker({
-  required int id,
-  String host = 'example.com',
-  String network = 'tcp',
-  String process = 'curl',
-  List<String> chains = const ['Proxy'],
-  int download = 0,
-}) {
-  return TrackerInfo(
-    id: id,
-    download: download,
-    start: DateTime.utc(2026),
-    metadata: Metadata(
-      network: network,
-      host: host,
-      destinationIP: '1.1.1.1',
-      destinationPort: '443',
-      process: process,
-    ),
-    chains: chains,
-    rule: 'DOMAIN',
-    rulePayload: host,
-  );
-}
-
 TrackerInfo _failed({
   required int id,
   String host = 'example.com',
@@ -71,7 +47,7 @@ TrackerInfo _failed({
   int second = 0,
 }) {
   final start = DateTime.utc(2026, 1, 1, 0, 0, second);
-  return _tracker(id: id, host: host, chains: chains).copyWith(
+  return requestTracker(id: id, host: host, chains: chains).copyWith(
     start: start,
     closedAt: start,
     failure: const ConnectionFailure(kind: ConnectionFailureKind.timeout),
@@ -236,7 +212,7 @@ void main() {
 
   testWidgets('a sheet dragged to another height at the same width lays the '
       'page out again without building it again', (tester) async {
-    seedRequests([_tracker(id: 1, host: 'alpha.test')]);
+    seedRequests([requestTracker(id: 1, host: 'alpha.test')]);
     container.read(viewSizeProvider.notifier).update((_) => _listSize);
     tester.view.physicalSize = _listSize;
     tester.view.devicePixelRatio = 1;
@@ -291,7 +267,7 @@ void main() {
 
   testWidgets('a status with no connections says so, and a search that '
       'matches none says nothing matched', (tester) async {
-    seedRequests([_tracker(id: 1, host: 'alpha.test')]);
+    seedRequests([requestTracker(id: 1, host: 'alpha.test')]);
 
     await pumpRequests(tester, size: _listSize);
     await pickStatus(tester, 'Failed 0');
@@ -311,8 +287,8 @@ void main() {
 
   testWidgets('opening on a remembered status filters the stored connections '
       'from the first frame', (tester) async {
-    final active = _tracker(id: 1, host: 'alpha.test');
-    final closed = _tracker(id: 2, host: 'beta.test');
+    final active = requestTracker(id: 1, host: 'alpha.test');
+    final closed = requestTracker(id: 2, host: 'beta.test');
     final failed = _failed(id: 3, host: 'gamma.test', second: 1);
     seedRequests([active, closed, failed]);
     container.read(requestsProvider.notifier).close([2]);
@@ -348,8 +324,8 @@ void main() {
     tester,
   ) async {
     seedRequests([
-      _tracker(id: 1, host: 'alpha.test'),
-      _tracker(id: 2, host: 'beta.test'),
+      requestTracker(id: 1, host: 'alpha.test'),
+      requestTracker(id: 2, host: 'beta.test'),
     ]);
 
     await pumpRequests(tester);
@@ -364,12 +340,12 @@ void main() {
   testWidgets('a request arriving after mount reaches the list', (
     tester,
   ) async {
-    seedRequests([_tracker(id: 1, host: 'alpha.test')]);
+    seedRequests([requestTracker(id: 1, host: 'alpha.test')]);
 
     await pumpRequests(tester);
     expect(targetOf('gamma.test'), findsNothing);
 
-    addRequest(_tracker(id: 3, host: 'gamma.test'));
+    addRequest(requestTracker(id: 3, host: 'gamma.test'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump();
     await tester.pump();
@@ -382,14 +358,14 @@ void main() {
   testWidgets('a page off screen leaves its rows until it shows again', (
     tester,
   ) async {
-    seedRequests([_tracker(id: 1, host: 'alpha.test')]);
+    seedRequests([requestTracker(id: 1, host: 'alpha.test')]);
     final active = ValueNotifier(true);
     addTearDown(active.dispose);
     await pumpRequests(tester, active: active);
     active.value = false;
     await tester.pump();
 
-    addRequest(_tracker(id: 3, host: 'gamma.test'));
+    addRequest(requestTracker(id: 3, host: 'gamma.test'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump();
     expect(targetOf('gamma.test', skipOffstage: false), findsNothing);
@@ -416,14 +392,14 @@ void main() {
     active.value = false;
     await tester.pump();
 
-    open.addAll([for (var id = 1; id <= 20000; id++) _tracker(id: id)]);
+    open.addAll([for (var id = 1; id <= 20000; id++) requestTracker(id: id)]);
     container.read(requestsProvider.notifier)
       ..startOver()
       ..addRequests(open);
     await tester.pump(renderThrottleDuration);
     expect(rows.countOf(ConnectionStatus.all), 0);
 
-    open.add(_tracker(id: 20001, host: 'latest.test'));
+    open.add(requestTracker(id: 20001, host: 'latest.test'));
     addRequest(open.last);
     await tester.pump(renderThrottleDuration);
     expect(rows.countOf(ConnectionStatus.all), 0);
@@ -450,7 +426,7 @@ void main() {
     active.value = false;
     await tester.pump();
 
-    addRequest(_tracker(id: 1));
+    addRequest(requestTracker(id: 1));
     await tester.pump(renderThrottleDuration);
     final rows = controller.rows;
     expect(rows.countOf(ConnectionStatus.all), 0);
@@ -458,7 +434,7 @@ void main() {
 
     container.read(requestsProvider.notifier)
       ..startOver()
-      ..addRequests([_tracker(id: 2)]);
+      ..addRequests([requestTracker(id: 2)]);
     await tester.pump(renderThrottleDuration);
     expect(rows.heldInfoOf(1), isNull);
     expect(rows.countOf(ConnectionStatus.all), 1);
@@ -470,9 +446,9 @@ void main() {
   testWidgets('a hidden following list keeps only the ranked history once '
       'all connections close and the route settles', (tester) async {
     final open = [
-      _tracker(id: 1),
-      _tracker(id: 2, download: 4096),
-      _tracker(id: 3, download: 512),
+      requestTracker(id: 1),
+      requestTracker(id: 2, download: 4096),
+      requestTracker(id: 3, download: 512),
     ];
     seedRequests(open, closedCapacity: 2);
     final active = ValueNotifier(true);
@@ -512,7 +488,7 @@ void main() {
 
   testWidgets('a hidden following list takes a new log even when it opens '
       'connections before the next refresh', (tester) async {
-    final open = [_tracker(id: 1), _tracker(id: 2)];
+    final open = [requestTracker(id: 1), requestTracker(id: 2)];
     seedRequests(open);
     final active = ValueNotifier(true);
     addTearDown(active.dispose);
@@ -527,7 +503,7 @@ void main() {
     container.read(requestsProvider.notifier)
       ..closeAll()
       ..startOver()
-      ..addRequests([_tracker(id: 1, host: 'fresh.test')]);
+      ..addRequests([requestTracker(id: 1, host: 'fresh.test')]);
     await tester.pump(renderThrottleDuration);
 
     expect(controller.rows.detailsOf(1).metadata.host, 'fresh.test');
@@ -540,7 +516,7 @@ void main() {
   testWidgets('a paused page off screen still takes new connections', (
     tester,
   ) async {
-    seedRequests([_tracker(id: 1, host: 'alpha.test')]);
+    seedRequests([requestTracker(id: 1, host: 'alpha.test')]);
     final active = ValueNotifier(true);
     addTearDown(active.dispose);
     await pumpRequests(tester, active: active);
@@ -552,7 +528,7 @@ void main() {
     active.value = false;
     await tester.pump();
 
-    addRequest(_tracker(id: 3, host: 'gamma.test'));
+    addRequest(requestTracker(id: 3, host: 'gamma.test'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump();
 
@@ -562,11 +538,11 @@ void main() {
   });
 
   testWidgets('traffic after a request opened reaches its row', (tester) async {
-    seedRequests([_tracker(id: 1, host: 'alpha.test')]);
+    seedRequests([requestTracker(id: 1, host: 'alpha.test')]);
 
     await pumpRequests(tester);
     final total = (460 + 257835).traffic.show;
-    expect(inRow(1, _figure(total)), findsNothing);
+    expect(inRow(1, recordFigure(total)), findsNothing);
 
     container.read(requestsProvider.notifier).updateTraffic({
       1: (upload: 460, download: 257835),
@@ -575,7 +551,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(inRow(1, _figure(total)), findsOneWidget);
+    expect(inRow(1, recordFigure(total)), findsOneWidget);
 
     await teardownView(tester);
   });
@@ -643,7 +619,7 @@ void main() {
   });
 
   testWidgets('a desktop page builds only the rows in view', (tester) async {
-    seedRequests([for (var i = 0; i < 500; i++) _tracker(id: i)]);
+    seedRequests([for (var i = 0; i < 500; i++) requestTracker(id: i)]);
 
     await pumpRequests(tester);
 
@@ -656,7 +632,7 @@ void main() {
 
   testWidgets('every width lists its requests as rows under the minute they '
       'opened in, without a column header', (tester) async {
-    seedRequests([_tracker(id: 1, host: 'alpha.test')]);
+    seedRequests([requestTracker(id: 1, host: 'alpha.test')]);
 
     for (final size in [_listSize, _sheetSize, _tableSize]) {
       await pumpRequests(tester, size: size);
@@ -672,8 +648,8 @@ void main() {
   testWidgets('a wide page shows the row it selects in a pane beside the '
       'list, and the overview once the row again clears it', (tester) async {
     seedRequests([
-      _tracker(id: 1, host: 'alpha.test'),
-      _tracker(id: 2, host: 'beta.test'),
+      requestTracker(id: 1, host: 'alpha.test'),
+      requestTracker(id: 2, host: 'beta.test'),
     ]);
 
     await pumpRequests(tester);
@@ -732,8 +708,8 @@ void main() {
     tester,
   ) async {
     seedRequests([
-      _tracker(id: 1, host: 'alpha.test'),
-      _tracker(id: 2, host: 'beta.test'),
+      requestTracker(id: 1, host: 'alpha.test'),
+      requestTracker(id: 2, host: 'beta.test'),
     ]);
 
     await pumpRequests(tester, size: _sheetSize, hotKeys: true);
@@ -766,7 +742,7 @@ void main() {
 
   testWidgets('a selection moves between the pane and the side sheet as the '
       'page crosses the width the pane fits', (tester) async {
-    seedRequests([_tracker(id: 1, host: 'alpha.test')]);
+    seedRequests([requestTracker(id: 1, host: 'alpha.test')]);
 
     await pumpRequests(tester);
     await tester.tap(targetOf('alpha.test'));
@@ -791,8 +767,8 @@ void main() {
   testWidgets('a narrower desktop page shows the row it selects in a side '
       'sheet, which a tap outside closes', (tester) async {
     seedRequests([
-      _tracker(id: 1, host: 'alpha.test'),
-      _tracker(id: 2, host: 'beta.test'),
+      requestTracker(id: 1, host: 'alpha.test'),
+      requestTracker(id: 2, host: 'beta.test'),
     ]);
 
     await pumpRequests(tester, size: _sheetSize);
@@ -850,8 +826,8 @@ void main() {
     testWidgets('a selected connection that leaves the log and then the '
         'list takes its $layout with it', (tester) async {
       final open = [
-        _tracker(id: 1, host: 'alpha.test'),
-        _tracker(id: 2, host: 'beta.test'),
+        requestTracker(id: 1, host: 'alpha.test'),
+        requestTracker(id: 2, host: 'beta.test'),
       ];
       seedRequests(open, closedCapacity: 1);
       final requests = container.read(requestsProvider.notifier);
@@ -879,7 +855,7 @@ void main() {
 
   testWidgets('a row the list has just dropped still answers a tap that '
       'lands before it is gone from the screen', (tester) async {
-    final open = _tracker(id: 15, host: 'open.test');
+    final open = requestTracker(id: 15, host: 'open.test');
     seedRequests([
       _failed(id: 101, host: 'one.test', second: 1),
       _failed(id: 102, host: 'two.test', second: 2),
@@ -915,8 +891,11 @@ void main() {
 
   testWidgets('a connection\'s menu offers what its state allows, and narrows '
       'the list to its app or hides its host', (tester) async {
-    final open = _tracker(id: 1, host: 'alpha.test');
-    seedRequests([open, _tracker(id: 2, host: 'beta.test', process: 'chrome')]);
+    final open = requestTracker(id: 1, host: 'alpha.test');
+    seedRequests([
+      open,
+      requestTracker(id: 2, host: 'beta.test', process: 'chrome'),
+    ]);
 
     await pumpRequests(tester, openConnections: () => [open]);
     await tester.pump(const Duration(seconds: 1));
@@ -949,27 +928,27 @@ void main() {
 
   testWidgets('a row shows its connection\'s latest traffic, and leaves its '
       'speed blank once it closes', (tester) async {
-    final open = _tracker(id: 1, host: 'alpha.test');
+    final open = requestTracker(id: 1, host: 'alpha.test');
     seedRequests([open]);
     var live = [open];
     const total = 3 * 1024 * 1024;
 
     await pumpRequests(tester, openConnections: () => live);
     await tester.pump(const Duration(seconds: 1));
-    expect(inRow(1, _figure(total.traffic.show)), findsNothing);
+    expect(inRow(1, recordFigure(total.traffic.show)), findsNothing);
 
     live = [open.copyWith(download: total)];
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
-    expect(inRow(1, _figure(total.traffic.show)), findsOneWidget);
-    final speed = inRow(1, _figureContaining('/s'));
+    expect(inRow(1, recordFigure(total.traffic.show)), findsOneWidget);
+    final speed = inRow(1, recordFigureContaining('/s'));
     expect(speed, findsOneWidget);
 
     live = [];
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    expect(inRow(1, _figure(total.traffic.show)), findsOneWidget);
+    expect(inRow(1, recordFigure(total.traffic.show)), findsOneWidget);
     expect(speed, findsNothing);
 
     await teardownView(tester);
@@ -978,7 +957,7 @@ void main() {
   testWidgets('a row follows an open connection whose route changes', (
     tester,
   ) async {
-    final open = _tracker(id: 1, host: 'alpha.test', chains: ['Route A']);
+    final open = requestTracker(id: 1, host: 'alpha.test', chains: ['Route A']);
     seedRequests([open]);
     var live = [open];
 
@@ -1003,14 +982,14 @@ void main() {
     final start = DateTime.utc(2026);
     final closed = [
       for (var i = 0; i < 2000; i++)
-        _tracker(id: 10000 + i).copyWith(
+        requestTracker(id: 10000 + i).copyWith(
           start: start.add(Duration(seconds: i)),
           closedAt: start.add(Duration(seconds: i + 1)),
         ),
     ];
     List<TrackerInfo> open(int round) => [
       for (var i = 0; i < 50; i++)
-        _tracker(
+        requestTracker(
           id: 20000 + i,
           download: round * 100 + i,
           chains: ['Exit $round'],
@@ -1069,8 +1048,8 @@ void main() {
 
   testWidgets('one refresh shows a row closing and another row\'s traffic '
       'moving', (tester) async {
-    final a = _tracker(id: 1, host: 'alpha.test', download: 1024);
-    final b = _tracker(id: 2, host: 'beta.test');
+    final a = requestTracker(id: 1, host: 'alpha.test', download: 1024);
+    final b = requestTracker(id: 2, host: 'beta.test');
     seedRequests([a, b]);
     var live = [a, b];
     const total = 3 * 1024 * 1024;
@@ -1078,24 +1057,24 @@ void main() {
     await pumpRequests(tester, openConnections: () => live);
     await tester.pump(const Duration(seconds: 1));
     expect(dotOf(1), findsOneWidget);
-    expect(inRow(1, _figureContaining('/s')), findsOneWidget);
+    expect(inRow(1, recordFigureContaining('/s')), findsOneWidget);
 
     live = [b.copyWith(download: total, upload: 4096)];
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
 
     expect(dotOf(1), findsNothing);
-    expect(inRow(1, _figureContaining('/s')), findsNothing);
-    expect(inRow(1, _figure(1024.traffic.show)), findsOneWidget);
+    expect(inRow(1, recordFigureContaining('/s')), findsNothing);
+    expect(inRow(1, recordFigure(1024.traffic.show)), findsOneWidget);
     expect(dotOf(2), findsOneWidget);
-    expect(inRow(2, _figure((total + 4096).traffic.show)), findsOneWidget);
+    expect(inRow(2, recordFigure((total + 4096).traffic.show)), findsOneWidget);
 
     await teardownView(tester);
   });
 
   testWidgets('a row shows a host that arrives late, then a failure, each in a '
       'refresh that moves its traffic', (tester) async {
-    final open = _tracker(id: 1, host: '');
+    final open = requestTracker(id: 1, host: '');
     seedRequests([open]);
     var live = [open];
 
@@ -1112,7 +1091,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     expect(targetOf('late.test'), findsOneWidget);
-    expect(inRow(1, _figure(1024.traffic.show)), findsOneWidget);
+    expect(inRow(1, recordFigure(1024.traffic.show)), findsOneWidget);
 
     live = [
       late.copyWith(
@@ -1123,7 +1102,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     expect(inRow(1, find.textContaining('Timeout')), findsOneWidget);
-    expect(inRow(1, _figure(2048.traffic.show)), findsOneWidget);
+    expect(inRow(1, recordFigure(2048.traffic.show)), findsOneWidget);
 
     await teardownView(tester);
   });
@@ -1134,7 +1113,7 @@ void main() {
     var round = 0;
     List<TrackerInfo> open() => [
       for (var i = 0; i < 200; i++)
-        _tracker(
+        requestTracker(
           id: 20000 + i,
           download: round * 1000 + i,
         ).copyWith(start: start.add(Duration(seconds: i))),
@@ -1178,7 +1157,7 @@ void main() {
     for (final row in rows) {
       final id = row.trackerInfo.id;
       expect(
-        inRow(id, _figure(latest[id]!.download.traffic.show)),
+        inRow(id, recordFigure(latest[id]!.download.traffic.show)),
         findsOneWidget,
         reason: '$id',
       );
@@ -1189,7 +1168,7 @@ void main() {
 
   testWidgets('an open row the refresh keeps still ticks its duration each '
       'second', (tester) async {
-    final a = _tracker(id: 1, host: 'alpha.test');
+    final a = requestTracker(id: 1, host: 'alpha.test');
     seedRequests([a]);
 
     await pumpRequests(tester, openConnections: () => [a]);
@@ -1219,7 +1198,7 @@ void main() {
 
   testWidgets('following pauses when the list is scrolled off its head and '
       'resumes when it is scrolled back', (tester) async {
-    seedRequests([for (var i = 0; i < 60; i++) _tracker(id: i)]);
+    seedRequests([for (var i = 0; i < 60; i++) requestTracker(id: i)]);
 
     await pumpRequests(tester);
     await tester.pumpAndSettle();
@@ -1284,7 +1263,7 @@ void main() {
         'keeps its row stays in its $layout', (tester) async {
       final open = [
         for (var index = 0; index < 60; index++)
-          _tracker(id: index, host: 'h$index.test'),
+          requestTracker(id: index, host: 'h$index.test'),
       ];
       seedRequests(open, closedCapacity: 5);
       final requests = container.read(requestsProvider.notifier);
@@ -1324,8 +1303,8 @@ void main() {
   testWidgets('a connection closed from its menu leaves the list at '
       'once, though a refresh was already queued', (tester) async {
     final core = coreMocks();
-    final alpha = _tracker(id: 1, host: 'alpha.test');
-    final beta = _tracker(id: 2, host: 'beta.test');
+    final alpha = requestTracker(id: 1, host: 'alpha.test');
+    final beta = requestTracker(id: 2, host: 'beta.test');
     var live = [alpha, beta];
     when(() => core.api.closeConnections(ids: any(named: 'ids'))).thenAnswer((
       call,
@@ -1353,7 +1332,7 @@ void main() {
     await pickStatus(tester, 'Active 2');
     await openMenu(tester, 'alpha.test');
 
-    addRequest(_tracker(id: 3, host: 'gamma.test'));
+    addRequest(requestTracker(id: 3, host: 'gamma.test'));
     await tester.tap(find.text('Close connection'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
@@ -1366,7 +1345,7 @@ void main() {
   testWidgets('a connection without a host copies its address from its menu', (
     tester,
   ) async {
-    seedRequests([_tracker(id: 1, host: '')]);
+    seedRequests([requestTracker(id: 1, host: '')]);
     final copied = mockClipboard(tester);
 
     await pumpRequests(tester);
@@ -1393,8 +1372,11 @@ void main() {
       ],
     );
     globalState.container = container;
-    final open = _tracker(id: 1, host: 'alpha.test', process: 'chrome');
-    seedRequests([open, _tracker(id: 2, host: 'beta.test', process: 'slack')]);
+    final open = requestTracker(id: 1, host: 'alpha.test', process: 'chrome');
+    seedRequests([
+      open,
+      requestTracker(id: 2, host: 'beta.test', process: 'slack'),
+    ]);
 
     await pumpRequests(tester, size: _listSize, openConnections: () => [open]);
     await tester.tap(find.text('alpha.test'));
@@ -1435,7 +1417,7 @@ void main() {
 
   testWidgets('a phone\'s detail opens half way with its head and tabs in '
       'view, and its content swiped up opens it all the way', (tester) async {
-    seedRequests([_tracker(id: 1, host: 'alpha.test')]);
+    seedRequests([requestTracker(id: 1, host: 'alpha.test')]);
     double sheetTop() => tester.getTopLeft(find.byType(SheetDragHandle)).dy;
 
     await pumpRequests(tester, size: _listSize);
@@ -1467,7 +1449,7 @@ void main() {
 
   testWidgets('a phone\'s detail heads with its connection and a state that '
       'follows it', (tester) async {
-    final open = _tracker(id: 1, host: 'alpha.test');
+    final open = requestTracker(id: 1, host: 'alpha.test');
     seedRequests([open]);
     var live = [open];
 
@@ -1499,7 +1481,7 @@ void main() {
       'only while open, and copies an address on a press but not a time', (
     tester,
   ) async {
-    final open = _tracker(id: 1, host: 'alpha.test');
+    final open = requestTracker(id: 1, host: 'alpha.test');
     seedRequests([open]);
     var live = [open];
     final copied = mockClipboard(tester);
@@ -1550,12 +1532,12 @@ void main() {
   testWidgets('a detail names what routed a connection no rule matched in '
       'its path', (tester) async {
     seedRequests([
-      _tracker(
+      requestTracker(
         id: 1,
         host: 'alpha.test',
         chains: ['DIRECT'],
       ).copyWith(rule: '', rulePayload: ''),
-      _tracker(
+      requestTracker(
         id: 2,
         host: 'beta.test',
         chains: ['Tokyo', 'GLOBAL'],
@@ -1583,15 +1565,15 @@ void main() {
   testWidgets('connections head the minute they opened in, newest first, '
       'under headers', (tester) async {
     seedRequests([
-      _tracker(
+      requestTracker(
         id: 1,
         host: 'alpha.test',
       ).copyWith(start: DateTime(2026, 1, 1, 10, 5)),
-      _tracker(
+      requestTracker(
         id: 2,
         host: 'beta.test',
       ).copyWith(start: DateTime(2026, 1, 1, 10, 7)),
-      _tracker(
+      requestTracker(
         id: 3,
         host: 'gamma.test',
       ).copyWith(start: DateTime(2026, 1, 1, 10, 7, 30)),
@@ -1613,10 +1595,11 @@ void main() {
 
   testWidgets('a failed connection that reports late joins the minute it '
       'opened in, under one header', (tester) async {
-    TrackerInfo at(int id, String name, int minute, int second) => _tracker(
-      id: id,
-      host: '$name.test',
-    ).copyWith(start: DateTime(2026, 1, 1, 12, minute, second));
+    TrackerInfo at(int id, String name, int minute, int second) =>
+        requestTracker(
+          id: id,
+          host: '$name.test',
+        ).copyWith(start: DateTime(2026, 1, 1, 12, minute, second));
     seedRequests([at(2, 'b', 2, 0)]);
     addRequest(
       at(1, 'a', 1, 59).copyWith(
@@ -1645,7 +1628,7 @@ void main() {
   testWidgets('an open connection without traffic still counts its age', (
     tester,
   ) async {
-    final open = _tracker(
+    final open = requestTracker(
       id: 1,
       host: 'alpha.test',
     ).copyWith(start: DateTime.now().subtract(const Duration(seconds: 10)));
@@ -1675,7 +1658,7 @@ void main() {
   for (final (layout, size) in [('pane', _tableSize), ('sheet', _listSize)]) {
     testWidgets('a $layout\'s head counts an open connection\'s age without '
         'new traffic', (tester) async {
-      final open = _tracker(
+      final open = requestTracker(
         id: 1,
         host: 'alpha.test',
       ).copyWith(start: DateTime.now().subtract(const Duration(seconds: 10)));
@@ -1702,7 +1685,7 @@ void main() {
   testWidgets('at the top, new connections go straight in above the rows '
       'while one is selected, and on a phone while a pointer is over the '
       'list', (tester) async {
-    seedRequests([_tracker(id: 1, host: 'alpha.test')]);
+    seedRequests([requestTracker(id: 1, host: 'alpha.test')]);
     await pumpRequests(tester);
     Future<void> refresh() async {
       await tester.pump(const Duration(seconds: 1));
@@ -1714,7 +1697,7 @@ void main() {
 
     await tester.tap(targetOf('alpha.test'));
     await tester.pumpAndSettle();
-    addRequest(_tracker(id: 2, host: 'beta.test'));
+    addRequest(requestTracker(id: 2, host: 'beta.test'));
     await refresh();
     expect(topOf('beta.test'), lessThan(topOf('alpha.test')));
     expect(selectedRows(tester), [1]);
@@ -1725,7 +1708,7 @@ void main() {
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(mouse.removePointer);
     await mouse.addPointer(location: tester.getCenter(targetOf('alpha.test')));
-    addRequest(_tracker(id: 3, host: 'gamma.test'));
+    addRequest(requestTracker(id: 3, host: 'gamma.test'));
     await refresh();
     expect(topOf('gamma.test'), lessThan(topOf('beta.test')));
 
@@ -1737,7 +1720,7 @@ void main() {
     'pointer rests on it, and takes them in as it leaves',
     variant: TargetPlatformVariant.only(TargetPlatform.macOS),
     (tester) async {
-      seedRequests([_tracker(id: 1, host: 'alpha.test')]);
+      seedRequests([requestTracker(id: 1, host: 'alpha.test')]);
       await pumpRequests(tester);
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       addTearDown(mouse.removePointer);
@@ -1746,7 +1729,7 @@ void main() {
       );
       await tester.pump();
 
-      addRequest(_tracker(id: 2, host: 'beta.test'));
+      addRequest(requestTracker(id: 2, host: 'beta.test'));
       container.read(requestsProvider.notifier).close([1]);
       await tester.pump(const Duration(seconds: 1));
       await tester.pump();
@@ -1766,7 +1749,7 @@ void main() {
 
   testWidgets('the connection counters are held only while the connections '
       'show', (tester) async {
-    seedRequests([_tracker(id: 1, host: 'alpha.test')]);
+    seedRequests([requestTracker(id: 1, host: 'alpha.test')]);
     final demand = container.read(connectionBookProvider).demand;
 
     await pumpRequests(tester, size: _listSize);
@@ -1788,7 +1771,7 @@ void main() {
       'connections open, move and close, and shown again takes the rows '
       'that changed a few a frame', (tester) async {
     var live = [
-      for (var i = 0; i < 6; i++) _tracker(id: 100 + i, host: 'a$i.test'),
+      for (var i = 0; i < 6; i++) requestTracker(id: 100 + i, host: 'a$i.test'),
     ];
     seedRequests(live);
     await pumpRequests(tester, size: _listSize, openConnections: () => live);
@@ -1801,7 +1784,7 @@ void main() {
     live = [
       for (final trackerInfo in live.skip(3))
         trackerInfo.copyWith(download: trackerInfo.download + 2048),
-      _tracker(id: 2, host: 'b.test'),
+      requestTracker(id: 2, host: 'b.test'),
     ];
     addRequest(live.last);
     for (var second = 0; second < 3; second++) {
@@ -1849,7 +1832,7 @@ void main() {
       tester,
     ) async {
       seedRequests([
-        for (var i = 0; i < 60; i++) _tracker(id: i, host: 'host$i.test'),
+        for (var i = 0; i < 60; i++) requestTracker(id: i, host: 'host$i.test'),
       ]);
 
       await pumpRequests(tester, size: size);
@@ -1874,7 +1857,7 @@ void main() {
       expect(before.map((row) => row.$1), isNot(contains(59)));
 
       for (var i = 0; i < 3; i++) {
-        addRequest(_tracker(id: 900 + i, host: 'new$i.test'));
+        addRequest(requestTracker(id: 900 + i, host: 'new$i.test'));
       }
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
@@ -1894,8 +1877,8 @@ void main() {
   testWidgets('a refresh that moves the status counts leaves the condition '
       'block as it was', (tester) async {
     final open = [
-      _tracker(id: 1, host: 'alpha.test'),
-      _tracker(id: 2, host: 'beta.test'),
+      requestTracker(id: 1, host: 'alpha.test'),
+      requestTracker(id: 2, host: 'beta.test'),
     ];
     seedRequests(open);
     await pumpRequests(
@@ -1919,7 +1902,7 @@ void main() {
       }
     };
     addTearDown(() => debugOnRebuildDirtyWidget = null);
-    open.add(_tracker(id: 3, host: 'gamma.test'));
+    open.add(requestTracker(id: 3, host: 'gamma.test'));
     addRequest(open.last);
     await tester.pump(const Duration(seconds: 1));
     await tester.pump();
@@ -1936,9 +1919,9 @@ void main() {
     tester,
   ) async {
     seedRequests([
-      _tracker(id: 1, host: 'alpha.test'),
-      _tracker(id: 2, host: 'beta.test', process: 'chrome'),
-      _tracker(id: 3, host: 'gamma.test', process: 'slack'),
+      requestTracker(id: 1, host: 'alpha.test'),
+      requestTracker(id: 2, host: 'beta.test', process: 'chrome'),
+      requestTracker(id: 3, host: 'gamma.test', process: 'slack'),
     ]);
 
     await pumpRequests(tester, size: _listSize);
@@ -2007,7 +1990,7 @@ void main() {
       for (var i = 0; i < 3; i++)
         _failed(id: 20 + i, host: 'udp.test', second: i),
       _failed(id: 15, host: 'other.test', second: 3),
-      _tracker(id: 1, host: 'alpha.test'),
+      requestTracker(id: 1, host: 'alpha.test'),
     ]);
 
     await pumpRequests(tester, size: _listSize);
@@ -2031,8 +2014,8 @@ void main() {
   testWidgets('settings that kept a grouping still load, and leave every '
       'width listed by minute', (tester) async {
     seedRequests([
-      _tracker(id: 1, host: 'alpha.test'),
-      _tracker(id: 2, host: 'beta.test', process: 'chrome'),
+      requestTracker(id: 1, host: 'alpha.test'),
+      requestTracker(id: 2, host: 'beta.test', process: 'chrome'),
     ]);
     final kept = AppSettingProps.fromJson(
       jsonDecode('{"hideIp": true, "recordGroupings": {"requests": "app"}}')
@@ -2067,7 +2050,7 @@ void main() {
   ]) {
     testWidgets('in $layout the add button, the app bar\'s buttons and the '
         'rows end on one line', (tester) async {
-      seedRequests([_tracker(id: 1, host: 'alpha.test')]);
+      seedRequests([requestTracker(id: 1, host: 'alpha.test')]);
 
       await pumpRequests(tester, size: size);
       double rightGap(Finder finder) =>
@@ -2103,8 +2086,8 @@ void main() {
       ],
     );
     globalState.container = container;
-    final alpha = _tracker(id: 1, host: 'alpha.test');
-    final beta = _tracker(id: 2, host: 'beta.test');
+    final alpha = requestTracker(id: 1, host: 'alpha.test');
+    final beta = requestTracker(id: 2, host: 'beta.test');
     seedRequests([alpha, beta]);
 
     await pumpRequests(tester, openConnections: () => [alpha, beta]);
@@ -2138,7 +2121,7 @@ void main() {
 
   testWidgets('the menu greys out closing with no connection open, and the '
       'DNS queries clear the cache from theirs', (tester) async {
-    seedRequests([_tracker(id: 1, host: 'alpha.test')]);
+    seedRequests([requestTracker(id: 1, host: 'alpha.test')]);
     container.read(requestsProvider.notifier).close([1]);
 
     await pumpRequests(tester);
@@ -2171,9 +2154,9 @@ void main() {
   testWidgets('a search reads field conditions, and a condition added from '
       'the strip narrows the list until its chip is deleted', (tester) async {
     seedRequests([
-      _tracker(id: 1, host: 'alpha.test'),
-      _tracker(id: 2, host: 'beta.test', process: 'chrome'),
-      _tracker(id: 3, host: 'gamma.test', process: 'chrome'),
+      requestTracker(id: 1, host: 'alpha.test'),
+      requestTracker(id: 2, host: 'beta.test', process: 'chrome'),
+      requestTracker(id: 3, host: 'gamma.test', process: 'chrome'),
     ]);
 
     await pumpRequests(tester, size: _listSize);
@@ -2216,8 +2199,8 @@ void main() {
       'button', (tester) async {
     final semantics = tester.ensureSemantics();
     seedRequests([
-      _tracker(id: 1, host: 'alpha.test'),
-      _tracker(id: 2, host: 'beta.test'),
+      requestTracker(id: 1, host: 'alpha.test'),
+      requestTracker(id: 2, host: 'beta.test'),
     ]);
 
     await pumpRequests(tester, size: _listSize);
@@ -2244,9 +2227,9 @@ void main() {
   testWidgets('the add button asks in a dialog, whose values from the list '
       'fill the field and whose count follows the draft', (tester) async {
     seedRequests([
-      _tracker(id: 1, host: 'alpha.test', process: 'Google Chrome'),
-      _tracker(id: 2, host: 'beta.test', process: 'chrome'),
-      _tracker(id: 3, host: 'gamma.test', process: 'chrome'),
+      requestTracker(id: 1, host: 'alpha.test', process: 'Google Chrome'),
+      requestTracker(id: 2, host: 'beta.test', process: 'chrome'),
+      requestTracker(id: 3, host: 'gamma.test', process: 'chrome'),
     ]);
 
     await pumpRequests(tester, size: _listSize);
@@ -2288,10 +2271,10 @@ void main() {
   testWidgets('typed on without a pause, the count catches up with the last '
       'value, and a new field counts afresh', (tester) async {
     seedRequests([
-      _tracker(id: 1, host: 'alpha.test', process: 'Google Chrome'),
-      _tracker(id: 2, host: 'beta.test', process: 'chrome'),
-      _tracker(id: 3, host: 'gamma.test', process: 'chrome'),
-      _tracker(id: 4, host: 'chrome.test'),
+      requestTracker(id: 1, host: 'alpha.test', process: 'Google Chrome'),
+      requestTracker(id: 2, host: 'beta.test', process: 'chrome'),
+      requestTracker(id: 3, host: 'gamma.test', process: 'chrome'),
+      requestTracker(id: 4, host: 'chrome.test'),
     ]);
 
     await pumpRequests(tester, size: _listSize);
@@ -2322,8 +2305,8 @@ void main() {
     tester,
   ) async {
     seedRequests([
-      _tracker(id: 1, host: 'alpha.test', process: 'Google Chrome'),
-      _tracker(id: 2, host: 'beta.test', process: 'chrome'),
+      requestTracker(id: 1, host: 'alpha.test', process: 'Google Chrome'),
+      requestTracker(id: 2, host: 'beta.test', process: 'chrome'),
     ]);
 
     await pumpRequests(tester, size: _listSize);
@@ -2345,7 +2328,7 @@ void main() {
 
   testWidgets('the status menu counts the connections live, checks the one '
       'shown and shows one status at a time', (tester) async {
-    final open = _tracker(id: 1, host: 'alpha.test');
+    final open = requestTracker(id: 1, host: 'alpha.test');
     seedRequests([
       open,
       _failed(id: 2, host: 'beta.test', chains: const ['Tokyo']),
@@ -2406,11 +2389,11 @@ void main() {
   testWidgets('the order button offers total beside time, speed only among '
       'the active and nothing among the failed; by total the most traffic '
       'heads one group and moves up as it grows', (tester) async {
-    final alpha = _tracker(id: 1, host: 'alpha.test', download: 10);
+    final alpha = requestTracker(id: 1, host: 'alpha.test', download: 10);
     var open = [
       alpha,
-      _tracker(id: 2, host: 'beta.test', download: 300),
-      _tracker(id: 3, host: 'gamma.test', download: 50),
+      requestTracker(id: 2, host: 'beta.test', download: 300),
+      requestTracker(id: 3, host: 'gamma.test', download: 50),
     ];
     seedRequests(open);
 
@@ -2468,7 +2451,7 @@ void main() {
   ]) {
     testWidgets('a $layout list by total traffic starts where its first '
         'minute header starts by time', (tester) async {
-      seedRequests([_tracker(id: 1, host: 'alpha.test', download: 10)]);
+      seedRequests([requestTracker(id: 1, host: 'alpha.test', download: 10)]);
       await pumpRequests(tester, size: size);
       await tester.pumpAndSettle();
       final headerTop = tester
@@ -2511,7 +2494,7 @@ void main() {
       'the ranking it missed in its first frame', (tester) async {
     var open = [
       for (var id = 1; id <= 40; id++)
-        _tracker(id: id, host: 'h$id.test', download: id * 10),
+        requestTracker(id: id, host: 'h$id.test', download: id * 10),
     ];
     seedRequests(open);
     await pumpRequests(tester, size: _listSize, openConnections: () => open);
@@ -2564,8 +2547,8 @@ void main() {
 
   group('a refresh builds only what changed', () {
     final full = [
-      for (var index = 0; index < 499; index++) _tracker(id: index),
-      _tracker(id: 499, host: 'latest.test'),
+      for (var index = 0; index < 499; index++) requestTracker(id: index),
+      requestTracker(id: 499, host: 'latest.test'),
     ];
 
     var trafficBuilt = 0;
@@ -2607,7 +2590,7 @@ void main() {
 
         final built = await rowsBuiltBy(
           tester,
-          () => addRequest(_tracker(id: 900)),
+          () => addRequest(requestTracker(id: 900)),
         );
 
         expect(built, 1);
@@ -2649,7 +2632,7 @@ void main() {
   testWidgets('a row asks nothing to keep it alive, and one pressed and '
       'scrolled away comes back at rest', (tester) async {
     seedRequests([
-      for (var i = 0; i < 80; i++) _tracker(id: i, host: 'host-$i.test'),
+      for (var i = 0; i < 80; i++) requestTracker(id: i, host: 'host-$i.test'),
     ]);
     await pumpRequests(tester, size: _listSize);
     await tester.pump(const Duration(seconds: 1));
@@ -2685,8 +2668,8 @@ void main() {
   testWidgets('search carries to a segment when shown while each segment keeps '
       'its own filters and wide-pane selection', (tester) async {
     seedRequests([
-      _tracker(id: 1, host: 'alpha.test', process: 'curl'),
-      _tracker(id: 2, host: 'beta.test', process: 'chrome'),
+      requestTracker(id: 1, host: 'alpha.test', process: 'curl'),
+      requestTracker(id: 2, host: 'beta.test', process: 'chrome'),
     ]);
     final dns = container.read(dnsQueriesProvider.notifier);
     dns.value = FixedList<DnsQuery>(500);
@@ -2765,7 +2748,7 @@ void main() {
 
   testWidgets('live appends while active do not rebuild the page scaffold, '
       'and provider updates after dispose throw nothing', (tester) async {
-    final open = _tracker(id: 1, host: 'alpha.test');
+    final open = requestTracker(id: 1, host: 'alpha.test');
     seedRequests([open]);
     await pumpRequests(tester, size: _listSize, openConnections: () => [open]);
     await tester.pump(const Duration(seconds: 1));
@@ -2778,7 +2761,7 @@ void main() {
     };
     addTearDown(() => debugOnRebuildDirtyWidget = null);
     for (var i = 2; i <= 6; i++) {
-      addRequest(_tracker(id: i, host: 'live-$i.test'));
+      addRequest(requestTracker(id: i, host: 'live-$i.test'));
     }
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump();
@@ -2788,7 +2771,7 @@ void main() {
     expect(targetOf('live-6.test'), findsOneWidget);
 
     await teardownView(tester);
-    addRequest(_tracker(id: 99, host: 'after-dispose.test'));
+    addRequest(requestTracker(id: 99, host: 'after-dispose.test'));
     container.read(dnsQueriesProvider.notifier).addQueries([
       DnsQuery(
         domain: 'after-dispose.test',
@@ -2805,7 +2788,7 @@ void main() {
 
   testWidgets('connection and DNS updates arriving while a route moves '
       'both apply once settled', (tester) async {
-    seedRequests([_tracker(id: 1, host: 'initial.test')]);
+    seedRequests([requestTracker(id: 1, host: 'initial.test')]);
     container.read(dnsQueriesProvider.notifier).addQueries([
       DnsQuery(
         domain: 'initial.dns.test',
@@ -2826,7 +2809,7 @@ void main() {
     navigator.didStartUserGesture();
     await tester.pump();
 
-    addRequest(_tracker(id: 2, host: 'arrived-in-motion.test'));
+    addRequest(requestTracker(id: 2, host: 'arrived-in-motion.test'));
     container.read(dnsQueriesProvider.notifier).addQueries([
       DnsQuery(
         domain: 'arrived-dns.test',
@@ -2858,14 +2841,3 @@ void main() {
     await teardownView(tester);
   });
 }
-
-Finder _figure(String text) => find.byWidgetPredicate(
-  (widget) =>
-      widget is PlainTextLines && widget.lines.any((line) => line.text == text),
-);
-
-Finder _figureContaining(String text) => find.byWidgetPredicate(
-  (widget) =>
-      widget is PlainTextLines &&
-      widget.lines.any((line) => line.text.contains(text)),
-);

@@ -7,6 +7,8 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/connection_ids.dart';
+
 final _t0 = DateTime.utc(2026, 11, 21, 8);
 
 TrackerInfo _connection(
@@ -26,11 +28,6 @@ TrackerInfo _connection(
       ? const ConnectionFailure(kind: ConnectionFailureKind.refused)
       : null,
 );
-
-List<int> _ids(ConnectionRows rows) => [
-  for (var index = 0; index < rows.length; index++)
-    if (rows.rowAt(index) case MinuteRecord(:final item)) item,
-];
 
 List<String> _rows(ConnectionRows rows) => [
   for (var index = 0; index < rows.length; index++)
@@ -75,14 +72,14 @@ void main() {
         .close([1], _t0);
     rows.update(log);
 
-    expect(_ids(rows), [1]);
+    expect(connectionIds(rows), [1]);
     expect(rows.infoOf(1).isActive, isFalse);
     expect(rows.infoOf(1).download, 10);
     expect(rows.countOf(ConnectionStatus.all), 1);
 
     rows.hovered = false;
 
-    expect(_ids(rows), [1, 2]);
+    expect(connectionIds(rows), [1, 2]);
     expect(rows.countOf(ConnectionStatus.active), 1);
   });
 
@@ -101,7 +98,7 @@ void main() {
 
       rows.stopFollowing();
 
-      expect(_ids(rows), [1, 2]);
+      expect(connectionIds(rows), [1, 2]);
       expect(rows.following, isFalse);
       expect(rows.holdsNew, isFalse);
     },
@@ -120,7 +117,7 @@ void main() {
     log = log.open([_connection(2, second: 1)]);
     rows.update(log);
 
-    expect(_ids(rows), [1, 2]);
+    expect(connectionIds(rows), [1, 2]);
   });
 
   test('a list off its end keeps its rows, gone or not, and adds the new '
@@ -142,7 +139,7 @@ void main() {
     rows.update(log);
 
     expect(log[1], isNull);
-    expect(_ids(rows), [1, 2, 3, 4]);
+    expect(connectionIds(rows), [1, 2, 3, 4]);
     expect(rows.infoOf(1).isActive, isFalse);
     expect(rows.infoOf(2).download, 10);
     expect(rows.countOf(ConnectionStatus.active), 2);
@@ -176,7 +173,7 @@ void main() {
     expect(log.changesSince(start.revision), isNull);
     missed.update(log);
 
-    expect(_ids(seen), [1, 2, 100, 101, 102, 103]);
+    expect(connectionIds(seen), [1, 2, 100, 101, 102, 103]);
     expect(_rows(missed), _rows(seen));
     expect(missed.counts, seen.counts);
   });
@@ -233,7 +230,7 @@ void main() {
       ..update(log)
       ..stopFollowing();
 
-    expect(_ids(rows), [1, 2, 100, 101, 102, 103]);
+    expect(connectionIds(rows), [1, 2, 100, 101, 102, 103]);
     expect(rows.countOf(ConnectionStatus.active), 4);
   });
 
@@ -252,14 +249,16 @@ void main() {
 
     log = log.open(range(2, 7));
     rows.update(log);
-    expect(_ids(rows), [0, 1, 2, 3]);
+    expect(connectionIds(rows), [0, 1, 2, 3]);
 
     log = log.open(range(7, 12));
     rows.update(log);
-    expect(_ids(rows), [0, 1, 2, 3]);
+    expect(connectionIds(rows), [0, 1, 2, 3]);
 
     rows.follow(log);
-    expect(_ids(rows), [for (var index = 0; index < 12; index++) index]);
+    expect(connectionIds(rows), [
+      for (var index = 0; index < 12; index++) index,
+    ]);
   });
 
   testWidgets('traffic alone ticks the traffic, not the rows', (tester) async {
@@ -305,9 +304,9 @@ void main() {
     rows.update(log);
 
     expect(rowsChanged, 0);
-    expect(_ids(rows), [2, 1]);
+    expect(connectionIds(rows), [2, 1]);
     rows.pressed = false;
-    expect(_ids(rows), [1, 2]);
+    expect(connectionIds(rows), [1, 2]);
   });
 
   test('a row keeps its index across what the log changes around it', () {
@@ -346,7 +345,7 @@ void main() {
     expect(log.revision, greaterThan(old.revision));
     rows.update(log);
 
-    expect(_ids(rows), [3, 4, 5, 6]);
+    expect(connectionIds(rows), [3, 4, 5, 6]);
     expect(rows.counts, {
       ConnectionStatus.all: 4,
       ConnectionStatus.active: 4,
@@ -501,7 +500,7 @@ void main() {
     log = log.updateTraffic({2: (upload: 0, download: 40)});
     rows.update(log);
 
-    expect(_ids(rows), [3, 1, 2]);
+    expect(connectionIds(rows), [3, 1, 2]);
     expect(rows.indexOfKey(rows.keyOf(2)), 2);
     expect(rows.atFraction(1)?.id, 2);
 
@@ -540,11 +539,11 @@ void main() {
     rows.follow(log);
 
     expect(rows.following, isTrue);
-    expect(_ids(rows), [2, 1]);
+    expect(connectionIds(rows), [2, 1]);
 
     rows.hovered = false;
 
-    expect(_ids(rows), [3, 1, 2]);
+    expect(connectionIds(rows), [3, 1, 2]);
   });
 
   test('switching order off its end takes the connections that waited in its '
@@ -561,13 +560,13 @@ void main() {
     log = log.open([_connection(3, second: 2)]);
     rows.update(log);
 
-    expect(_ids(rows), [1, 2]);
+    expect(connectionIds(rows), [1, 2]);
 
     rows
       ..resetShownCounters()
       ..showWhere(null);
 
-    expect(_ids(rows), [1, 2, 3]);
+    expect(connectionIds(rows), [1, 2, 3]);
     expect(rows.shownEdits, 0);
   });
 
@@ -599,7 +598,7 @@ void main() {
       ..hovered = false;
 
     expect(waiting.shownCount, 2500);
-    expect(_ids(waiting), _ids(arriving));
+    expect(connectionIds(waiting), connectionIds(arriving));
     expect(waiting.shownShifts, lessThanOrEqualTo(arriving.shownShifts));
     expect(waiting.shownEdits, lessThanOrEqualTo(arriving.shownEdits));
   });
@@ -622,7 +621,7 @@ void main() {
     ]);
     rows.update(log);
 
-    expect(_ids(rows), [1, 2]);
+    expect(connectionIds(rows), [1, 2]);
 
     rows.follow(log);
 
@@ -649,7 +648,7 @@ void main() {
 
     expect(log[1], isNull);
     expect(rows.infoOf(1).download, 100);
-    expect(_ids(rows), [2, 1]);
+    expect(connectionIds(rows), [2, 1]);
   });
 
   test('ranked rows keep their places and new connections wait while the '
@@ -673,12 +672,12 @@ void main() {
     });
     rows.update(log);
 
-    expect(_ids(rows), [2, 1]);
+    expect(connectionIds(rows), [2, 1]);
     expect(rows.infoOf(2).download, 30);
 
     rows.hovered = false;
 
-    expect(_ids(rows), [3, 1, 2]);
+    expect(connectionIds(rows), [3, 1, 2]);
 
     rows.stopFollowing();
     log = log.open([_connection(4, second: 3)]).updateTraffic({
@@ -686,11 +685,11 @@ void main() {
     });
     rows.update(log);
 
-    expect(_ids(rows), [3, 1, 2]);
+    expect(connectionIds(rows), [3, 1, 2]);
 
     rows.follow(log);
 
-    expect(_ids(rows), [4, 1, 2, 3]);
+    expect(connectionIds(rows), [4, 1, 2, 3]);
   });
 
   test('a finger on a ranked list holds its order, while a list in time '
@@ -705,7 +704,7 @@ void main() {
     log = log.open([_connection(2, second: 1)]);
     rows.update(log);
 
-    expect(_ids(rows), [1, 2]);
+    expect(connectionIds(rows), [1, 2]);
     expect(rows.holdsNew, isFalse);
 
     rows.showWhere(null, order: ConnectionOrder.total);
@@ -713,11 +712,11 @@ void main() {
     rows.update(log);
 
     expect(rows.holdsNew, isTrue);
-    expect(_ids(rows), [1, 2]);
+    expect(connectionIds(rows), [1, 2]);
 
     rows.pressed = false;
 
-    expect(_ids(rows), [2, 1]);
+    expect(connectionIds(rows), [2, 1]);
   });
 
   group('in speed order, taking speeds as the poller does', () {
@@ -761,20 +760,20 @@ void main() {
 
       poll(second, {1: 4000, 2: 2000});
 
-      expect(_ids(rows), [2, 1]);
+      expect(connectionIds(rows), [2, 1]);
 
       poll(second, {1: 5000, 2: 4000});
 
-      expect(_ids(rows), [2, 1], reason: '1500 and 1500 share a band');
+      expect(connectionIds(rows), [2, 1], reason: '1500 and 1500 share a band');
 
       log = log.open([_connection(3, second: 3)]);
       rows.update(log);
 
-      expect(_ids(rows), [3, 2, 1]);
+      expect(connectionIds(rows), [3, 2, 1]);
 
       poll(second, {1: 6000, 2: 12000, 3: 0});
 
-      expect(_ids(rows), [3, 1, 2]);
+      expect(connectionIds(rows), [3, 1, 2]);
     });
 
     test('a poll with more changes than are placed one by one keeps the rows '
@@ -783,11 +782,11 @@ void main() {
       rows.showWhere(null, order: ConnectionOrder.speed);
       poll(second, {1: 2000, 2: 4000});
 
-      expect(_ids(rows), [1, 2]);
+      expect(connectionIds(rows), [1, 2]);
 
       poll(second, {1: 10000, 2: 6000});
 
-      expect(_ids(rows), [2, 1]);
+      expect(connectionIds(rows), [2, 1]);
 
       poll(second, {
         1: 14000,
@@ -795,7 +794,7 @@ void main() {
         for (var id = 100; id < 230; id++) id: 0,
       });
 
-      expect(_ids(rows).sublist(130), [2, 1]);
+      expect(connectionIds(rows).sublist(130), [2, 1]);
     });
 
     /// Leaves 1 above 2 in one band, though 2 has the larger total.
@@ -804,7 +803,7 @@ void main() {
       rows.showWhere(null, order: ConnectionOrder.speed);
       poll(second, {1: 8000, 2: 102000});
       poll(second, {1: 11000, 2: 108000});
-      expect(_ids(rows), [2, 1]);
+      expect(connectionIds(rows), [2, 1]);
     }
 
     test('a row keeps its place in a band once the list follows again', () {
@@ -814,7 +813,7 @@ void main() {
         ..stopFollowing()
         ..follow(log);
 
-      expect(_ids(rows), [2, 1]);
+      expect(connectionIds(rows), [2, 1]);
     });
 
     test('a row keeps its place in a band once the pointer leaves a list it '
@@ -827,7 +826,7 @@ void main() {
         ..follow(log)
         ..hovered = false;
 
-      expect(_ids(rows), [2, 1]);
+      expect(connectionIds(rows), [2, 1]);
     });
 
     test('a row keeps its place in a band once a following list reads the '
@@ -839,7 +838,7 @@ void main() {
       ]);
       rows.update(log);
 
-      expect(_ids(rows).sublist(9000), [2, 1]);
+      expect(connectionIds(rows).sublist(9000), [2, 1]);
     });
 
     test('rows that waited under the pointer keep the places they went in at '
@@ -851,11 +850,11 @@ void main() {
       poll(second, {1: 0, 2: 0, 3: 0});
       poll(second, {1: 0, 2: 180, 3: 170});
       rows.hovered = false;
-      expect(_ids(rows), [1, 3, 2]);
+      expect(connectionIds(rows), [1, 3, 2]);
 
       poll(second, {1: 0, 2: 260, 3: 270});
 
-      expect(_ids(rows), [1, 3, 2]);
+      expect(connectionIds(rows), [1, 3, 2]);
     });
 
     for (final opened in [128, 129]) {
@@ -874,7 +873,7 @@ void main() {
         poll(second, {1: 14000, 2: 13000});
         rows.pressed = false;
 
-        expect(_ids(rows).sublist(opened), [2, 1]);
+        expect(connectionIds(rows).sublist(opened), [2, 1]);
       });
     }
 
@@ -884,13 +883,13 @@ void main() {
       rows.showWhere(null, order: ConnectionOrder.speed);
       poll(second, {1: 64000, 2: 1000000});
 
-      expect(_ids(rows), [2, 1]);
+      expect(connectionIds(rows), [2, 1]);
 
       for (var polls = 0; polls < 16; polls++) {
         poll(second, {1: 64000, 2: 1000000});
       }
 
-      expect(_ids(rows), [1, 2]);
+      expect(connectionIds(rows), [1, 2]);
     });
   });
 }

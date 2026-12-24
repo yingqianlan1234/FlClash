@@ -110,6 +110,20 @@ class TrackerInfoItem extends StatelessWidget {
     );
   }
 
+  Widget _buildFigures() => switch ((traffic, latest)) {
+    (final traffic?, final latest?) => ListenableBuilder(
+      listenable: traffic,
+      builder: (context, _) {
+        final trackerInfo = latest();
+        return MemoBuilder(
+          inputs: [trackerInfo],
+          builder: (_) => TrackerTraffic(trackerInfo: trackerInfo),
+        );
+      },
+    ),
+    _ => TrackerTraffic(trackerInfo: trackerInfo),
+  };
+
   Widget _buildRow(BuildContext context, {required bool selected}) {
     final colorScheme = context.colorScheme;
     final metadata = trackerInfo.metadata;
@@ -156,19 +170,7 @@ class TrackerInfoItem extends StatelessWidget {
         style: small,
       ),
     );
-    final figures = switch ((traffic, latest)) {
-      (final traffic?, final latest?) => ListenableBuilder(
-        listenable: traffic,
-        builder: (context, _) {
-          final trackerInfo = latest();
-          return MemoBuilder(
-            inputs: [trackerInfo],
-            builder: (_) => TrackerTraffic(trackerInfo: trackerInfo),
-          );
-        },
-      ),
-      _ => TrackerTraffic(trackerInfo: trackerInfo),
-    };
+    final figures = _buildFigures();
     final row = WidthBuilder(
       builder: (context, width) {
         final wide = width >= 620;

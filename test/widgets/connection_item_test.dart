@@ -313,6 +313,10 @@ void main() {
     expect(find.text('example.com'), findsOneWidget);
     expect(recordLinesIn(tester), ['DOMAIN-SUFFIX [Node]']);
     expect(find.text('1:15'), findsOneWidget);
+    final host = tester.getRect(find.text('example.com'));
+    final age = tester.getRect(find.text('1:15'));
+    expect(age.left, greaterThan(host.right));
+    expect(age.center.dy, closeTo(host.center.dy, 1));
     expect(find.text('chrome'), findsNothing);
     expect(find.text('C'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -337,8 +341,8 @@ void main() {
     );
 
     await pumpItem(tester, open);
-    expect(_figure('4KB/s'), findsOneWidget);
-    expect(_figure('3KB'), findsOneWidget);
+    expect(recordFigure('4KB/s'), findsOneWidget);
+    expect(recordFigure('3KB'), findsOneWidget);
     expect(dot(), findsOneWidget);
 
     final closedAt = open.start.add(const Duration(seconds: 6));
@@ -351,7 +355,7 @@ void main() {
       ),
       findsNothing,
     );
-    expect(_figure('3KB'), findsOneWidget);
+    expect(recordFigure('3KB'), findsOneWidget);
     expect(find.textContaining('6 s'), findsOneWidget);
     expect(dot(), findsNothing);
 
@@ -826,8 +830,3 @@ void main() {
     });
   });
 }
-
-Finder _figure(String text) => find.byWidgetPredicate(
-  (widget) =>
-      widget is PlainTextLines && widget.lines.any((line) => line.text == text),
-);

@@ -40,3 +40,14 @@ List<String> recordLinesIn(WidgetTester tester, [Finder? of]) => [
           .evaluate())
     recordLineText(line),
 ];
+
+Finder recordFigure(String text) => find.byWidgetPredicate(
+  (widget) =>
+      widget is PlainTextLines && widget.lines.any((line) => line.text == text),
+);
+
+Finder recordFigureContaining(String text) => find.byWidgetPredicate(
+  (widget) =>
+      widget is PlainTextLines &&
+      widget.lines.any((line) => line.text.contains(text)),
+);
