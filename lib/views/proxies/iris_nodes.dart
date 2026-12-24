@@ -60,20 +60,24 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
   @override
   Widget build(BuildContext context) {
     final strings = context.appLocalizations;
-    final groups = ref.watch(
+    final rawGroups = ref.watch(
+      currentGroupsStateProvider.select((state) => state.value),
+    );
+    final visibleGroups = ref.watch(
       visibleGroupsStateProvider.select((state) => state.value),
     );
+    final visibleByName = {for (final item in visibleGroups) item.name: item};
     final mode = ref.watch(
       patchClashConfigProvider.select((state) => state.mode),
     );
     final expandedSet = ref.watch(unfoldSetProvider);
-    final expandedName = groups
+    final expandedName = rawGroups
         .where((group) => expandedSet.contains(group.name))
         .map((group) => group.name)
         .firstOrNull;
     final style = ref.watch(proxiesStyleSettingProvider);
     final allGroups = ref.watch(groupsProvider);
-    final labelSourceGroups = allGroups.isNotEmpty ? allGroups : groups;
+    final labelSourceGroups = allGroups.isNotEmpty ? allGroups : rawGroups;
     final labelCatalog = resolveIrisLabelCatalog(
       groupNames: [for (final group in labelSourceGroups) group.name],
       nodesByGroup: {
@@ -82,7 +86,7 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
       },
     );
     final totalNodes = <String>{
-      for (final group in groups)
+      for (final group in rawGroups)
         for (final proxy in group.all) proxy.name,
     }.length;
     final isMobile = ViewScope.isMobileOf(context);
@@ -94,7 +98,7 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
           : widget.isUnlisted
           ? const SizedBox.shrink()
           : NullStatusSwitcher(
-              isEmpty: groups.isEmpty,
+              isEmpty: rawGroups.isEmpty,
               isSearching: false,
               nullStatus: NullStatus(
                 illustration: NullStatusIllustration.proxies,
@@ -120,7 +124,7 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           _NodesToolbarStrip(
-                            groupCount: groups.length,
+                            groupCount: rawGroups.length,
                             nodeCount: totalNodes,
                             mode: mode,
                             style: style,
@@ -140,7 +144,8 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
                           ),
                           const SizedBox(height: 12),
                           _GroupAccordionList(
-                            groups: groups,
+                            groups: rawGroups,
+                            visibleByName: visibleByName,
                             expandedName: expandedName,
                             labelCatalog: labelCatalog,
                             groupQueries: _groupQueries,
@@ -359,6 +364,7 @@ class _CompactTogglePill extends StatelessWidget {
 class _GroupAccordionList extends StatelessWidget {
   const _GroupAccordionList({
     required this.groups,
+    required this.visibleByName,
     required this.expandedName,
     required this.labelCatalog,
     required this.groupQueries,
@@ -367,6 +373,7 @@ class _GroupAccordionList extends StatelessWidget {
   });
 
   final List<Group> groups;
+  final Map<String, Group> visibleByName;
   final String? expandedName;
   final IrisLabelCatalog labelCatalog;
   final Map<String, String> groupQueries;
@@ -397,6 +404,7 @@ class _GroupAccordionList extends StatelessWidget {
               _NodeGroupSection(
                 key: ValueKey('node-group-${group.name}'),
                 group: group,
+                visibleGroup: visibleByName[group.name] ?? group,
                 labelCatalog: labelCatalog,
                 expanded: group.name == expandedName,
                 query: groupQueries[group.name] ?? '',
@@ -416,6 +424,7 @@ class _NodeGroupSection extends ConsumerWidget {
   const _NodeGroupSection({
     super.key,
     required this.group,
+    required this.visibleGroup,
     required this.labelCatalog,
     required this.expanded,
     required this.query,
@@ -424,6 +433,7 @@ class _NodeGroupSection extends ConsumerWidget {
   });
 
   final Group group;
+  final Group visibleGroup;
   final IrisLabelCatalog labelCatalog;
   final bool expanded;
   final String query;
@@ -643,6 +653,7 @@ class _NodeGroupSection extends ConsumerWidget {
           child: expanded
               ? IrisNodesExpandedPanel(
                   group: group,
+                  visibleGroup: visibleGroup,
                   labelCatalog: labelCatalog,
                   query: query,
                   isPinned: isPinned,

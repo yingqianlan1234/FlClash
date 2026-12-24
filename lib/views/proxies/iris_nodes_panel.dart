@@ -35,6 +35,7 @@ class IrisNodesExpandedPanel extends ConsumerStatefulWidget {
   const IrisNodesExpandedPanel({
     super.key,
     required this.group,
+    required this.visibleGroup,
     required this.labelCatalog,
     required this.query,
     required this.isPinned,
@@ -44,6 +45,7 @@ class IrisNodesExpandedPanel extends ConsumerStatefulWidget {
   });
 
   final Group group;
+  final Group visibleGroup;
   final IrisLabelCatalog labelCatalog;
   final String query;
   final bool isPinned;
@@ -106,6 +108,43 @@ class _IrisNodesExpandedPanelState
         .changeProxyDebounce(widget.group.name, '');
   }
 
+  List<Proxy> _resolveDisplayedProxies(
+    Group group,
+    Group visibleGroup,
+    IrisLabelCatalog catalog,
+    bool hasQuery,
+  ) {
+    if (!hasQuery) {
+      return visibleGroup.all;
+    }
+    final rawMatched = [
+      for (final proxy in group.all)
+        if (_matchesGroupQuery(
+          proxy,
+          catalog.nodeOf(proxy.name, groupName: group.name),
+          widget.query,
+        ))
+          proxy,
+    ];
+    if (rawMatched.isEmpty) {
+      return rawMatched;
+    }
+    final hideTimeout = ref.watch(
+      proxiesStyleSettingProvider.select((state) => state.hideTimeoutProxies),
+    );
+    if (!hideTimeout) {
+      return rawMatched;
+    }
+    final filtered = computeHideTimeout(
+      groups: [group.copyWith(all: rawMatched)],
+      allGroups: ref.watch(groupsProvider),
+      delayMap: ref.watch(delaysAtLastTestBatchProvider),
+      selectedMap: ref.watch(selectedMapProvider),
+      defaultTestUrl: ref.watch(realTestUrlProvider()),
+    );
+    return filtered.first.all;
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
@@ -113,17 +152,12 @@ class _IrisNodesExpandedPanelState
     final group = widget.group;
     final catalog = widget.labelCatalog;
     final hasQuery = widget.query.trim().isNotEmpty;
-    final matched = hasQuery
-        ? [
-            for (final proxy in group.all)
-              if (_matchesGroupQuery(
-                proxy,
-                catalog.nodeOf(proxy.name, groupName: group.name),
-                widget.query,
-              ))
-                proxy,
-          ]
-        : group.all;
+    final matched = _resolveDisplayedProxies(
+      group,
+      widget.visibleGroup,
+      catalog,
+      hasQuery,
+    );
     final isTesting = ref.watch(
       delayTestingGroupsProvider.select((state) => state.contains(group.name)),
     );

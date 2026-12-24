@@ -94,16 +94,20 @@ void main() {
     Brightness brightness = Brightness.light,
     Map<String, String> selectedMap = const {'🖥️ 日常使用': '🇸🇬 新加坡 aws 1Gbps'},
     Set<String> unfoldSet = const {'🖥️ 日常使用'},
+    List<Group>? groups,
+    DelayMap delayMap = const {},
+    bool hideTimeoutProxies = false,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    final effectiveGroups = groups ?? defaultGroups;
     final action = _StubProxiesAction();
     final ipProbe = _StubOutboundIpProbe();
     final profile = Profile.normal().copyWith(
-      currentGroupName: '🖥️ 日常使用',
+      currentGroupName: effectiveGroups.first.name,
       selectedMap: selectedMap,
       unfoldSet: unfoldSet,
     );
@@ -113,10 +117,14 @@ void main() {
         viewSizeProvider.overrideWithBuild((_, _) => size),
         profilesProvider.overrideWith(() => TestProfiles([profile])),
         currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
-        groupsProvider.overrideWithValue(defaultGroups),
+        groupsProvider.overrideWithValue(effectiveGroups),
         currentGroupsStateProvider.overrideWithValue(
-          GroupsState(value: defaultGroups),
+          GroupsState(value: effectiveGroups),
         ),
+        proxiesStyleSettingProvider.overrideWithBuild(
+          (_, _) => ProxiesStyleProps(hideTimeoutProxies: hideTimeoutProxies),
+        ),
+        delayDataSourceProvider.overrideWithBuild((_, _) => delayMap),
         proxiesActionProvider.overrideWith(() => action),
         outboundIpProbeProvider.overrideWith(() => ipProbe),
       ],
@@ -225,4 +233,97 @@ void main() {
     expect(find.text('香港 伪装住宅'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'inline search runs before hide-timeout so timed-out matches stay testable',
+    (tester) async {
+      const testUrl = defaultTestUrl;
+      const timeoutGroups = [
+        Group(
+          name: '🖥️ 日常使用',
+          type: GroupType.Selector,
+          hidden: false,
+          now: '🇭🇰 香港 选中超时',
+          all: [
+            Proxy(name: '🇸🇬 新加坡 正常A', type: 'AnyTLS'),
+            Proxy(name: '🇭🇰 香港 选中超时', type: 'Vless'),
+            Proxy(name: '🇯🇵 东京 超时B', type: 'AnyTLS'),
+            Proxy(name: '🇸🇬 新加坡 超时C', type: 'AnyTLS'),
+          ],
+        ),
+      ];
+      const delays = {
+        testUrl: {
+          '🇸🇬 新加坡 正常A': 55,
+          '🇭🇰 香港 选中超时': -1,
+          '🇯🇵 东京 超时B': -1,
+          '🇸🇬 新加坡 超时C': -1,
+        },
+      };
+
+      // 1. Hide timeout OFF: all 4 proxies are visible and searchable.
+      final (c1, a1, _) = await pumpNodes(
+        tester,
+        groups: timeoutGroups,
+        selectedMap: const {'🖥️ 日常使用': '🇭🇰 香港 选中超时'},
+        delayMap: delays,
+        hideTimeoutProxies: false,
+      );
+      final strings = currentAppLocalizations;
+      expect(find.text('新加坡 正常A'), findsOneWidget);
+      expect(find.text('东京 超时B'), findsOneWidget);
+      expect(find.text('新加坡 超时C'), findsOneWidget);
+      expect(find.text('香港 选中超时'), findsWidgets);
+
+      await tester.enterText(find.byType(EditableText), 'SG');
+      await tester.pumpAndSettle();
+      expect(find.text(strings.testMatched(2)), findsOneWidget);
+      await tester.tap(find.text(strings.testMatched(2)));
+      await tester.pumpAndSettle();
+      expect(a1.testedBatches, [
+        ['🇸🇬 新加坡 正常A', '🇸🇬 新加坡 超时C'],
+      ]);
+
+      // 2. Hide timeout ON (no search): hides unselected timeouts, keeps healthy + selected.
+      c1
+          .read(proxiesStyleSettingProvider.notifier)
+          .update((s) => s.copyWith(hideTimeoutProxies: true));
+      await tester.enterText(find.byType(EditableText), '');
+      await tester.pumpAndSettle();
+      expect(find.text('新加坡 正常A'), findsOneWidget);
+      expect(find.text('香港 选中超时'), findsWidgets);
+      expect(find.text('东京 超时B'), findsNothing);
+      expect(find.text('新加坡 超时C'), findsNothing);
+
+      // 3. Hide timeout ON + timeout-only search: keeps timed-out match for retest.
+      await tester.enterText(find.byType(EditableText), '东京');
+      await tester.pumpAndSettle();
+      expect(find.text('东京 超时B'), findsOneWidget);
+      expect(find.text(strings.testMatched(1)), findsOneWidget);
+      await tester.tap(find.text(strings.testMatched(1)));
+      await tester.pumpAndSettle();
+      expect(a1.testedBatches.last, ['🇯🇵 东京 超时B']);
+
+      // 4. Hide timeout ON + mixed search (healthy + unselected timeout): hides timeout.
+      await tester.enterText(find.byType(EditableText), 'SG');
+      await tester.pumpAndSettle();
+      expect(find.text('新加坡 正常A'), findsOneWidget);
+      expect(find.text('新加坡 超时C'), findsNothing);
+      expect(find.text(strings.testMatched(1)), findsOneWidget);
+      await tester.tap(find.text(strings.testMatched(1)));
+      await tester.pumpAndSettle();
+      expect(a1.testedBatches.last, ['🇸🇬 新加坡 正常A']);
+
+      // Mixed search matching selected timeout + unselected timeout keeps selected timeout.
+      await tester.enterText(find.byType(EditableText), '超时');
+      await tester.pumpAndSettle();
+      expect(find.text('香港 选中超时'), findsWidgets);
+      expect(find.text('东京 超时B'), findsNothing);
+      expect(find.text('新加坡 超时C'), findsNothing);
+      expect(find.text(strings.testMatched(1)), findsOneWidget);
+      await tester.tap(find.text(strings.testMatched(1)));
+      await tester.pumpAndSettle();
+      expect(a1.testedBatches.last, ['🇭🇰 香港 选中超时']);
+    },
+  );
 }
