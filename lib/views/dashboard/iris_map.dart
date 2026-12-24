@@ -60,34 +60,36 @@ final _dimDots = _dots(false);
 final _brightDots = _dots(true);
 final _origin = _project(121.5, 31.2);
 
-typedef _CitySpot = ({Offset point, String code});
-
-final _cities = <String, _CitySpot>{
-  'HK': (point: _project(114.2, 22.3), code: 'HK·HKG'),
-  'TW': (point: _project(121.5, 25), code: 'TW·TPE'),
-  'JP': (point: _project(139.7, 35.7), code: 'JP·NRT'),
-  'SG': (point: _project(103.8, 1.3), code: 'SG·SIN'),
-  'PH': (point: _project(121.0, 14.6), code: 'PH·MNL'),
-  'KR': (point: _project(127, 37.6), code: 'KR·ICN'),
-  'US': (point: _project(-118.2, 34), code: 'US·LAX'),
-  'CA': (point: _project(-123, 49.3), code: 'CA·YVR'),
-  'GB': (point: _project(-.1, 51.5), code: 'GB·LHR'),
-  'DE': (point: _project(8.7, 50), code: 'DE·FRA'),
-  'FR': (point: _project(2.4, 48.9), code: 'FR·CDG'),
-  'NL': (point: _project(4.9, 52.4), code: 'NL·AMS'),
-  'AU': (point: _project(151, -34), code: 'AU·SYD'),
-  'IN': (point: _project(72.9, 19), code: 'IN·BOM'),
-  'RU': (point: _project(37.6, 55.8), code: 'RU·SVO'),
-  'MY': (point: _project(101.7, 3.1), code: 'MY·KUL'),
-  'TH': (point: _project(100.5, 13.8), code: 'TH·BKK'),
-  'VN': (point: _project(106.7, 10.8), code: 'VN·SGN'),
-  'BR': (point: _project(-46.6, -23.5), code: 'BR·GRU'),
+final _countryAnchors = <String, Offset>{
+  'HK': _project(114.2, 22.3),
+  'TW': _project(121.5, 25),
+  'JP': _project(139.7, 35.7),
+  'SG': _project(103.8, 1.3),
+  'PH': _project(121.0, 14.6),
+  'KR': _project(127, 37.6),
+  'US': _project(-98.5, 39.8),
+  'CA': _project(-106.3, 56.1),
+  'GB': _project(-1.5, 52.8),
+  'DE': _project(10.4, 51.1),
+  'FR': _project(2.2, 46.6),
+  'NL': _project(5.3, 52.1),
+  'AU': _project(133.8, -25.3),
+  'IN': _project(78.9, 21.1),
+  'RU': _project(60.0, 58.0),
+  'MY': _project(101.9, 4.2),
+  'TH': _project(100.9, 15.8),
+  'VN': _project(106.7, 14.1),
+  'BR': _project(-51.9, -14.2),
 };
 
-String? irisCityCodeOf(String? country) {
-  if (country == null || country.isEmpty) return null;
-  final upper = country.toUpperCase();
-  return _cities[upper]?.code ?? upper;
+String? irisDestinationLabelOf(String? country, {String? city}) {
+  final upperCountry = country?.trim().toUpperCase();
+  if (upperCountry == null || upperCountry.isEmpty) return null;
+  final cleanCity = city?.trim();
+  if (cleanCity != null && cleanCity.isNotEmpty) {
+    return '$upperCountry·${cleanCity.toUpperCase()}';
+  }
+  return upperCountry;
 }
 
 class IrisMap extends StatefulWidget {
@@ -96,6 +98,7 @@ class IrisMap extends StatefulWidget {
     required this.ink,
     required this.node,
     required this.country,
+    this.city,
     this.hudText,
     this.originTag = 'LOCAL',
     this.destTag,
@@ -104,6 +107,7 @@ class IrisMap extends StatefulWidget {
   final Color ink;
   final String? node;
   final String? country;
+  final String? city;
   final String? hudText;
   final String originTag;
   final String? destTag;
@@ -135,11 +139,13 @@ class _IrisMapState extends State<IrisMap> with SingleTickerProviderStateMixin {
 
   void _update() {
     _motion.stop();
-    final spot = widget.node == null ? null : _cities[widget.country];
+    final key = widget.country?.trim().toUpperCase();
+    final end = widget.node == null || key == null
+        ? null
+        : _countryAnchors[key];
     _arc = null;
-    _destPoint = spot?.point;
-    if (spot == null) return;
-    final end = spot.point;
+    _destPoint = end;
+    if (end == null) return;
     final lift = ((end - _origin).distance * .28).clamp(26.0, 96.0);
     final path = Path()
       ..moveTo(_origin.dx, _origin.dy)
@@ -169,7 +175,9 @@ class _IrisMapState extends State<IrisMap> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final resolvedDest = widget.destTag ?? irisCityCodeOf(widget.country);
+    final resolvedDest =
+        widget.destTag ??
+        irisDestinationLabelOf(widget.country, city: widget.city);
     final hud =
         widget.hudText ??
         (widget.node != null && resolvedDest != null
@@ -358,16 +366,22 @@ class _Arc extends CustomPainter {
     if (tip == null) return;
     canvas.drawCircle(
       tip,
-      14,
+      16,
       Paint()
-        ..color = ink.withValues(alpha: .2)
-        ..strokeWidth = 1.2
+        ..color = ink.withValues(alpha: .10)
+        ..style = PaintingStyle.fill,
+    );
+    canvas.drawCircle(
+      tip,
+      16,
+      Paint()
+        ..color = ink.withValues(alpha: .28)
+        ..strokeWidth = 1.0
         ..style = PaintingStyle.stroke,
     );
-    canvas.drawCircle(tip, 9, paint..strokeWidth = 1.4);
     paint.style = PaintingStyle.fill;
-    canvas.drawCircle(_origin, 3.8, paint);
-    canvas.drawCircle(tip, 4.5, paint);
+    canvas.drawCircle(_origin, 3.2, paint);
+    canvas.drawCircle(tip, 3.6, paint);
   }
 
   @override

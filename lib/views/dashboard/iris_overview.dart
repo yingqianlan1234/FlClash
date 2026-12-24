@@ -775,7 +775,7 @@ class _ExitMapState extends ConsumerState<_ExitMap> {
         'GLOBAL · UNAVAILABLE',
       (true, false, _) when !widget.available => 'EXIT · UNAVAILABLE',
       _ when upperProbed != null && upperProbed.isNotEmpty =>
-        'LOCAL -> ${irisCityCodeOf(upperProbed)}',
+        'LOCAL -> ${irisDestinationLabelOf(upperProbed)}',
       _ => 'LOCAL · PROBING',
     };
     return IrisMap(
