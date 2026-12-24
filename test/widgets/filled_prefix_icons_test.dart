@@ -354,14 +354,21 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final icon = find.byGlyph(AppGlyphs.backupRestore);
-      final row = find.ancestor(of: icon, matching: find.byType(ListRow));
-      final box = tester.getRect(icon);
       const bare = 2.25 * 22 / 24;
-      expect(box.size, const Size.square(22));
-      expect(box.left + bare - tester.getTopLeft(row).dx, inset);
-      final titleX = tester.getTopLeft(find.text('Backup and restore')).dx;
-      expect(titleX - (box.right - bare), 14);
+      for (final (glyph, title) in [
+        (AppGlyphs.backupRestore, 'Backup and restore'),
+        (AppGlyphs.dns, 'DNS'),
+      ]) {
+        final icon = find.byGlyph(glyph);
+        final row = find.ancestor(of: icon, matching: find.byType(ListRow));
+        final box = tester.getRect(icon);
+        expect(box.size, const Size.square(22));
+        expect(box.left + bare - tester.getTopLeft(row).dx, inset);
+        final titleX = tester.getTopLeft(find.text(title)).dx;
+        expect(titleX - (box.right - bare), 14);
+      }
+      final icon = find.byGlyph(AppGlyphs.dns);
+      final titleX = tester.getTopLeft(find.text('DNS')).dx;
       final item = find.ancestor(
         of: icon,
         matching: find.byType(DecorationListItem),
@@ -413,10 +420,25 @@ void main() {
         .read(appSettingProvider.notifier)
         .update((s) => s.copyWith(developerMode: true));
     await show(tester, const ToolsView());
-    expectVariedGlyphSections([5, 6, 3]);
+    expectVariedGlyphSections([3, 3, 3]);
+    final badges = tester.widgetList<GlyphBadge>(find.byType(GlyphBadge));
+    for (final (glyph, tone) in [
+      (AppGlyphs.key, GlyphTone.settings),
+      (AppGlyphs.dns, GlyphTone.connection),
+      (AppGlyphs.backupRestore, GlyphTone.data),
+      (AppGlyphs.logs, GlyphTone.system),
+      (AppGlyphs.signal, GlyphTone.connection),
+      (AppGlyphs.eye, GlyphTone.settings),
+      (AppGlyphs.language, GlyphTone.settings),
+      (AppGlyphs.resources, GlyphTone.data),
+      (AppGlyphs.computer, GlyphTone.connection),
+      (AppGlyphs.cpu, GlyphTone.settings),
+    ]) {
+      expect(badges.singleWhere((badge) => badge.glyph == glyph).tone, tone);
+    }
     for (final hidden in [AppGlyphs.logs, AppGlyphs.requests]) {
       expectVariedGlyphSections(
-        [4, 5, 3],
+        hidden == AppGlyphs.logs ? [3, 3] : [3, 3, 3],
         hidden: {hidden, AppGlyphs.keyboard, AppGlyphs.appsList},
       );
     }
@@ -424,7 +446,7 @@ void main() {
         .read(appSettingProvider.notifier)
         .update((s) => s.copyWith(developerMode: false));
     await tester.pumpAndSettle();
-    expectVariedGlyphSections([5, 6]);
+    expectVariedGlyphSections([3, 3]);
     expect(glyphToneOf(AppGlyphs.appsList), GlyphTone.connection);
   });
 
