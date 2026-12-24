@@ -244,11 +244,9 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
         .read(profilesActionProvider.notifier)
         .validateConfigWithData(data);
     if (issue != null) {
-      unawaited(
-        dialogs.showAlert(
-          title: currentAppLocalizations.tip,
-          message: TextSpan(text: issue),
-        ),
+      await dialogs.showAlert(
+        title: currentAppLocalizations.tip,
+        message: TextSpan(text: issue),
       );
       return null;
     }
