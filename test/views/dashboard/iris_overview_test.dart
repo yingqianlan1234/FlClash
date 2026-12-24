@@ -8,6 +8,7 @@ import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:fl_clash/views/dashboard/dashboard.dart';
 import 'package:fl_clash/views/dashboard/iris_map.dart';
+import 'package:fl_clash/views/dashboard/iris_overview.dart';
 import 'package:fl_clash/views/dashboard/iris_telemetry.dart';
 import 'package:fl_clash/views/dashboard/widgets/live_status.dart';
 import 'package:fl_clash/views/dashboard/widgets/outbound_mode.dart';
@@ -102,23 +103,29 @@ void main() {
     bool running = true,
     String? currentGroupName = '📨 Telegram',
     String? probedCountry = 'SG',
+    List<Group>? groups,
+    Map<String, String>? selectedMap,
+    String? matchTarget,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    final effectiveGroups = groups ?? sampleGroups;
     final setupAction = _StubSetupAction();
     final profile = Profile.normal(url: 'https://example.com/sub.yaml')
         .copyWith(
           label: '汇流',
           lastUpdateDate: DateTime.now().subtract(const Duration(hours: 2)),
           currentGroupName: currentGroupName,
-          selectedMap: {
-            '🖥️ 日常使用': '🇸🇬 新加坡 aws 1Gbps',
-            '📨 Telegram': '🇯🇵 东京 aws 1Gbps',
-            'GLOBAL': '🇺🇸 洛杉矶 专线',
-          },
+          selectedMap:
+              selectedMap ??
+              {
+                '🖥️ 日常使用': '🇸🇬 新加坡 aws 1Gbps',
+                '📨 Telegram': '🇯🇵 东京 aws 1Gbps',
+                'GLOBAL': '🇺🇸 洛杉矶 专线',
+              },
         );
     final probeState = probedCountry == null
         ? const RoutedProbeState<String, IpInfo>()
@@ -128,11 +135,6 @@ void main() {
               value: IpInfo(ip: '203.0.113.10', countryCode: probedCountry),
             ),
           });
-    final visibleGroups = switch (mode) {
-      Mode.direct => const <Group>[],
-      Mode.global => sampleGroups,
-      Mode.rule => sampleGroups.where((g) => g.name != 'GLOBAL').toList(),
-    };
     final container = ProviderContainer(
       overrides: [
         viewSizeProvider.overrideWithBuild((_, _) => size),
@@ -142,10 +144,10 @@ void main() {
         ),
         profilesProvider.overrideWith(() => TestProfiles([profile])),
         currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
-        groupsProvider.overrideWithValue(sampleGroups),
-        currentGroupsStateProvider.overrideWithValue(
-          GroupsState(value: visibleGroups),
-        ),
+        profileMatchTargetProvider(
+          profile.id,
+        ).overrideWith((_) async => matchTarget),
+        groupsProvider.overrideWithValue(effectiveGroups),
         setupActionProvider.overrideWith(() => setupAction),
         outboundIpProbeProvider.overrideWith(
           () => _StaticOutboundIpProbe(probeState),
@@ -177,43 +179,245 @@ void main() {
 
   testWidgets('removes OutboundModeBar and LiveStatusButton, binds rule exit '
       'to primary rule group rather than last browsed group', (tester) async {
-    final (_, setupAction) = await pumpOverview(tester);
+    final (container, setupAction) = await pumpOverview(tester);
     final strings = currentAppLocalizations;
+    final exitCard = find.byType(IrisPrimaryExitCard);
 
     expect(find.byType(OutboundModeBar), findsNothing);
     expect(find.byType(LiveStatusButton), findsNothing);
     expect(find.byType(IrisHalftoneWave), findsNWidgets(2));
     expect(find.byType(IrisMap), findsOneWidget);
-    expect(find.text('LOCAL -> SG·SIN'), findsOneWidget);
-    expect(find.text('SG·SIN'), findsOneWidget);
-    expect(find.text('新加坡 aws 1Gbps'), findsWidgets);
     expect(find.text(strings.nodesSummary(5, 5)), findsOneWidget);
     expect(find.text(strings.sync), findsOneWidget);
+    expect(
+      find.descendant(of: exitCard, matching: find.text('日常使用')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: exitCard, matching: find.text('新加坡 aws 1Gbps')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: exitCard, matching: find.text('东京 aws 1Gbps')),
+      findsNothing,
+    );
 
     final statusText = tester.widget<Text>(find.text(strings.connected));
     expect(statusText.style?.fontSize, inInclusiveRange(44.0, 50.0));
+
+    // Browsing another group does not shift the primary rule exit.
+    container.read(proxiesActionProvider.notifier).updateCurrentUnfoldSet({
+      '🏡 静态住宅IP',
+    });
+    container
+        .read(proxiesActionProvider.notifier)
+        .updateCurrentGroupName('🏡 静态住宅IP');
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: exitCard, matching: find.text('日常使用')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: exitCard, matching: find.text('新加坡 aws 1Gbps')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: exitCard, matching: find.text('原生住宅')),
+      findsNothing,
+    );
 
     await tester.tap(find.text(strings.global));
     await tester.pumpAndSettle();
     expect(setupAction.changedModes, [Mode.global]);
   });
 
-  testWidgets('direct mode hides proxy exit and renders DIRECT HUD', (
+  testWidgets('global mode shows unavailable when GLOBAL group is missing', (
     tester,
   ) async {
-    await pumpOverview(tester, mode: Mode.direct);
+    final withoutGlobal = [
+      for (final g in sampleGroups)
+        if (g.name != 'GLOBAL') g,
+    ];
+    await pumpOverview(
+      tester,
+      mode: Mode.global,
+      groups: withoutGlobal,
+      probedCountry: null,
+    );
+    final strings = currentAppLocalizations;
+    final exitCard = find.byType(IrisPrimaryExitCard);
 
-    expect(find.text('DIRECT · LOCAL'), findsOneWidget);
-    expect(find.text('新加坡 aws 1Gbps'), findsNothing);
-    expect(tester.takeException(), isNull);
+    expect(
+      find.descendant(of: exitCard, matching: find.text('GLOBAL')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: exitCard, matching: find.text(strings.noData)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: exitCard, matching: find.text('新加坡 aws 1Gbps')),
+      findsNothing,
+    );
+    expect(find.text('GLOBAL · UNAVAILABLE'), findsOneWidget);
   });
 
-  testWidgets('global mode binds primary exit to GLOBAL group', (tester) async {
-    await pumpOverview(tester, mode: Mode.global, probedCountry: null);
+  testWidgets('rule mode excludes leading visible GLOBAL group', (
+    tester,
+  ) async {
+    final globalFirst = [
+      sampleGroups.last,
+      ...sampleGroups.take(sampleGroups.length - 1),
+    ];
+    await pumpOverview(tester, mode: Mode.rule, groups: globalFirst);
+    final exitCard = find.byType(IrisPrimaryExitCard);
 
-    expect(find.text('GLOBAL'), findsWidgets);
-    expect(find.text('洛杉矶 专线'), findsWidgets);
+    expect(
+      find.descendant(of: exitCard, matching: find.text('日常使用')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: exitCard, matching: find.text('新加坡 aws 1Gbps')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: exitCard, matching: find.text('GLOBAL')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: exitCard, matching: find.text('洛杉矶 专线')),
+      findsNothing,
+    );
   });
+
+  testWidgets(
+    'rule mode skips auxiliary groups via MATCH target or builtin-only filter',
+    (tester) async {
+      const auxFirst = [
+        Group(
+          name: '🛑 广告过滤',
+          type: GroupType.Selector,
+          hidden: false,
+          now: 'REJECT',
+          all: [
+            Proxy(name: 'REJECT', type: 'Reject'),
+            Proxy(name: 'DIRECT', type: 'Direct'),
+          ],
+        ),
+        Group(
+          name: '🇯🇵 日本分流',
+          type: GroupType.URLTest,
+          hidden: false,
+          now: '🇯🇵 东京 01',
+          all: [Proxy(name: '🇯🇵 东京 01', type: 'AnyTLS')],
+        ),
+        Group(
+          name: '🚀 主代理组',
+          type: GroupType.Selector,
+          hidden: false,
+          now: '🇸🇬 新加坡 主出口',
+          all: [Proxy(name: '🇸🇬 新加坡 主出口', type: 'AnyTLS')],
+        ),
+      ];
+
+      await pumpOverview(
+        tester,
+        mode: Mode.rule,
+        groups: auxFirst,
+        selectedMap: const {
+          '🛑 广告过滤': 'REJECT',
+          '🇯🇵 日本分流': '🇯🇵 东京 01',
+          '🚀 主代理组': '🇸🇬 新加坡 主出口',
+        },
+        matchTarget: '🚀 主代理组',
+        probedCountry: null,
+      );
+      final exitCard = find.byType(IrisPrimaryExitCard);
+      expect(
+        find.descendant(of: exitCard, matching: find.text('主代理组')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: exitCard, matching: find.text('新加坡 主出口')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: exitCard, matching: find.text('广告过滤')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: exitCard, matching: find.text('东京 01')),
+        findsNothing,
+      );
+
+      // Without MATCH target, builtin-only adblock group is still skipped.
+      expect(
+        resolveOverviewPrimaryGroup(Mode.rule, auxFirst)?.name,
+        '🇯🇵 日本分流',
+      );
+    },
+  );
+
+  testWidgets(
+    'continuous rule -> global -> direct -> rule switching stays isolated',
+    (tester) async {
+      final (_, setupAction) = await pumpOverview(
+        tester,
+        mode: Mode.rule,
+        probedCountry: null,
+      );
+      final strings = currentAppLocalizations;
+      final exitCard = find.byType(IrisPrimaryExitCard);
+
+      expect(
+        find.descendant(of: exitCard, matching: find.text('日常使用')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: exitCard, matching: find.text('新加坡 aws 1Gbps')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text(strings.global));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: exitCard, matching: find.text('GLOBAL')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: exitCard, matching: find.text('洛杉矶 专线')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: exitCard, matching: find.text('新加坡 aws 1Gbps')),
+        findsNothing,
+      );
+
+      await tester.tap(find.text(strings.direct));
+      await tester.pumpAndSettle();
+      expect(find.text('DIRECT · LOCAL'), findsOneWidget);
+      expect(
+        find.descendant(of: exitCard, matching: find.text(strings.direct)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: exitCard, matching: find.text('洛杉矶 专线')),
+        findsNothing,
+      );
+
+      await tester.tap(find.text(strings.rule));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: exitCard, matching: find.text('日常使用')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: exitCard, matching: find.text('新加坡 aws 1Gbps')),
+        findsOneWidget,
+      );
+      expect(setupAction.changedModes, [Mode.global, Mode.direct, Mode.rule]);
+    },
+  );
 
   for (final size in const [Size(1280, 900), Size(1440, 900)]) {
     testWidgets('no-quota subscription keeps bottom whitespace <= 20% at '

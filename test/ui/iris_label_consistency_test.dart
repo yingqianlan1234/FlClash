@@ -6,6 +6,7 @@ import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:fl_clash/views/dashboard/dashboard.dart';
+import 'package:fl_clash/views/dashboard/iris_overview.dart';
 import 'package:fl_clash/views/dashboard/iris_overview_bands.dart';
 import 'package:fl_clash/views/proxies/iris_nodes_matrix.dart';
 import 'package:fl_clash/views/proxies/proxies.dart';
@@ -153,6 +154,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      final primaryExit = find.byType(IrisPrimaryExitCard);
+      expect(
+        find.descendant(of: primaryExit, matching: find.text('🚀 香港 01')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: primaryExit, matching: find.text('香港 01')),
+        findsNothing,
+      );
       final quickStrip = find.byType(IrisGroupQuickStrip);
       expect(
         find.descendant(of: quickStrip, matching: find.text('🚀 香港 01')),
@@ -170,8 +180,6 @@ void main() {
         find.descendant(of: quickStrip, matching: find.text('US')),
         findsOneWidget,
       );
-      // Primary exit + quick strip both preserve raw colliding node label.
-      expect(find.text('🚀 香港 01'), findsNWidgets(2));
       expect(find.text('香港 01'), findsNothing);
     },
   );

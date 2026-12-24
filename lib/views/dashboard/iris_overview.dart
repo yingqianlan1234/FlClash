@@ -23,13 +23,34 @@ import 'widgets/mitm_consent_status.dart';
 import 'widgets/outbound_mode.dart' show changeOutboundMode;
 import 'widgets/service_faults_status.dart';
 
-Group? resolveOverviewPrimaryGroup(Mode mode, List<Group> groups) {
+bool _isBuiltinOnlyGroup(Group group) =>
+    group.all.isNotEmpty &&
+    group.all.every((proxy) => isBuiltinOutbound(proxy.name));
+
+Group? resolveOverviewPrimaryGroup(
+  Mode mode,
+  List<Group> groups, {
+  String? matchTarget,
+}) {
   if (mode == Mode.direct || groups.isEmpty) return null;
   if (mode == Mode.global) {
-    return groups.where((item) => item.name == 'GLOBAL').firstOrNull ??
-        groups.first;
+    return groups
+        .where((item) => item.name == GroupName.GLOBAL.name)
+        .firstOrNull;
   }
-  return groups.first;
+  final ruleGroups = [
+    for (final item in groups)
+      if (item.name != GroupName.GLOBAL.name && item.hidden != true) item,
+  ];
+  if (ruleGroups.isEmpty) return null;
+  if (matchTarget != null && matchTarget.isNotEmpty) {
+    final matched = ruleGroups
+        .where((item) => item.name == matchTarget)
+        .firstOrNull;
+    if (matched != null) return matched;
+  }
+  return ruleGroups.where((item) => !_isBuiltinOnlyGroup(item)).firstOrNull ??
+      ruleGroups.first;
 }
 
 class IrisOverview extends ConsumerWidget {
@@ -45,6 +66,12 @@ class IrisOverview extends ConsumerWidget {
     );
     final allGroups = ref.watch(groupsProvider);
     final groups = ref.watch(currentGroupsStateProvider).value;
+    final displayGroups = mode == Mode.rule
+        ? [
+            for (final item in groups)
+              if (item.name != GroupName.GLOBAL.name) item,
+          ]
+        : groups;
     final labelSourceGroups = allGroups.isNotEmpty ? allGroups : groups;
     final labelCatalog = resolveIrisLabelCatalog(
       groupNames: [for (final item in labelSourceGroups) item.name],
@@ -53,22 +80,26 @@ class IrisOverview extends ConsumerWidget {
           item.name: [for (final proxy in item.all) proxy.name],
       },
     );
-    final group = resolveOverviewPrimaryGroup(mode, groups);
+    final profileId = ref.watch(currentProfileIdProvider);
+    final matchTarget = mode == Mode.rule && profileId != null
+        ? ref.watch(profileMatchTargetProvider(profileId)).asData?.value
+        : null;
+    final group = resolveOverviewPrimaryGroup(
+      mode,
+      groups,
+      matchTarget: matchTarget,
+    );
     final node = group == null
         ? null
         : ref.watch(realSelectedProxyStateProvider(group.name)).proxyName;
     final strings = context.appLocalizations;
     final isDirect = mode == Mode.direct;
+    final hasExit = group != null && node != null && node.isNotEmpty;
     final target =
-        active &&
-            !paused &&
-            !isDirect &&
-            node != null &&
-            node.isNotEmpty &&
-            !isBuiltinOutbound(node)
+        active && !paused && !isDirect && hasExit && !isBuiltinOutbound(node)
         ? node
         : null;
-    final delay = isDirect || node == null || group == null
+    final delay = isDirect || !hasExit
         ? null
         : ref.watch(delayProvider(proxyName: node, testUrl: group.testUrl));
     final status = paused
@@ -76,11 +107,23 @@ class IrisOverview extends ConsumerWidget {
         : active
         ? strings.connected
         : strings.disconnected;
-    final exit = isDirect ? strings.direct : node ?? strings.proxies;
-    final groupLabel = group == null ? null : labelCatalog.groupOf(group.name);
-    final exitLabel = isDirect || node == null || node.isEmpty
+    final exit = isDirect
+        ? strings.direct
+        : hasExit
+        ? node
+        : strings.noData;
+    final groupTitle = isDirect
+        ? strings.outboundMode
+        : group?.name ??
+              (mode == Mode.global
+                  ? GroupName.GLOBAL.name
+                  : strings.outboundExit);
+    final groupLabel = isDirect || group == null
         ? null
-        : labelCatalog.nodeOf(node, groupName: group?.name);
+        : labelCatalog.groupOf(group.name);
+    final exitLabel = isDirect || !hasExit
+        ? null
+        : labelCatalog.nodeOf(node, groupName: group.name);
     final isMobile = ViewScope.isMobileOf(context);
     final topPadding = MediaQuery.paddingOf(context).top + (isMobile ? 16 : 26);
     final bottomPadding = context.bottomInset + 24;
@@ -117,12 +160,13 @@ class IrisOverview extends ConsumerWidget {
                           paused: paused,
                           mode: mode,
                           status: status,
-                          groupName: group?.name,
+                          groupTitle: groupTitle,
                           groupLabel: groupLabel,
                           exit: exit,
                           exitLabel: exitLabel,
                           delay: delay,
                           target: target,
+                          available: isDirect || hasExit,
                           onOpenNodes: () => _openNodes(ref, group?.name),
                         ),
                       ),
@@ -131,11 +175,11 @@ class IrisOverview extends ConsumerWidget {
                       const IrisTelemetryStrip(),
                       const IrisRulerDivider(),
                       const SizedBox(height: 14),
-                      IrisSubscriptionBand(groups: groups),
-                      if (groups.isNotEmpty) ...[
+                      IrisSubscriptionBand(groups: displayGroups),
+                      if (displayGroups.isNotEmpty) ...[
                         const SizedBox(height: 16),
                         IrisGroupQuickStrip(
-                          groups: groups,
+                          groups: displayGroups,
                           labelCatalog: labelCatalog,
                           wide: wide,
                           onOpenGroup: (name) => _openNodes(ref, name),
@@ -167,12 +211,13 @@ class _HeroStage extends ConsumerWidget {
     required this.paused,
     required this.mode,
     required this.status,
-    required this.groupName,
+    required this.groupTitle,
     required this.groupLabel,
     required this.exit,
     required this.exitLabel,
     required this.delay,
     required this.target,
+    required this.available,
     required this.onOpenNodes,
   });
 
@@ -181,12 +226,13 @@ class _HeroStage extends ConsumerWidget {
   final bool paused;
   final Mode mode;
   final String status;
-  final String? groupName;
+  final String groupTitle;
   final IrisLabelData? groupLabel;
   final String exit;
   final IrisLabelData? exitLabel;
   final int? delay;
   final String? target;
+  final bool available;
   final VoidCallback onOpenNodes;
 
   @override
@@ -197,7 +243,7 @@ class _HeroStage extends ConsumerWidget {
       paused: paused,
       mode: mode,
       status: status,
-      groupName: groupName,
+      groupTitle: groupTitle,
       groupLabel: groupLabel,
       exit: exit,
       exitLabel: exitLabel,
@@ -205,11 +251,12 @@ class _HeroStage extends ConsumerWidget {
       onOpenNodes: onOpenNodes,
     );
     final map = _ExitMap(
-      key: ValueKey((target, mode)),
+      key: ValueKey((target, mode, available)),
       node: target,
       mode: mode,
       active: active,
       paused: paused,
+      available: available,
     );
     if (wide) {
       return Row(
@@ -236,7 +283,7 @@ class _PrimaryControlAxis extends ConsumerWidget {
     required this.paused,
     required this.mode,
     required this.status,
-    required this.groupName,
+    required this.groupTitle,
     required this.groupLabel,
     required this.exit,
     required this.exitLabel,
@@ -249,7 +296,7 @@ class _PrimaryControlAxis extends ConsumerWidget {
   final bool paused;
   final Mode mode;
   final String status;
-  final String? groupName;
+  final String groupTitle;
   final IrisLabelData? groupLabel;
   final String exit;
   final IrisLabelData? exitLabel;
@@ -258,7 +305,6 @@ class _PrimaryControlAxis extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final strings = context.appLocalizations;
     final scheme = context.colorScheme;
     final titleSize = wide ? 46.0 : 38.0;
     final isDirect = mode == Mode.direct;
@@ -297,83 +343,113 @@ class _PrimaryControlAxis extends ConsumerWidget {
         const SizedBox(height: 20),
         _HairlineModeSwitcher(mode: mode),
         const SizedBox(height: 20),
-        DecoratedBox(
-          decoration: ShapeDecoration(
-            color: SurfaceLevel.card.colorOf(scheme),
-            shape: AppShape.sm.copyWith(
-              side: BorderSide(color: scheme.irisHairline, width: 1),
-            ),
-          ),
-          child: PressRegion(
-            onTap: onOpenNodes,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Row(
-                spacing: 12,
-                children: [
-                  NeonIcon(
-                    isDirect || delay == null || delay! <= 0
-                        ? AppGlyphs.proxies
-                        : AppGlyphs.signal,
-                    size: 18,
-                    color: scheme.onSurface,
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 3,
-                      children: [
-                        IrisNameText(
-                          isDirect
-                              ? strings.outboundMode
-                              : groupName ?? strings.outboundExit,
-                          resolved: isDirect ? null : groupLabel,
-                          showBadge: false,
-                          style: DashboardText.label(context),
-                        ),
-                        AnimatedSwitcher(
-                          duration: context.motionDuration(IrisMotion.fast),
-                          child: Align(
-                            key: ValueKey(exit),
-                            alignment: AlignmentDirectional.centerStart,
-                            child: IrisNameText(
-                              exit,
-                              resolved: exitLabel,
-                              style: AppTextStyle.headline
-                                  .of(context, emphasized: true)
-                                  .copyWith(color: scheme.onSurface),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (!isDirect)
-                    Text(
-                      delay == null || delay == 0
-                          ? '—'
-                          : delay! < 0
-                          ? delayFailureText(delay!, strings)
-                          : '$delay ms',
-                      style: AppTextStyle.caption1
-                          .of(
-                            context,
-                            emphasized: scheme.isFastOrErrorDelay(delay),
-                          )
-                          .toJetBrainsMono
-                          .toTabular
-                          .copyWith(
-                            color:
-                                scheme.delayColor(delay) ??
-                                scheme.onSurfaceVariant,
-                          ),
-                    ),
-                ],
-              ),
-            ),
-          ),
+        IrisPrimaryExitCard(
+          isDirect: isDirect,
+          groupTitle: groupTitle,
+          groupLabel: groupLabel,
+          exit: exit,
+          exitLabel: exitLabel,
+          delay: delay,
+          onTap: onOpenNodes,
         ),
       ],
+    );
+  }
+}
+
+class IrisPrimaryExitCard extends StatelessWidget {
+  const IrisPrimaryExitCard({
+    super.key,
+    required this.isDirect,
+    required this.groupTitle,
+    required this.groupLabel,
+    required this.exit,
+    required this.exitLabel,
+    required this.delay,
+    required this.onTap,
+  });
+
+  final bool isDirect;
+  final String groupTitle;
+  final IrisLabelData? groupLabel;
+  final String exit;
+  final IrisLabelData? exitLabel;
+  final int? delay;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.appLocalizations;
+    final scheme = context.colorScheme;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: SurfaceLevel.card.colorOf(scheme),
+        shape: AppShape.sm.copyWith(
+          side: BorderSide(color: scheme.irisHairline, width: 1),
+        ),
+      ),
+      child: PressRegion(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            spacing: 12,
+            children: [
+              NeonIcon(
+                isDirect || delay == null || delay! <= 0
+                    ? AppGlyphs.proxies
+                    : AppGlyphs.signal,
+                size: 18,
+                color: scheme.onSurface,
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 3,
+                  children: [
+                    IrisNameText(
+                      groupTitle,
+                      resolved: groupLabel,
+                      showBadge: false,
+                      style: DashboardText.label(context),
+                    ),
+                    AnimatedSwitcher(
+                      duration: context.motionDuration(IrisMotion.fast),
+                      child: Align(
+                        key: ValueKey(exit),
+                        alignment: AlignmentDirectional.centerStart,
+                        child: IrisNameText(
+                          exit,
+                          resolved: exitLabel,
+                          style: AppTextStyle.headline
+                              .of(context, emphasized: true)
+                              .copyWith(color: scheme.onSurface),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (!isDirect)
+                Text(
+                  delay == null || delay == 0
+                      ? '—'
+                      : delay! < 0
+                      ? delayFailureText(delay!, strings)
+                      : '$delay ms',
+                  style: AppTextStyle.caption1
+                      .of(context, emphasized: scheme.isFastOrErrorDelay(delay))
+                      .toJetBrainsMono
+                      .toTabular
+                      .copyWith(
+                        color:
+                            scheme.delayColor(delay) ?? scheme.onSurfaceVariant,
+                      ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -651,12 +727,14 @@ class _ExitMap extends ConsumerStatefulWidget {
     required this.mode,
     required this.active,
     required this.paused,
+    required this.available,
   });
 
   final String? node;
   final Mode mode;
   final bool active;
   final bool paused;
+  final bool available;
 
   @override
   ConsumerState<_ExitMap> createState() => _ExitMapState();
@@ -693,6 +771,9 @@ class _ExitMapState extends ConsumerState<_ExitMap> {
       (false, _, _) => 'STANDBY',
       (true, true, _) => 'SUSPENDED',
       (true, false, Mode.direct) => 'DIRECT · LOCAL',
+      (true, false, Mode.global) when !widget.available =>
+        'GLOBAL · UNAVAILABLE',
+      (true, false, _) when !widget.available => 'EXIT · UNAVAILABLE',
       _ when upperProbed != null && upperProbed.isNotEmpty =>
         'LOCAL -> ${irisCityCodeOf(upperProbed)}',
       _ => 'LOCAL · PROBING',
