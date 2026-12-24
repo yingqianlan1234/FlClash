@@ -307,7 +307,7 @@ void main() {
       presenceAt(tester, find.byTooltip(tooltip, skipOffstage: false));
 
   int glyphsOf(WidgetTester tester, Finder finder) => tester
-      .widgetList(find.descendant(of: finder, matching: find.byType(GlyphIcon)))
+      .widgetList(find.descendant(of: finder, matching: find.byType(NeonIcon)))
       .length;
 
   bool drawnOverRoutes(WidgetTester tester, String tooltip) {

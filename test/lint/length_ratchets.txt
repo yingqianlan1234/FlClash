@@ -12,7 +12,7 @@ file-lines lib/models/common.dart 1057
 file-lines lib/providers/database.dart 1109
 file-lines lib/views/dashboard/widgets/connections_table.dart 902
 file-lines lib/views/proxies/list.dart 804
-file-lines lib/views/theme_preview.dart 887
+file-lines lib/views/theme_preview.dart 886
 file-lines plugins/prism_ui/test/widgets/drag_back_test.dart 1142
 file-lines plugins/prism_ui/test/widgets/liquid_glass_host_test.dart 1319
 file-lines plugins/prism_ui/test/widgets/open_container_test.dart 984
@@ -64,7 +64,7 @@ file-lines test/providers/state_derived_test.dart 1767
 file-lines test/views/access_test.dart 919
 file-lines test/views/clash_providers_view_test.dart 635
 file-lines test/views/custom_profile_edit_test.dart 1111
-file-lines test/views/dashboard/current_outbound_test.dart 1561
+file-lines test/views/dashboard/current_outbound_test.dart 1560
 file-lines test/views/dashboard/edit_test.dart 1320
 file-lines test/views/dashboard/live_status_test.dart 2219
 file-lines test/views/dashboard/profiles_card_test.dart 697

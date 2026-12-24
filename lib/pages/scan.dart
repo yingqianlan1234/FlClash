@@ -249,7 +249,7 @@ class _ScanPageState extends ConsumerState<ScanPage>
 
   @override
   Widget build(BuildContext context) {
-    final theme = watchAppTheme(ref, Brightness.dark);
+    final theme = watchAppTheme(ref, Brightness.dark, pureBlack: false);
     final glass = LiquidGlassScope.of(context);
     return Theme(
       data: theme,

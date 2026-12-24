@@ -151,15 +151,15 @@ void main() {
       'Scroll to selected',
       'More',
     ]);
-    final bolt = find.descendant(
+    final speed = find.descendant(
       of: find.byType(AppBar),
       matching: find.byWidgetPredicate(
-        (w) => w is GlyphIcon && w.glyph == AppGlyphs.bolt,
+        (w) => w is GlyphIcon && w.glyph == AppGlyphs.speed,
       ),
     );
     expect(
-      tester.widget<GlyphIcon>(bolt).fill ??
-          IconTheme.of(tester.element(bolt)).fill,
+      tester.widget<GlyphIcon>(speed).fill ??
+          IconTheme.of(tester.element(speed)).fill,
       1,
     );
     await tester.tap(find.byTooltip('Delay test'));

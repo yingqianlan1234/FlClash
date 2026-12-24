@@ -5,7 +5,7 @@ extension DelayColorScheme on ColorScheme {
   Color? delayColor(int? delay) {
     if (delay == null) return null;
     if (delay < 0) return error;
-    if (delay < 600) return successFill;
-    return warningFill;
+    if (delay < 600) return success;
+    return warning;
   }
 }

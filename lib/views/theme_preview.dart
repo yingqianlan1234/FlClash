@@ -319,27 +319,23 @@ class MiniSplitScreen extends StatelessWidget {
   final Widget dark;
 
   @override
-  Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        light,
-        ClipPath(clipper: _DiagonalClipper(), child: dark),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      light,
+      ClipPath(clipper: _DiagonalClipper(), child: dark),
+    ],
+  );
 }
 
 class _DiagonalClipper extends CustomClipper<Path> {
   @override
-  Path getClip(Size size) {
-    return Path()
-      ..moveTo(size.width * 0.7, 0)
-      ..lineTo(size.width, 0)
-      ..lineTo(size.width, size.height)
-      ..lineTo(size.width * 0.3, size.height)
-      ..close();
-  }
+  Path getClip(Size size) => Path()
+    ..moveTo(size.width * 0.7, 0)
+    ..lineTo(size.width, 0)
+    ..lineTo(size.width, size.height)
+    ..lineTo(size.width * 0.3, size.height)
+    ..close();
 
   @override
   bool shouldReclip(_DiagonalClipper oldClipper) => false;

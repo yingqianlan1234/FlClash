@@ -409,15 +409,15 @@ void main() {
       expect(barButtons(), mobile);
       if (type == ProxiesType.tab) {
         final actions = inSheet(find.byType(AppBarActionButton).hitTestable());
-        final bolt = find.descendant(
+        final speed = find.descendant(
           of: actions,
           matching: find.byWidgetPredicate(
-            (w) => w is GlyphIcon && w.glyph == AppGlyphs.bolt,
+            (w) => w is GlyphIcon && w.glyph == AppGlyphs.speed,
           ),
         );
         expect(
-          tester.widget<GlyphIcon>(bolt).fill ??
-              IconTheme.of(tester.element(bolt)).fill,
+          tester.widget<GlyphIcon>(speed).fill ??
+              IconTheme.of(tester.element(speed)).fill,
           1,
         );
         final testing = container.read(delayTestingGroupsProvider.notifier);

@@ -370,7 +370,10 @@ void main() {
     );
     // A bar's button, as tall as the field and in the bar's foreground.
     expect(tester.getSize(cancel), Size.square(TonalButtonSize.docked.button));
-    final glyph = find.descendant(of: cancel, matching: find.byType(GlyphIcon));
+    final glyph = find.descendant(
+      of: cancel,
+      matching: find.byGlyph(AppGlyphs.close),
+    );
     expect(
       IconTheme.of(tester.element(glyph)).color,
       Theme.of(tester.element(glyph)).colorScheme.onSurface,

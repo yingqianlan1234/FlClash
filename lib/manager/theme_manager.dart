@@ -17,12 +17,18 @@ import '../providers/state.dart';
 /// A rebuilt ThemeData never equals the last, and ThemeCrossFade fades on that.
 final _appThemes = <Brightness, ({Object inputs, ThemeData theme})>{};
 
-ThemeData watchAppTheme(WidgetRef ref, Brightness brightness) {
+ThemeData watchAppTheme(
+  WidgetRef ref,
+  Brightness brightness, {
+  bool? pureBlack,
+}) {
   final locale = ref.watch(appSettingProvider.select((state) => state.locale));
   final fontFamily = ref.watch(
     themeSettingProvider.select((state) => state.fontFamily),
   );
-  final colorScheme = ref.watch(genColorSchemeProvider(brightness));
+  final colorScheme = ref.watch(
+    genColorSchemeProvider(brightness, pureBlack: pureBlack),
+  );
   final locales = [
     ?getLocaleForString(locale),
     ...WidgetsBinding.instance.platformDispatcher.locales,

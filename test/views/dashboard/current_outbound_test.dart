@@ -670,7 +670,7 @@ void main() {
       expect(tester.getSize(_markShadow()), held);
     });
 
-    testWidgets('has a flag asset for the country, or a globe', (tester) async {
+    testWidgets('loads country flags or shows a pin', (tester) async {
       Future<ByteData> flag(String code) =>
           rootBundle.load('packages/circle_flags/assets/svg/$code.svg');
       await tester.runAsync(() async {
@@ -685,7 +685,7 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(commonDuration));
       await tester.pump();
 
-      expect(find.byGlyph(AppGlyphs.proxies), findsOneWidget);
+      expect(find.byGlyph(AppGlyphs.location), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -1166,21 +1166,20 @@ void main() {
       expect(_flagOpacity(tester, 'SE'), 1);
     });
 
-    testWidgets('shows a globe without a country code', (tester) async {
+    testWidgets('shows a location pin without a country code', (tester) async {
       await tester.pumpWidget(movableApp());
       await tester.pump();
 
       ipsOf(tester).moveTo('');
       await tester.pump();
 
-      expect(find.byGlyph(AppGlyphs.proxies), findsOneWidget);
-      expect(
-        find.descendant(of: _badge(), matching: find.byType(SvgPicture)),
-        findsNothing,
-      );
+      final pin = find.byGlyph(AppGlyphs.location);
+      expect(pin, findsOneWidget);
+      final svg = find.descendant(of: pin, matching: find.byType(SvgPicture));
+      expect(tester.widget(_flags()), same(tester.widget(svg)));
     });
 
-    testWidgets('checks an address without a country around its globe', (
+    testWidgets('checks an address without a country around its pin', (
       tester,
     ) async {
       final quality = Completer<IpQuality>();
@@ -1188,7 +1187,7 @@ void main() {
       await tester.pump();
 
       expect(_badgeSkeleton(), findsNothing);
-      expect(find.byGlyph(AppGlyphs.proxies), findsOneWidget);
+      expect(find.byGlyph(AppGlyphs.location), findsOneWidget);
       expect(_checkingRing(), findsOneWidget);
     });
 
@@ -1207,7 +1206,7 @@ void main() {
       ipsOf(tester).moveTo('T1');
       await load(tester);
 
-      expect(find.byGlyph(AppGlyphs.proxies), findsOneWidget);
+      expect(find.byGlyph(AppGlyphs.location), findsOneWidget);
     });
 
     testWidgets('fits a phone', (tester) async {

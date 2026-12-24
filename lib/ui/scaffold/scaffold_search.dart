@@ -42,6 +42,7 @@ Widget _buildDockedSearch(
     child: GooPane(
       child: SearchField(
         height: height,
+        glyph: AppGlyphs.search,
         controller: controller,
         focusNode: focusNode,
         onChanged: searchState.onSearch,
