@@ -49,7 +49,7 @@ class LiveStatusListHero extends StatelessWidget {
   );
 
   Widget _glyph() =>
-      GlyphIcon(glyph, size: _glyphSize, fill: 1, color: glyphColor);
+      NeonIcon(glyph, size: _glyphSize, fill: 1, color: glyphColor);
 
   Widget _summary(BuildContext context, Color fill, TextStyle detailStyle) {
     final shown = [for (var i = 0; i < math.min(count, _shown); i++) rowOf(i)];

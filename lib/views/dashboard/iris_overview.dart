@@ -224,7 +224,7 @@ class IrisOverview extends ConsumerWidget {
                       : delay < 0
                       ? delayFailureText(delay, strings)
                       : '$delay ms',
-                  style: DashboardText.label(context).toTabular,
+                  style: DashboardText.label(context),
                 ),
               ],
             ),

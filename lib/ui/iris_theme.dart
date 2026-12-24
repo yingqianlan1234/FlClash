@@ -1,6 +1,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart';
 
+extension IrisIconColor on ColorScheme {
+  Color get warningIcon =>
+      brightness == Brightness.dark ? const Color(0xffb56862) : warningFill;
+}
+
 ColorScheme irisScheme(ColorScheme base) {
   final dark = base.brightness == Brightness.dark;
   final canvas = Color(dark ? 0xff0b0c0e : 0xfff4f5f7);

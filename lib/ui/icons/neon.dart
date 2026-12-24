@@ -27,7 +27,7 @@ class NeonIcon extends GlyphIcon {
         ink.withValues(alpha: ink.a * (theme.opacity ?? 1)),
         BlendMode.srcIn,
       ),
-      placeholderBuilder: (_) => super.build(context),
+      placeholderBuilder: super.build,
     );
   }
 }

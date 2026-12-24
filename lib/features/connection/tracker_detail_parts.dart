@@ -100,7 +100,7 @@ class TrackerRailRow extends StatelessWidget {
                   spacing: 4,
                   children: [
                     ?trailing,
-                    if (opens) const NeonIcon(Glyphs.chevronForward),
+                    if (opens) const GlyphIcon(Glyphs.chevronForward),
                   ],
                 ),
               ),

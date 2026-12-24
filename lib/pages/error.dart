@@ -204,7 +204,7 @@ class _InitErrorScreenState extends State<InitErrorScreen> {
                                     child: NeonIcon(
                                       AppGlyphs.warning,
                                       size: 28,
-                                      color: colorScheme.onErrorContainer,
+                                      color: colorScheme.warningIcon,
                                     ),
                                   ),
                                 ),

@@ -3,6 +3,7 @@ import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/prism_ui.dart';
@@ -47,7 +48,7 @@ final class WarningsStatus extends LiveStatus {
         rowOf: (index) => _rowOf(appLocalizations, groups[index]),
         listLinesOf: (index) => _namesOf(groups[index]),
         glyph: AppGlyphs.warning,
-        glyphColor: colorScheme.warningFill,
+        glyphColor: colorScheme.warningIcon,
         scope: scope,
       ),
       title: appLocalizations.configWarnings,

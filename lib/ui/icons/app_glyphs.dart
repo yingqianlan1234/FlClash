@@ -898,7 +898,9 @@ abstract final class AppGlyphs {
     GlyphCircle(15.6, 12, 2.8, role: GlyphRole.detail, solid: true),
   ]);
 
-  static const pin = NeonGlyph('pin', [
+  static const pin = Glyphs.pin;
+
+  static const location = NeonGlyph('pin', [
     GlyphPath(
       'M18.5 10.25C18.5 15 12 20.5 12 20.5S5.5 15 5.5 10.25a6.5 6.5'
       ' 0 1 1 13 0Z',
