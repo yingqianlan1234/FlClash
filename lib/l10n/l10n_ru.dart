@@ -5422,4 +5422,34 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => 'Не создан';
+
+  @override
+  String get testGroup => 'Проверить группу';
+
+  @override
+  String testMatched(Object count) {
+    return 'Проверить найденные ($count)';
+  }
+
+  @override
+  String get restoreAuto => 'Вернуть авто';
+
+  @override
+  String get verifyOutboundIp => 'Проверить выходной IP';
+
+  @override
+  String get checkInConnections => 'Проверить в соединениях';
+
+  @override
+  String get clearFilter => 'Сбросить фильтр';
+
+  @override
+  String nodesSummary(Object groups, Object nodes) {
+    return '$groups групп · $nodes узлов';
+  }
+
+  @override
+  String viaRelay(Object relay) {
+    return 'Через $relay';
+  }
 }

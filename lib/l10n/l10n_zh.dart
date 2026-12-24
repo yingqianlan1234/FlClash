@@ -5125,4 +5125,34 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => '未生成';
+
+  @override
+  String get testGroup => '测本组';
+
+  @override
+  String testMatched(Object count) {
+    return '测匹配项 ($count)';
+  }
+
+  @override
+  String get restoreAuto => '恢复自动';
+
+  @override
+  String get verifyOutboundIp => '核验出口 IP';
+
+  @override
+  String get checkInConnections => '在连接页核对';
+
+  @override
+  String get clearFilter => '清空筛选';
+
+  @override
+  String nodesSummary(Object groups, Object nodes) {
+    return '$groups 组 · $nodes 节点';
+  }
+
+  @override
+  String viaRelay(Object relay) {
+    return '经由 $relay';
+  }
 }

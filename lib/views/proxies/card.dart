@@ -8,6 +8,7 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -68,28 +69,21 @@ class ProxyCard extends ConsumerWidget {
 
   Measure get measure => globalState.measure;
 
-  Widget _buildProxyNameText(BuildContext context) {
-    if (type == ProxyCardType.compact) {
-      return SizedBox(
-        height: measure.textHeight(AppTextStyle.subheadline) * 1,
-        child: EmojiText(
-          proxy.name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTextStyle.subheadline.of(context, emphasized: true),
-        ),
-      );
-    } else {
-      return SizedBox(
-        height: measure.textHeight(AppTextStyle.subheadline) * 2,
-        child: EmojiText(
-          proxy.name,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: AppTextStyle.subheadline.of(context, emphasized: true),
-        ),
-      );
-    }
+  Widget _buildProxyNameText(BuildContext context, {required bool inverted}) {
+    final scheme = context.colorScheme;
+    final style = AppTextStyle.subheadline
+        .of(context, emphasized: true)
+        .copyWith(color: inverted ? scheme.irisSelectedFg : scheme.onSurface);
+    final lines = type == ProxyCardType.compact ? 1 : 2;
+    return SizedBox(
+      height: measure.textHeight(AppTextStyle.subheadline) * lines,
+      child: IrisNameText(
+        proxy.name,
+        maxLines: lines,
+        inverted: inverted,
+        style: style,
+      ),
+    );
   }
 
   void _handleSelect(WidgetRef ref) {
@@ -183,46 +177,6 @@ class ProxyCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final measure = globalState.measure;
     final isLoose = type == ProxyCardType.loose;
-    final delayText = _DelayText(
-      proxy: proxy,
-      testUrl: testUrl,
-      alignment: isLoose ? Alignment.centerLeft : Alignment.centerRight,
-    );
-    final proxyNameText = _buildProxyNameText(context);
-    final typeStyle = AppTextStyle.footnote
-        .of(context)
-        .copyWith(
-          overflow: TextOverflow.ellipsis,
-          color: context.colorScheme.onSurfaceVariant,
-        );
-    final details = isLoose
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                height: measure.textHeight(AppTextStyle.footnote),
-                child: _ProxyDesc(proxy: proxy, style: typeStyle),
-              ),
-              const SizedBox(height: 6),
-              delayText,
-            ],
-          )
-        : SizedBox(
-            height: measure.textHeight(AppTextStyle.footnote),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Flexible(
-                  flex: 1,
-                  child: TooltipText(
-                    text: Text(proxy.type, maxLines: 1, style: typeStyle),
-                  ),
-                ),
-                delayText,
-              ],
-            ),
-          );
     return Consumer(
       builder: (context, ref, _) {
         final inUse = ref.watch(
@@ -240,6 +194,51 @@ class ProxyCard extends ConsumerWidget {
             (profile) => profile?.type == ProfileType.custom,
           ),
         );
+        final inverted = inUse && matrix;
+        final scheme = context.colorScheme;
+        final delayText = _DelayText(
+          proxy: proxy,
+          testUrl: testUrl,
+          alignment: isLoose ? Alignment.centerLeft : Alignment.centerRight,
+          inverted: inverted,
+        );
+        final proxyNameText = _buildProxyNameText(context, inverted: inverted);
+        final typeStyle = AppTextStyle.footnote
+            .of(context)
+            .copyWith(
+              overflow: TextOverflow.ellipsis,
+              color: inverted
+                  ? scheme.irisSelectedSecondaryFg
+                  : scheme.onSurfaceVariant,
+            );
+        final details = isLoose
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    height: measure.textHeight(AppTextStyle.footnote),
+                    child: _ProxyDesc(proxy: proxy, style: typeStyle),
+                  ),
+                  const SizedBox(height: 6),
+                  delayText,
+                ],
+              )
+            : SizedBox(
+                height: measure.textHeight(AppTextStyle.footnote),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      flex: 1,
+                      child: TooltipText(
+                        text: Text(proxy.type, maxLines: 1, style: typeStyle),
+                      ),
+                    ),
+                    delayText,
+                  ],
+                ),
+              );
         return ContextMenuRegion(
           menuItems: _menuItems(
             context,
@@ -348,11 +347,13 @@ class _DelayText extends ConsumerStatefulWidget {
     required this.proxy,
     required this.testUrl,
     required this.alignment,
+    this.inverted = false,
   });
 
   final Proxy proxy;
   final String? testUrl;
   final Alignment alignment;
+  final bool inverted;
 
   @override
   ConsumerState<_DelayText> createState() => _DelayTextState();
@@ -452,19 +453,33 @@ class _DelayTextState extends ConsumerState<_DelayText> {
                     child: _withFocusRing(context, switch (phase) {
                       DelayTestPhase.running =>
                         context.disableAnimations
-                            ? NeonIcon(AppGlyphs.speed, size: slot)
-                            : const _ProbePulse(),
+                            ? NeonIcon(
+                                AppGlyphs.speed,
+                                size: slot,
+                                color: widget.inverted
+                                    ? context.colorScheme.irisSelectedFg
+                                    : null,
+                              )
+                            : _ProbePulse(inverted: widget.inverted),
                       DelayTestPhase.queued => GlyphIcon(
                         AppGlyphs.clock,
                         size: slot,
-                        color: context.colorScheme.onSurfaceVariant.opacity38,
+                        color: widget.inverted
+                            ? context.colorScheme.irisSelectedSecondaryFg
+                            : context.colorScheme.onSurfaceVariant.opacity38,
                       ),
                       null => HoverTooltip(
                         message: context.appLocalizations.delayTest,
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap: _handleTestCurrentDelay,
-                          child: NeonIcon(AppGlyphs.speed, size: slot),
+                          child: NeonIcon(
+                            AppGlyphs.speed,
+                            size: slot,
+                            color: widget.inverted
+                                ? context.colorScheme.irisSelectedFg
+                                : null,
+                          ),
                         ),
                       ),
                     }),
@@ -479,11 +494,19 @@ class _DelayTextState extends ConsumerState<_DelayText> {
                             : delayFailureText(delay, context.appLocalizations),
                         maxLines: 1,
                         style: AppTextStyle.caption1
-                            .of(context, emphasized: true)
+                            .of(
+                              context,
+                              emphasized: context.colorScheme
+                                  .isFastOrErrorDelay(delay),
+                            )
+                            .toJetBrainsMono
                             .toTabular
                             .copyWith(
                               overflow: TextOverflow.ellipsis,
-                              color: context.colorScheme.delayColor(delay),
+                              color: context.colorScheme.delayColor(
+                                delay,
+                                inverted: widget.inverted,
+                              ),
                             ),
                       ),
                     ),
@@ -496,7 +519,9 @@ class _DelayTextState extends ConsumerState<_DelayText> {
 }
 
 class _ProbePulse extends StatefulWidget {
-  const _ProbePulse();
+  const _ProbePulse({this.inverted = false});
+
+  final bool inverted;
 
   @override
   State<_ProbePulse> createState() => _ProbePulseState();
@@ -517,12 +542,13 @@ class _ProbePulseState extends State<_ProbePulse>
 
   @override
   Widget build(BuildContext context) {
+    final ink = widget.inverted
+        ? context.colorScheme.irisSelectedFg
+        : context.colorScheme.onSurface;
     return Semantics(
       label: context.appLocalizations.testingDelay,
       child: RepaintBoundary(
-        child: CustomPaint(
-          painter: _ProbeDots(_motion, context.colorScheme.onSurface),
-        ),
+        child: CustomPaint(painter: _ProbeDots(_motion, ink)),
       ),
     );
   }

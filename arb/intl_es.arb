@@ -1564,5 +1564,13 @@
   "certificate": "Certificado",
   "mitmNoCertificateTip": "Descifrar HTTPS requiere un certificado raíz que FlClash genera en este dispositivo.",
   "generate": "Generar",
-  "mitmTrustNotGenerated": "No generado"
+  "mitmTrustNotGenerated": "No generado",
+  "testGroup": "Probar grupo",
+  "testMatched": "Probar coincidentes ({count})",
+  "restoreAuto": "Restaurar automático",
+  "verifyOutboundIp": "Verificar IP de salida",
+  "checkInConnections": "Ver en conexiones",
+  "clearFilter": "Limpiar filtro",
+  "nodesSummary": "{groups} grupos · {nodes} nodos",
+  "viaRelay": "Vía {relay}"
 }

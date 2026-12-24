@@ -5173,4 +5173,34 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => '未生成';
+
+  @override
+  String get testGroup => 'グループ計測';
+
+  @override
+  String testMatched(Object count) {
+    return '一致項目を計測 ($count)';
+  }
+
+  @override
+  String get restoreAuto => '自動に戻す';
+
+  @override
+  String get verifyOutboundIp => '出口 IP を確認';
+
+  @override
+  String get checkInConnections => '接続で確認';
+
+  @override
+  String get clearFilter => '絞り込みを解除';
+
+  @override
+  String nodesSummary(Object groups, Object nodes) {
+    return '$groups グループ · $nodes ノード';
+  }
+
+  @override
+  String viaRelay(Object relay) {
+    return '$relay 経由';
+  }
 }

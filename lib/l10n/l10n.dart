@@ -83,7 +83,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -91,7 +92,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -9500,6 +9503,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not generated'**
   String get mitmTrustNotGenerated;
+
+  /// No description provided for @testGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Test group'**
+  String get testGroup;
+
+  /// No description provided for @testMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Test matched ({count})'**
+  String testMatched(Object count);
+
+  /// No description provided for @restoreAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore auto'**
+  String get restoreAuto;
+
+  /// No description provided for @verifyOutboundIp.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify exit IP'**
+  String get verifyOutboundIp;
+
+  /// No description provided for @checkInConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'Check in connections'**
+  String get checkInConnections;
+
+  /// No description provided for @clearFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filter'**
+  String get clearFilter;
+
+  /// No description provided for @nodesSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{groups} groups · {nodes} nodes'**
+  String nodesSummary(Object groups, Object nodes);
+
+  /// No description provided for @viaRelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Via {relay}'**
+  String viaRelay(Object relay);
 }
 
 class _AppLocalizationsDelegate

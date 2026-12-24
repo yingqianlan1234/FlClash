@@ -190,33 +190,43 @@ class _GroupIcon extends ConsumerWidget {
 }
 
 class _GroupSummary extends StatelessWidget {
-  const _GroupSummary({required this.group});
+  const _GroupSummary({required this.group, this.inverted = false});
 
   final Group group;
+  final bool inverted;
 
   @override
   Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        EmojiText(
+        IrisNameText(
           group.name,
           maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTextStyle.callout.of(context, emphasized: true),
+          inverted: inverted,
+          style: AppTextStyle.callout
+              .of(context, emphasized: true)
+              .copyWith(
+                color: inverted ? scheme.irisSelectedFg : scheme.onSurface,
+              ),
         ),
         const SizedBox(height: 2),
-        Flexible(flex: 1, child: _SelectedProxyName(group: group)),
+        Flexible(
+          flex: 1,
+          child: _SelectedProxyName(group: group, inverted: inverted),
+        ),
       ],
     );
   }
 }
 
 class _SelectedProxyName extends ConsumerWidget {
-  const _SelectedProxyName({required this.group});
+  const _SelectedProxyName({required this.group, this.inverted = false});
 
   final Group group;
+  final bool inverted;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -234,14 +244,20 @@ class _SelectedProxyName extends ConsumerWidget {
         : delay < 0
         ? delayFailureText(delay, context.appLocalizations)
         : '$delay ms';
+    final scheme = context.colorScheme;
+    final subColor = inverted
+        ? scheme.irisSelectedSecondaryFg
+        : scheme.onSurfaceVariant;
     return Row(
       children: [
         Flexible(
-          child: EmojiText(
+          child: IrisNameText(
             name,
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyle.caption1.of(context, emphasized: true).toLight,
+            inverted: inverted,
+            style: AppTextStyle.caption1
+                .of(context, emphasized: true)
+                .copyWith(color: subColor),
           ),
         ),
         if (node.isNotEmpty)
@@ -251,12 +267,13 @@ class _SelectedProxyName extends ConsumerWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyle.caption1
-                  .of(context)
+                  .of(context, emphasized: scheme.isFastOrErrorDelay(delay))
+                  .toJetBrainsMono
                   .toTabular
                   .copyWith(
-                    color: delay != null && delay < 0
-                        ? context.colorScheme.error
-                        : context.colorScheme.onSurfaceVariant,
+                    color:
+                        scheme.delayColor(delay, inverted: inverted) ??
+                        subColor,
                   ),
             ),
           ),

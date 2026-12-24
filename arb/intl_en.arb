@@ -1769,5 +1769,19 @@
   "certificate": "Certificate",
   "mitmNoCertificateTip": "Decrypting HTTPS needs a root certificate that FlClash generates on this device.",
   "generate": "Generate",
-  "mitmTrustNotGenerated": "Not generated"
+  "mitmTrustNotGenerated": "Not generated",
+  "testGroup": "Test group",
+  "testMatched": "Test matched ({count})",
+  "restoreAuto": "Restore auto",
+  "verifyOutboundIp": "Verify exit IP",
+  "checkInConnections": "Check in connections",
+  "clearFilter": "Clear filter",
+  "nodesSummary": "{groups} groups · {nodes} nodes",
+  "@nodesSummary": {
+    "placeholders": {
+      "groups": {},
+      "nodes": {}
+    }
+  },
+  "viaRelay": "Via {relay}"
 }

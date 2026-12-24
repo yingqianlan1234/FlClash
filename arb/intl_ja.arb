@@ -1564,5 +1564,13 @@
   "certificate": "証明書",
   "mitmNoCertificateTip": "HTTPS の復号には、FlClash がこの端末で生成するルート証明書が必要です。",
   "generate": "生成",
-  "mitmTrustNotGenerated": "未生成"
+  "mitmTrustNotGenerated": "未生成",
+  "testGroup": "グループ計測",
+  "testMatched": "一致項目を計測 ({count})",
+  "restoreAuto": "自動に戻す",
+  "verifyOutboundIp": "出口 IP を確認",
+  "checkInConnections": "接続で確認",
+  "clearFilter": "絞り込みを解除",
+  "nodesSummary": "{groups} グループ · {nodes} ノード",
+  "viaRelay": "{relay} 経由"
 }

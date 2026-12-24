@@ -1564,5 +1564,13 @@
   "certificate": "Сертификат",
   "mitmNoCertificateTip": "Для расшифровки HTTPS нужен корневой сертификат, который FlClash создаёт на этом устройстве.",
   "generate": "Создать",
-  "mitmTrustNotGenerated": "Не создан"
+  "mitmTrustNotGenerated": "Не создан",
+  "testGroup": "Проверить группу",
+  "testMatched": "Проверить найденные ({count})",
+  "restoreAuto": "Вернуть авто",
+  "verifyOutboundIp": "Проверить выходной IP",
+  "checkInConnections": "Проверить в соединениях",
+  "clearFilter": "Сбросить фильтр",
+  "nodesSummary": "{groups} групп · {nodes} узлов",
+  "viaRelay": "Через {relay}"
 }

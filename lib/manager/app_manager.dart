@@ -164,69 +164,17 @@ class AppEnvManager extends ConsumerWidget {
   }
 }
 
-class _Sidebar extends ConsumerWidget {
-  const _Sidebar({
-    required this.items,
-    required this.currentIndex,
-    required this.viewMode,
-    required this.onSelected,
-  });
+class _TopPaddingRemoved extends StatelessWidget {
+  const _TopPaddingRemoved({required this.removeTop, required this.child});
 
-  final List<NavigationItem> items;
-  final int currentIndex;
-  final ViewMode viewMode;
-  final void Function(int index) onSelected;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final canExpand = canExpandSidebar(viewMode);
-    final sidebarExpanded = ref.watch(
-      appSettingProvider.select((state) => state.sidebarExpanded),
-    );
-    final version = ref.watch(versionProvider);
-    return NavigationSidebar(
-      destinations: [
-        for (final item in items)
-          SidebarDestination(glyph: item.glyph, label: item.label.label),
-      ],
-      selectedIndex: currentIndex,
-      expanded: canExpand && sidebarExpanded,
-      onSelected: onSelected,
-      onToggle: canExpand
-          ? () {
-              ref
-                  .read(appSettingProvider.notifier)
-                  .update(
-                    (state) =>
-                        state.copyWith(sidebarExpanded: !state.sidebarExpanded),
-                  );
-            }
-          : null,
-      windowControls: windowControlsOverSidebar(
-        isMacOS: system.isMacOS,
-        version: version,
-      ),
-    );
-  }
-}
-
-class _SidePaddingRemoved extends StatelessWidget {
-  const _SidePaddingRemoved({
-    required this.left,
-    required this.right,
-    required this.child,
-  });
-
-  final bool left;
-  final bool right;
+  final bool removeTop;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     return MediaQuery.removePadding(
       context: context,
-      removeLeft: left,
-      removeRight: right,
+      removeTop: removeTop,
       child: child,
     );
   }
@@ -237,11 +185,11 @@ class AppSidebarContainer extends ConsumerWidget {
 
   const AppSidebarContainer({super.key, required this.child});
 
-  void _updateSideBarWidth(WidgetRef ref, double contentWidth) {
+  void _clearSideBarWidth(WidgetRef ref) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(sideWidthProvider.notifier).value =
-          ref.read(viewSizeProvider.select((state) => state.width)) -
-          contentWidth;
+      if (ref.read(sideWidthProvider) != 0) {
+        ref.read(sideWidthProvider.notifier).value = 0;
+      }
     });
   }
 
@@ -249,8 +197,7 @@ class AppSidebarContainer extends ConsumerWidget {
     final focusNode = FocusManager.instance.primaryFocus;
     final focusContext = focusNode?.context;
     final preserveNavigationFocus =
-        focusContext?.findAncestorWidgetOfExactType<NavigationSidebar>() !=
-        null;
+        focusContext?.findAncestorWidgetOfExactType<IrisTopNavStrip>() != null;
     ref.read(currentPageLabelProvider.notifier).toPage(pageLabel);
     if (!preserveNavigationFocus || focusNode == null) {
       return;
@@ -271,47 +218,56 @@ class AppSidebarContainer extends ConsumerWidget {
     final backdropOpacity = ref.watch(windowBlurProvider);
     final page = SurfaceLevel.page.colorOf(context.colorScheme);
     final chrome = context.colorScheme.chromeSurface;
-    void onSelected(int index) {
-      _handleToPage(ref, navigationItems[index].label);
-    }
-
-    final hasSidebar = viewMode != ViewMode.mobile;
-    final isLtr = Directionality.of(context) == TextDirection.ltr;
+    final showsInlineTopNav =
+        viewMode != ViewMode.mobile && !IrisTopNavScope.isProvided(context);
+    final running = ref.watch(isStartProvider);
+    final sensitiveActive = ref.watch(
+      patchClashConfigProvider.select(
+        (config) =>
+            config.allowLan ||
+            config.mitm.enable ||
+            config.externalController != ExternalControllerStatus.close,
+      ),
+    );
+    final version = ref.watch(versionProvider);
+    final leadingInset = windowControlsOverSidebar(
+      isMacOS: system.isMacOS,
+      version: version,
+    ).width;
+    _clearSideBarWidth(ref);
     return Container(
       color: backdropOpacity != null ? Colors.transparent : page,
-      child: Row(
+      child: Column(
         children: [
-          AnimatedVisibility.sidebar(
-            visible: hasSidebar,
-            child: Surface(
-              color: backdropOpacity != null
+          if (showsInlineTopNav)
+            IrisTopNavBar(
+              brandTitle: appTitle(
+                developerBuild: ref.watch(isDeveloperBuildProvider),
+              ),
+              running: running,
+              leadingInset: leadingInset,
+              backgroundColor: backdropOpacity != null
                   ? chrome.withValues(alpha: backdropOpacity)
                   : chrome,
-              shape: BorderDirectional(end: Divider.createBorderSide(context)),
-              child: _SidePaddingRemoved(
-                left: !isLtr,
-                right: isLtr,
-                child: _Sidebar(
-                  items: navigationItems,
-                  currentIndex: currentIndex,
-                  viewMode: viewMode,
-                  onSelected: onSelected,
-                ),
-              ),
+              destinations: [
+                for (final item in navigationItems)
+                  IrisTopNavDestination(
+                    label: item.label.label,
+                    glyph: item.glyph,
+                    badgeAlert:
+                        item.label == PageLabel.tools && sensitiveActive,
+                  ),
+              ],
+              selectedIndex: currentIndex,
+              onSelected: (index) {
+                _handleToPage(ref, navigationItems[index].label);
+              },
             ),
-          ),
           Expanded(
-            flex: 1,
             child: ClipRect(
-              child: LayoutBuilder(
-                builder: (_, constraints) {
-                  _updateSideBarWidth(ref, constraints.maxWidth);
-                  return _SidePaddingRemoved(
-                    left: hasSidebar && isLtr,
-                    right: hasSidebar && !isLtr,
-                    child: child,
-                  );
-                },
+              child: _TopPaddingRemoved(
+                removeTop: showsInlineTopNav,
+                child: child,
               ),
             ),
           ),

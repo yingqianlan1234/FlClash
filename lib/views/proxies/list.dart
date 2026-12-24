@@ -5,6 +5,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -103,7 +104,9 @@ class _GroupWorkspace extends ConsumerWidget {
                     ),
                 child: Row(
                   children: [
-                    Expanded(child: _GroupSummary(group: group)),
+                    Expanded(
+                      child: _GroupSummary(group: group, inverted: selected),
+                    ),
                     if (selected) const SelectionBadge(),
                   ],
                 ),

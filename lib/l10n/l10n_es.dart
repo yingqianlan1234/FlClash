@@ -5473,4 +5473,34 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => 'No generado';
+
+  @override
+  String get testGroup => 'Probar grupo';
+
+  @override
+  String testMatched(Object count) {
+    return 'Probar coincidentes ($count)';
+  }
+
+  @override
+  String get restoreAuto => 'Restaurar automático';
+
+  @override
+  String get verifyOutboundIp => 'Verificar IP de salida';
+
+  @override
+  String get checkInConnections => 'Ver en conexiones';
+
+  @override
+  String get clearFilter => 'Limpiar filtro';
+
+  @override
+  String nodesSummary(Object groups, Object nodes) {
+    return '$groups grupos · $nodes nodos';
+  }
+
+  @override
+  String viaRelay(Object relay) {
+    return 'Vía $relay';
+  }
 }

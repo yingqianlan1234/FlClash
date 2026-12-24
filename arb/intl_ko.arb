@@ -1564,5 +1564,13 @@
   "certificate": "인증서",
   "mitmNoCertificateTip": "HTTPS를 복호화하려면 FlClash가 이 기기에서 생성하는 루트 인증서가 필요합니다.",
   "generate": "생성",
-  "mitmTrustNotGenerated": "생성되지 않음"
+  "mitmTrustNotGenerated": "생성되지 않음",
+  "testGroup": "그룹 측정",
+  "testMatched": "일치 항목 측정 ({count})",
+  "restoreAuto": "자동 복원",
+  "verifyOutboundIp": "출구 IP 확인",
+  "checkInConnections": "연결에서 확인",
+  "clearFilter": "필터 지우기",
+  "nodesSummary": "{groups}개 그룹 · {nodes}개 노드",
+  "viaRelay": "{relay} 경유"
 }

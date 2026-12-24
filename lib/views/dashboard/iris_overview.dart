@@ -523,52 +523,20 @@ class _Telemetry extends ConsumerWidget {
           child: Text(label, style: DashboardText.label(context)),
         ),
         const SizedBox(height: 6),
-        FittedBox(fit: BoxFit.scaleDown, child: _Digits(value)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: IrisRollingDigits(
+            value,
+            style: AppTextStyle.title2.of(context, emphasized: true),
+            unitStyle: DashboardText.label(context),
+            duration: IrisMotion.expand,
+            curve: IrisMotion.shift,
+          ),
+        ),
         const SizedBox(height: 4),
         SizedBox(height: 18, width: double.infinity, child: foot),
       ],
     );
     return onTap == null ? content : PressRegion(onTap: onTap, child: content);
   }
-}
-
-class _Digits extends StatelessWidget {
-  const _Digits(this.value);
-  final String value;
-  @override
-  Widget build(BuildContext context) {
-    final parts = value.split(' ');
-    final style = AppTextStyle.title2
-        .of(context, emphasized: true)
-        .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
-    return Semantics(
-      label: value,
-      excludeSemantics: true,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (i, digit) in parts.first.split('').indexed)
-            ClipRect(
-              key: ValueKey(parts.first.length - i),
-              child: AnimatedSwitcher(
-                duration: context.motionDuration(IrisMotion.expand),
-                transitionBuilder: _roll,
-                child: Text(digit, key: ValueKey(digit), style: style),
-              ),
-            ),
-          if (parts.length > 1)
-            Text(' ${parts.last}', style: DashboardText.label(context)),
-        ],
-      ),
-    );
-  }
-
-  static Widget _roll(Widget child, Animation<double> animation) =>
-      SlideTransition(
-        position: Tween(
-          begin: const Offset(0, 1),
-          end: Offset.zero,
-        ).animate(CurvedAnimation(parent: animation, curve: IrisMotion.enter)),
-        child: child,
-      );
 }

@@ -5260,4 +5260,34 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => '생성되지 않음';
+
+  @override
+  String get testGroup => '그룹 측정';
+
+  @override
+  String testMatched(Object count) {
+    return '일치 항목 측정 ($count)';
+  }
+
+  @override
+  String get restoreAuto => '자동 복원';
+
+  @override
+  String get verifyOutboundIp => '출구 IP 확인';
+
+  @override
+  String get checkInConnections => '연결에서 확인';
+
+  @override
+  String get clearFilter => '필터 지우기';
+
+  @override
+  String nodesSummary(Object groups, Object nodes) {
+    return '$groups개 그룹 · $nodes개 노드';
+  }
+
+  @override
+  String viaRelay(Object relay) {
+    return '$relay 경유';
+  }
 }

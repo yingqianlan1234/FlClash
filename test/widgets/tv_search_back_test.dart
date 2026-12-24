@@ -127,7 +127,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.byType(NavigationSidebar), findsOneWidget);
+    expect(find.byType(IrisTopNavBar), findsOneWidget);
 
     await tester.tap(find.byGlyph(AppGlyphs.search));
     await tester.pumpAndSettle();
