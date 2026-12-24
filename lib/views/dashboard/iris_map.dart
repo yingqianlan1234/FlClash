@@ -3,6 +3,8 @@ import 'dart:ui' show PathMetric, PointMode;
 
 import 'package:flutter/widgets.dart';
 
+import '../iris_motion.dart';
+
 Offset _project(double lon, double lat) {
   final sine = math.sin(lat * math.pi / 180);
   return Offset(
@@ -198,7 +200,7 @@ class _Arc extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 760, size.height / 300);
-    final length = arc.length * Curves.easeOut.transform(motion.value);
+    final length = arc.length * IrisMotion.enter.transform(motion.value);
     final paint = Paint()
       ..color = ink
       ..strokeWidth = 2.6

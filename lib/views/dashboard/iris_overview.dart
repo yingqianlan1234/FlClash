@@ -8,17 +8,18 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../iris_motion.dart';
+import '../profiles/profiles.dart';
 import 'iris_map.dart';
 import 'style.dart';
+import 'widgets/config_warnings_status.dart';
 import 'widgets/current_outbound.dart';
 import 'widgets/current_outbound_toggle.dart';
-import 'widgets/outbound_mode.dart';
-import 'widgets/profile_detail.dart';
-import '../profiles/profiles.dart';
 import 'widgets/live_status.dart';
 import 'widgets/live_status_builtin.dart';
-import 'widgets/config_warnings_status.dart';
 import 'widgets/mitm_consent_status.dart';
+import 'widgets/outbound_mode.dart';
+import 'widgets/profile_detail.dart';
 import 'widgets/service_faults_status.dart';
 
 class IrisOverview extends ConsumerWidget {
@@ -129,44 +130,11 @@ class IrisOverview extends ConsumerWidget {
                     const SizedBox(height: 62, child: OutboundModeBar()),
                   if (groups.isNotEmpty) ...[
                     line,
-                    Wrap(
-                      children: [
-                        for (final item in groups.take(5))
-                          SizedBox(
-                            width: box.maxWidth / (wide ? 5 : 2),
-                            child: PressRegion(
-                              onTap: () => _openNodes(ref, item.name),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 14,
-                                  horizontal: 6,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      item.name,
-                                      style: DashboardText.label(context),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                    Text(
-                                      ref
-                                          .watch(
-                                            realSelectedProxyStateProvider(
-                                              item.name,
-                                            ),
-                                          )
-                                          .proxyName,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
+                    _groupStrip(
+                      context,
+                      ref,
+                      groups,
+                      box.maxWidth / (wide ? 5 : 2),
                     ),
                   ],
                 ],
@@ -177,6 +145,44 @@ class IrisOverview extends ConsumerWidget {
       ),
     );
   }
+
+  Widget _groupStrip(
+    BuildContext context,
+    WidgetRef ref,
+    List<Group> groups,
+    double cellWidth,
+  ) => Wrap(
+    children: [
+      for (final item in groups.take(5))
+        SizedBox(
+          width: cellWidth,
+          child: PressRegion(
+            onTap: () => _openNodes(ref, item.name),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.name,
+                    style: DashboardText.label(context),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    ref
+                        .watch(realSelectedProxyStateProvider(item.name))
+                        .proxyName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+    ],
+  );
 
   Widget _identity(
     BuildContext context, {
@@ -204,9 +210,7 @@ class IrisOverview extends ConsumerWidget {
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
                 child: AnimatedSwitcher(
-                  duration: context.motionDuration(
-                    const Duration(milliseconds: 160),
-                  ),
+                  duration: context.motionDuration(IrisMotion.fast),
                   child: Text(
                     status,
                     key: ValueKey(status),
@@ -249,9 +253,7 @@ class IrisOverview extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                       AnimatedSwitcher(
-                        duration: context.motionDuration(
-                          const Duration(milliseconds: 160),
-                        ),
+                        duration: context.motionDuration(IrisMotion.fast),
                         child: Text(
                           exit,
                           key: ValueKey(exit),
@@ -498,9 +500,7 @@ class _Digits extends StatelessWidget {
             ClipRect(
               key: ValueKey(parts.first.length - i),
               child: AnimatedSwitcher(
-                duration: context.motionDuration(
-                  const Duration(milliseconds: 240),
-                ),
+                duration: context.motionDuration(IrisMotion.expand),
                 transitionBuilder: _roll,
                 child: Text(digit, key: ValueKey(digit), style: style),
               ),
@@ -514,9 +514,10 @@ class _Digits extends StatelessWidget {
 
   static Widget _roll(Widget child, Animation<double> animation) =>
       SlideTransition(
-        position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(
-          CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
-        ),
+        position: Tween(
+          begin: const Offset(0, 1),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(parent: animation, curve: IrisMotion.enter)),
         child: child,
       );
 }
