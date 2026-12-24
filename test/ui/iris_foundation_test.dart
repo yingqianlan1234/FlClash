@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/manager/window_manager.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/iris_motion.dart';
 import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter/widgets.dart';
@@ -19,6 +20,46 @@ double _contrastRatio(Color a, Color b) {
 }
 
 void main() {
+  testWidgets(
+    'disclosure reverses at its visible height and releases closed content',
+    (tester) async {
+      const content = ValueKey('body');
+      Future<void> show(bool open, {bool reduce = false}) => tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(disableAnimations: reduce),
+          child: Center(
+            child: IrisDisclosure(
+              open: open,
+              child: const SizedBox(key: content, width: 120, height: 100),
+            ),
+          ),
+        ),
+      );
+      double height() => tester.getSize(find.byType(IrisDisclosure)).height;
+      await show(true);
+      expect(height(), 100);
+      await show(false);
+      await tester.pump();
+      await tester.pump(IrisMotion.fast ~/ 2);
+      final halfway = height();
+      expect(halfway, inExclusiveRange(0, 100));
+      expect(find.byKey(content), findsOneWidget);
+      await show(true);
+      expect(height(), closeTo(halfway, 0.01));
+      await tester.pumpAndSettle();
+      expect(height(), 100);
+      await show(false);
+      await tester.pumpAndSettle();
+      expect(height(), 0);
+      expect(find.byKey(content), findsNothing);
+      await show(true, reduce: true);
+      expect(height(), 100);
+      await show(false, reduce: true);
+      expect(height(), 0);
+      expect(find.byKey(content), findsNothing);
+    },
+  );
+
   group('Iris label pipeline', () {
     test(
       'extracts region flags, strips decorative emoji and keeps semantics',
