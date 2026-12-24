@@ -522,24 +522,27 @@ class _HairlineModeSwitcher extends ConsumerWidget {
           child: IrisRail(
             index: Mode.values.indexOf(mode),
             count: Mode.values.length,
-            child: Row(
-              children: [
-                for (final (index, item) in Mode.values.indexed) ...[
-                  if (index > 0)
-                    SizedBox(
-                      width: 1,
-                      height: 36,
-                      child: ColoredBox(color: scheme.irisHairline),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Row(
+                children: [
+                  for (final (index, item) in Mode.values.indexed) ...[
+                    if (index > 0)
+                      SizedBox(
+                        width: 1,
+                        height: 36,
+                        child: ColoredBox(color: scheme.irisHairline),
+                      ),
+                    Expanded(
+                      child: _ModeSegmentButton(
+                        label: item.label,
+                        selected: item == mode,
+                        onTap: () => changeOutboundMode(ref, item),
+                      ),
                     ),
-                  Expanded(
-                    child: _ModeSegmentButton(
-                      label: item.label,
-                      selected: item == mode,
-                      onTap: () => changeOutboundMode(ref, item),
-                    ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

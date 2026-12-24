@@ -460,7 +460,7 @@ class _DelayTextState extends ConsumerState<_DelayText> {
                                     ? context.colorScheme.irisSelectedFg
                                     : null,
                               )
-                            : _ProbePulse(inverted: widget.inverted),
+                            : ProbePulse(inverted: widget.inverted),
                       DelayTestPhase.queued => GlyphIcon(
                         AppGlyphs.clock,
                         size: slot,
@@ -518,16 +518,16 @@ class _DelayTextState extends ConsumerState<_DelayText> {
   }
 }
 
-class _ProbePulse extends StatefulWidget {
-  const _ProbePulse({this.inverted = false});
+class ProbePulse extends StatefulWidget {
+  const ProbePulse({this.inverted = false});
 
   final bool inverted;
 
   @override
-  State<_ProbePulse> createState() => _ProbePulseState();
+  State<ProbePulse> createState() => _ProbePulseState();
 }
 
-class _ProbePulseState extends State<_ProbePulse>
+class _ProbePulseState extends State<ProbePulse>
     with SingleTickerProviderStateMixin {
   late final _motion = AnimationController(
     vsync: this,

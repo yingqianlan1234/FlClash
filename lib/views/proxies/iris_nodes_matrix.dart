@@ -363,11 +363,15 @@ class _MatrixDelayChip extends StatelessWidget {
         : scheme.onSurfaceVariant;
     final fg = inverted ? scheme.irisSelectedFg : scheme.onSurface;
     if (phase == DelayTestPhase.running) {
-      return SizedBox.square(
-        dimension: 15,
+      return SizedBox(
+        width: 24,
+        height: 16,
         child: context.disableAnimations
-            ? Text('…', style: TextStyle(color: fg))
-            : ActivityIndicator(size: 14, color: fg),
+            ? Semantics(
+                label: strings.testingDelay,
+                child: NeonIcon(AppGlyphs.speed, size: 14, color: fg),
+              )
+            : ProbePulse(inverted: inverted),
       );
     }
     if (phase == DelayTestPhase.queued) {

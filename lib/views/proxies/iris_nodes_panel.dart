@@ -13,6 +13,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../dashboard/widgets/current_outbound.dart' show isBuiltinOutbound;
+import 'card.dart' show ProbePulse;
 import 'iris_nodes_matrix.dart';
 
 bool _matchesGroupQuery(Proxy proxy, IrisLabelData? label, String rawQuery) {
@@ -324,7 +325,15 @@ class _PanelActionRow extends StatelessWidget {
         if (wide) {
           return Row(
             spacing: 12,
-            children: [searchBox, const Spacer(), buttons],
+            children: [
+              searchBox,
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: buttons,
+                ),
+              ),
+            ],
           );
         }
         return Column(
@@ -363,7 +372,7 @@ class _PanelButton extends StatelessWidget {
         ? scheme.irisSelectedFg
         : enabled
         ? scheme.onSurface
-        : scheme.onSurfaceVariant.withValues(alpha: 0.55);
+        : scheme.onSurfaceVariant;
     final border = emphasized && enabled
         ? scheme.irisSelectedBg
         : scheme.irisHairline;
@@ -386,20 +395,24 @@ class _PanelButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: 6,
               children: [
-                if (loading)
-                  SizedBox.square(
-                    dimension: 14,
-                    child: ActivityIndicator(size: 14, color: fg),
-                  )
+                if (loading &&
+                    glyph == AppGlyphs.speed &&
+                    !context.disableAnimations)
+                  const SizedBox(width: 20, height: 15, child: ProbePulse())
+                else if (loading && !context.disableAnimations)
+                  ActivityIndicator(size: 14, color: fg)
                 else if (glyph != null)
                   NeonIcon(glyph!, size: 15, color: fg),
-                Text(
-                  label,
-                  maxLines: 1,
-                  softWrap: false,
-                  style: AppTextStyle.caption1
-                      .of(context, emphasized: emphasized || enabled)
-                      .copyWith(color: fg),
+                Flexible(
+                  child: Text(
+                    label,
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: AppTextStyle.caption1
+                        .of(context, emphasized: emphasized || enabled)
+                        .copyWith(color: fg),
+                  ),
                 ),
               ],
             ),

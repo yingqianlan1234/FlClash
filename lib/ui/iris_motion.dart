@@ -1,6 +1,7 @@
 import 'dart:ui' show lerpDouble;
-import 'package:prism_ui/context.dart';
+
 import 'package:flutter/widgets.dart';
+import 'package:prism_ui/context.dart';
 
 abstract final class IrisMotion {
   static const enter = Cubic(0.22, 1, 0.36, 1);
