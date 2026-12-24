@@ -1,19 +1,32 @@
+import 'dart:math' as math;
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/ip_quality.dart';
 import 'package:fl_clash/providers/outbound_ip.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/state.dart';
+import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/iris_theme.dart';
+import 'package:fl_clash/ui/ui.dart';
+import 'package:fl_clash/views/proxies/iris_nodes_matrix.dart';
+import 'package:fl_clash/views/proxies/iris_nodes_panel.dart';
 import 'package:fl_clash/views/proxies/proxies.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:prism_ui/prism_ui.dart';
 
+import '../helpers/glyph_finders.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
+
+double _contrastRatio(Color a, Color b) {
+  final l1 = a.computeLuminance();
+  final l2 = b.computeLuminance();
+  return (math.max(l1, l2) + 0.05) / (math.min(l1, l2) + 0.05);
+}
 
 class _StubProxiesAction extends ProxiesAction {
   final List<String> testedGroups = [];
@@ -43,14 +56,21 @@ class _StubProxiesAction extends ProxiesAction {
 }
 
 class _StubOutboundIpProbe extends OutboundIpProbe {
+  _StubOutboundIpProbe([this._initial = const RoutedProbeState()]);
+
+  final RoutedProbeState<String, IpInfo> _initial;
   final List<List<String>> refreshed = [];
 
   @override
-  RoutedProbeState<String, IpInfo> build() => const RoutedProbeState();
+  RoutedProbeState<String, IpInfo> build() => _initial;
 
   @override
   void refresh(Iterable<String> targets) {
     refreshed.add(targets.toList());
+  }
+
+  void setEntries(Map<String, ProbeEntry<IpInfo>> entries) {
+    state = RoutedProbeState<String, IpInfo>(entries);
   }
 }
 
@@ -97,6 +117,9 @@ void main() {
     List<Group>? groups,
     DelayMap delayMap = const {},
     bool hideTimeoutProxies = false,
+    RoutedProbeState<String, IpInfo> initialProbeState =
+        const RoutedProbeState(),
+    Map<String, IpQuality> ipQualities = const {},
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -105,7 +128,7 @@ void main() {
 
     final effectiveGroups = groups ?? defaultGroups;
     final action = _StubProxiesAction();
-    final ipProbe = _StubOutboundIpProbe();
+    final ipProbe = _StubOutboundIpProbe(initialProbeState);
     final profile = Profile.normal().copyWith(
       currentGroupName: effectiveGroups.first.name,
       selectedMap: selectedMap,
@@ -127,6 +150,8 @@ void main() {
         delayDataSourceProvider.overrideWithBuild((_, _) => delayMap),
         proxiesActionProvider.overrideWith(() => action),
         outboundIpProbeProvider.overrideWith(() => ipProbe),
+        for (final entry in ipQualities.entries)
+          ipQualityProvider(entry.key).overrideWith((_) async => entry.value),
       ],
     );
     addTearDown(container.dispose);
@@ -203,36 +228,278 @@ void main() {
     expect(find.text(strings.testGroup), findsOneWidget);
   });
 
-  testWidgets('computed groups show restore auto and exit IP probe works', (
-    tester,
-  ) async {
-    final (container, action, ipProbe) = await pumpNodes(tester);
-    final strings = currentAppLocalizations;
+  testWidgets(
+    'pinning a node in computed group updates pin state and restore auto clears it',
+    (tester) async {
+      final (container, action, _) = await pumpNodes(
+        tester,
+        selectedMap: const {},
+        unfoldSet: const {'🖥️ 日常使用'},
+      );
+      final strings = currentAppLocalizations;
+      final groupSection = find.byKey(const ValueKey('node-group-🖥️ 日常使用'));
+      final panel = find.byType(IrisNodesExpandedPanel);
 
-    expect(find.text(strings.restoreAuto), findsOneWidget);
-    await tester.tap(find.text(strings.restoreAuto));
-    await tester.pumpAndSettle();
-    expect(action.proxyChanges, [('🖥️ 日常使用', '')]);
+      expect(
+        find.descendant(of: groupSection, matching: find.text(strings.auto)),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<Semantics>(
+              find.ancestor(
+                of: find.text(strings.restoreAuto),
+                matching: find.byWidgetPredicate(
+                  (w) =>
+                      w is Semantics &&
+                      w.properties.label == strings.restoreAuto,
+                ),
+              ),
+            )
+            .properties
+            .enabled,
+        isFalse,
+      );
 
-    await tester.tap(find.text(strings.verifyOutboundIp));
-    await tester.pumpAndSettle();
-    expect(ipProbe.refreshed, [
-      ['🇸🇬 新加坡 aws 1Gbps'],
-    ]);
+      final hkCell = find.byKey(const ValueKey('🖥️ 日常使用.🇭🇰 香港 伪装住宅'));
+      await tester.tap(hkCell);
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text(strings.checkInConnections));
-    await tester.pumpAndSettle();
-    expect(container.read(currentPageLabelProvider), PageLabel.requests);
-  });
+      expect(action.proxyChanges, [('🖥️ 日常使用', '🇭🇰 香港 伪装住宅')]);
+      expect(
+        find.descendant(of: hkCell, matching: find.byGlyph(AppGlyphs.pin)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: groupSection,
+          matching: find.text(strings.preferred),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<Semantics>(
+              find.ancestor(
+                of: find.text(strings.restoreAuto),
+                matching: find.byWidgetPredicate(
+                  (w) =>
+                      w is Semantics &&
+                      w.properties.label == strings.restoreAuto,
+                ),
+              ),
+            )
+            .properties
+            .enabled,
+        isTrue,
+      );
 
-  testWidgets('dark theme renders selected node and header with inverted ink', (
-    tester,
-  ) async {
-    await pumpNodes(tester, brightness: Brightness.dark);
-    expect(find.text('新加坡 aws 1Gbps'), findsWidgets);
-    expect(find.text('香港 伪装住宅'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      await tester.tap(
+        find.descendant(of: panel, matching: find.text(strings.restoreAuto)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(action.proxyChanges.last, ('🖥️ 日常使用', ''));
+      expect(
+        find.descendant(of: hkCell, matching: find.byGlyph(AppGlyphs.pin)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: groupSection, matching: find.text(strings.auto)),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text(strings.checkInConnections));
+      await tester.pumpAndSettle();
+      expect(container.read(currentPageLabelProvider), PageLabel.requests);
+    },
+  );
+
+  testWidgets(
+    'residential group probes its own exit IP and renders region, IP and organization',
+    (tester) async {
+      final (container, _, ipProbe) = await pumpNodes(
+        tester,
+        selectedMap: const {
+          '🖥️ 日常使用': '🇸🇬 新加坡 aws 1Gbps',
+          '🏡 静态住宅IP': '🇸🇬 原生住宅',
+        },
+        ipQualities: const {
+          '198.51.100.88': IpQuality(
+            ip: '198.51.100.88',
+            type: IpType.residential,
+            reports: [],
+            organization: 'StarHub Residential',
+          ),
+        },
+      );
+      final strings = currentAppLocalizations;
+
+      await tester.tap(find.text('静态住宅IP'));
+      await tester.pumpAndSettle();
+      expect(container.read(unfoldSetProvider), {'🏡 静态住宅IP'});
+
+      final panel = find.byType(IrisNodesExpandedPanel);
+      await tester.tap(
+        find.descendant(
+          of: panel,
+          matching: find.text(strings.verifyOutboundIp),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(ipProbe.refreshed, [
+        ['🇸🇬 原生住宅'],
+      ]);
+
+      ipProbe.setEntries(const {
+        '🇸🇬 原生住宅': ProbeEntry<IpInfo>(
+          phase: ProbePhase.fresh,
+          value: IpInfo(ip: '198.51.100.88', countryCode: 'SG'),
+        ),
+      });
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(of: panel, matching: find.text('198.51.100.88')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: panel, matching: find.text('StarHub Residential')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'dark theme selected node and expanded header apply high-contrast inverted colors',
+    (tester) async {
+      await pumpNodes(
+        tester,
+        brightness: Brightness.dark,
+        delayMap: const {
+          defaultTestUrl: {'🇸🇬 新加坡 aws 1Gbps': 48, '🇭🇰 香港 伪装住宅': 120},
+        },
+      );
+      final scheme = irisScheme(
+        seededColorScheme(
+          seedColor: const Color(0xFF03A9F4),
+          brightness: Brightness.dark,
+        ),
+      );
+
+      final groupSection = find.byKey(const ValueKey('node-group-🖥️ 日常使用'));
+      final headerBg = tester
+          .widget<ColoredBox>(
+            find
+                .descendant(of: groupSection, matching: find.byType(ColoredBox))
+                .first,
+          )
+          .color;
+      expect(headerBg, scheme.irisSelectedBg);
+      final headerTitleColor = tester
+          .widget<Text>(
+            find.descendant(of: groupSection, matching: find.text('日常使用')),
+          )
+          .style!
+          .color!;
+      expect(headerTitleColor, scheme.irisSelectedFg);
+      expect(
+        _contrastRatio(headerBg, headerTitleColor),
+        greaterThanOrEqualTo(4.5),
+      );
+
+      final selectedCell = find.byKey(
+        const ValueKey('🖥️ 日常使用.🇸🇬 新加坡 aws 1Gbps'),
+      );
+      final cellBg = tester
+          .widget<ColoredBox>(
+            find
+                .descendant(of: selectedCell, matching: find.byType(ColoredBox))
+                .first,
+          )
+          .color;
+      expect(cellBg, scheme.irisSelectedBg);
+
+      final nameColor = tester
+          .widget<Text>(
+            find.descendant(
+              of: selectedCell,
+              matching: find.text('新加坡 aws 1Gbps'),
+            ),
+          )
+          .style!
+          .color!;
+      final protoColor = tester
+          .widget<Text>(
+            find.descendant(of: selectedCell, matching: find.text('AnyTLS')),
+          )
+          .style!
+          .color!;
+      final delayColor = tester
+          .widget<Text>(
+            find.descendant(of: selectedCell, matching: find.text('48 ms')),
+          )
+          .style!
+          .color!;
+      expect(nameColor, scheme.irisSelectedFg);
+      expect(protoColor, scheme.irisSelectedSecondaryFg);
+      expect(delayColor, scheme.delayColor(48, inverted: true));
+      expect(_contrastRatio(cellBg, nameColor), greaterThanOrEqualTo(4.5));
+      expect(_contrastRatio(cellBg, protoColor), greaterThanOrEqualTo(4.5));
+      expect(_contrastRatio(cellBg, delayColor), greaterThanOrEqualTo(4.5));
+
+      final unselectedCell = find.byKey(
+        const ValueKey('🖥️ 日常使用.🇭🇰 香港 伪装住宅'),
+      );
+      final unselectedBg = tester
+          .widget<ColoredBox>(
+            find
+                .descendant(
+                  of: unselectedCell,
+                  matching: find.byType(ColoredBox),
+                )
+                .first,
+          )
+          .color;
+      expect(unselectedBg, SurfaceLevel.card.colorOf(scheme));
+    },
+  );
+
+  testWidgets(
+    'four-node group lays out compact two-row matrix without dead space',
+    (tester) async {
+      await pumpNodes(tester);
+      final matrix = find.byType(IrisNodesHairlineMatrix);
+      final matrixRect = tester.getRect(matrix);
+      final firstCellRect = tester.getRect(
+        find.byKey(const ValueKey('🖥️ 日常使用.备用连接')),
+      );
+      final thirdCellRect = tester.getRect(
+        find.byKey(const ValueKey('🖥️ 日常使用.🇯🇵 东京 aws 1Gbps')),
+      );
+      final fourthCellRect = tester.getRect(
+        find.byKey(const ValueKey('🖥️ 日常使用.🇸🇬 新加坡 aws 1Gbps')),
+      );
+
+      expect(
+        (firstCellRect.top - thirdCellRect.top).abs(),
+        lessThanOrEqualTo(1),
+      );
+      expect(fourthCellRect.top, greaterThanOrEqualTo(firstCellRect.bottom));
+      expect(
+        matrixRect.height,
+        lessThanOrEqualTo(firstCellRect.height * 2 + 12),
+      );
+      expect(matrixRect.height, lessThan(220));
+
+      final residentialHeaderBefore = tester.getRect(find.text('静态住宅IP'));
+      await tester.tap(find.text('静态住宅IP'));
+      await tester.pumpAndSettle();
+      final residentialHeaderAfter = tester.getRect(find.text('静态住宅IP'));
+      expect(residentialHeaderAfter.top, lessThan(residentialHeaderBefore.top));
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'inline search runs before hide-timeout so timed-out matches stay testable',

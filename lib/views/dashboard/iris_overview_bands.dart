@@ -10,9 +10,107 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../iris_motion.dart';
 import 'iris_telemetry.dart';
 import 'style.dart';
 import 'widgets/profile_detail.dart';
+
+class IrisPrimaryExitCard extends StatelessWidget {
+  const IrisPrimaryExitCard({
+    super.key,
+    required this.isDirect,
+    required this.groupTitle,
+    required this.groupLabel,
+    required this.exit,
+    required this.exitLabel,
+    required this.delay,
+    required this.onTap,
+  });
+
+  final bool isDirect;
+  final String groupTitle;
+  final IrisLabelData? groupLabel;
+  final String exit;
+  final IrisLabelData? exitLabel;
+  final int? delay;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.appLocalizations;
+    final scheme = context.colorScheme;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: SurfaceLevel.card.colorOf(scheme),
+        shape: AppShape.sm.copyWith(
+          side: BorderSide(color: scheme.irisHairline, width: 1),
+        ),
+      ),
+      child: PressRegion(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            spacing: 12,
+            children: [
+              NeonIcon(
+                isDirect || delay == null || delay! <= 0
+                    ? AppGlyphs.proxies
+                    : AppGlyphs.signal,
+                size: 18,
+                color: scheme.onSurface,
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 3,
+                  children: [
+                    IrisNameText(
+                      groupTitle,
+                      resolved: groupLabel,
+                      showBadge: false,
+                      style: DashboardText.label(context),
+                    ),
+                    AnimatedSwitcher(
+                      duration: context.motionDuration(IrisMotion.fast),
+                      child: Align(
+                        key: ValueKey(exit),
+                        alignment: AlignmentDirectional.centerStart,
+                        child: IrisNameText(
+                          exit,
+                          resolved: exitLabel,
+                          style: AppTextStyle.headline
+                              .of(context, emphasized: true)
+                              .copyWith(color: scheme.onSurface),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (!isDirect)
+                Text(
+                  delay == null || delay == 0
+                      ? '—'
+                      : delay! < 0
+                      ? delayFailureText(delay!, strings)
+                      : '$delay ms',
+                  style: AppTextStyle.caption1
+                      .of(context, emphasized: scheme.isFastOrErrorDelay(delay))
+                      .toJetBrainsMono
+                      .toTabular
+                      .copyWith(
+                        color:
+                            scheme.delayColor(delay) ?? scheme.onSurfaceVariant,
+                      ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class IrisSubscriptionBand extends ConsumerStatefulWidget {
   const IrisSubscriptionBand({super.key, required this.groups});

@@ -227,6 +227,10 @@ class _RollingSlot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final currentKey = ValueKey(digit);
+    final child = Text(digit, key: currentKey, style: style);
+    if (duration == Duration.zero) {
+      return ClipRect(child: child);
+    }
     return ClipRect(
       child: AnimatedSwitcher(
         duration: duration,
@@ -247,7 +251,7 @@ class _RollingSlot extends StatelessWidget {
             child: SlideTransition(position: offset, child: child),
           );
         },
-        child: Text(digit, key: currentKey, style: style),
+        child: child,
       ),
     );
   }

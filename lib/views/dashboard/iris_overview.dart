@@ -13,6 +13,8 @@ import '../iris_motion.dart';
 import 'iris_map.dart';
 import 'iris_overview_bands.dart';
 import 'iris_telemetry.dart';
+
+export 'iris_overview_bands.dart' show IrisPrimaryExitCard;
 import 'style.dart';
 import 'widgets/config_warnings_status.dart';
 import 'widgets/current_outbound.dart';
@@ -53,6 +55,15 @@ Group? resolveOverviewPrimaryGroup(
       ruleGroups.first;
 }
 
+IrisLabelCatalog _overviewLabelCatalog(List<Group> groups) =>
+    resolveIrisLabelCatalog(
+      groupNames: [for (final item in groups) item.name],
+      nodesByGroup: {
+        for (final item in groups)
+          item.name: [for (final proxy in item.all) proxy.name],
+      },
+    );
+
 class IrisOverview extends ConsumerWidget {
   const IrisOverview({super.key, required this.controller});
   final ScrollController controller;
@@ -72,13 +83,8 @@ class IrisOverview extends ConsumerWidget {
               if (item.name != GroupName.GLOBAL.name) item,
           ]
         : groups;
-    final labelSourceGroups = allGroups.isNotEmpty ? allGroups : groups;
-    final labelCatalog = resolveIrisLabelCatalog(
-      groupNames: [for (final item in labelSourceGroups) item.name],
-      nodesByGroup: {
-        for (final item in labelSourceGroups)
-          item.name: [for (final proxy in item.all) proxy.name],
-      },
+    final labelCatalog = _overviewLabelCatalog(
+      allGroups.isNotEmpty ? allGroups : groups,
     );
     final profileId = ref.watch(currentProfileIdProvider);
     final matchTarget = mode == Mode.rule && profileId != null
@@ -118,12 +124,48 @@ class IrisOverview extends ConsumerWidget {
               (mode == Mode.global
                   ? GroupName.GLOBAL.name
                   : strings.outboundExit);
-    final groupLabel = isDirect || group == null
-        ? null
-        : labelCatalog.groupOf(group.name);
-    final exitLabel = isDirect || !hasExit
-        ? null
-        : labelCatalog.nodeOf(node, groupName: group.name);
+    return _buildScrollView(
+      context,
+      ref,
+      active: active,
+      paused: paused,
+      mode: mode,
+      status: status,
+      groupName: group?.name,
+      groupTitle: groupTitle,
+      groupLabel: isDirect || group == null
+          ? null
+          : labelCatalog.groupOf(group.name),
+      exit: exit,
+      exitLabel: isDirect || !hasExit
+          ? null
+          : labelCatalog.nodeOf(node, groupName: group.name),
+      delay: delay,
+      target: target,
+      available: isDirect || hasExit,
+      displayGroups: displayGroups,
+      labelCatalog: labelCatalog,
+    );
+  }
+
+  Widget _buildScrollView(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool active,
+    required bool paused,
+    required Mode mode,
+    required String status,
+    required String? groupName,
+    required String groupTitle,
+    required IrisLabelData? groupLabel,
+    required String exit,
+    required IrisLabelData? exitLabel,
+    required int? delay,
+    required String? target,
+    required bool available,
+    required List<Group> displayGroups,
+    required IrisLabelCatalog labelCatalog,
+  }) {
     final isMobile = ViewScope.isMobileOf(context);
     final topPadding = MediaQuery.paddingOf(context).top + (isMobile ? 16 : 26);
     final bottomPadding = context.bottomInset + 24;
@@ -166,8 +208,8 @@ class IrisOverview extends ConsumerWidget {
                           exitLabel: exitLabel,
                           delay: delay,
                           target: target,
-                          available: isDirect || hasExit,
-                          onOpenNodes: () => _openNodes(ref, group?.name),
+                          available: available,
+                          onOpenNodes: () => _openNodes(ref, groupName),
                         ),
                       ),
                       const SizedBox(height: 18),
@@ -353,103 +395,6 @@ class _PrimaryControlAxis extends ConsumerWidget {
           onTap: onOpenNodes,
         ),
       ],
-    );
-  }
-}
-
-class IrisPrimaryExitCard extends StatelessWidget {
-  const IrisPrimaryExitCard({
-    super.key,
-    required this.isDirect,
-    required this.groupTitle,
-    required this.groupLabel,
-    required this.exit,
-    required this.exitLabel,
-    required this.delay,
-    required this.onTap,
-  });
-
-  final bool isDirect;
-  final String groupTitle;
-  final IrisLabelData? groupLabel;
-  final String exit;
-  final IrisLabelData? exitLabel;
-  final int? delay;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = context.appLocalizations;
-    final scheme = context.colorScheme;
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: SurfaceLevel.card.colorOf(scheme),
-        shape: AppShape.sm.copyWith(
-          side: BorderSide(color: scheme.irisHairline, width: 1),
-        ),
-      ),
-      child: PressRegion(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Row(
-            spacing: 12,
-            children: [
-              NeonIcon(
-                isDirect || delay == null || delay! <= 0
-                    ? AppGlyphs.proxies
-                    : AppGlyphs.signal,
-                size: 18,
-                color: scheme.onSurface,
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 3,
-                  children: [
-                    IrisNameText(
-                      groupTitle,
-                      resolved: groupLabel,
-                      showBadge: false,
-                      style: DashboardText.label(context),
-                    ),
-                    AnimatedSwitcher(
-                      duration: context.motionDuration(IrisMotion.fast),
-                      child: Align(
-                        key: ValueKey(exit),
-                        alignment: AlignmentDirectional.centerStart,
-                        child: IrisNameText(
-                          exit,
-                          resolved: exitLabel,
-                          style: AppTextStyle.headline
-                              .of(context, emphasized: true)
-                              .copyWith(color: scheme.onSurface),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (!isDirect)
-                Text(
-                  delay == null || delay == 0
-                      ? '—'
-                      : delay! < 0
-                      ? delayFailureText(delay!, strings)
-                      : '$delay ms',
-                  style: AppTextStyle.caption1
-                      .of(context, emphasized: scheme.isFastOrErrorDelay(delay))
-                      .toJetBrainsMono
-                      .toTabular
-                      .copyWith(
-                        color:
-                            scheme.delayColor(delay) ?? scheme.onSurfaceVariant,
-                      ),
-                ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

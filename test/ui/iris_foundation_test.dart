@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:fl_clash/common/app_localizations.dart';
+import 'package:fl_clash/manager/window_manager.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:fl_clash/ui/ui.dart';
@@ -175,50 +177,79 @@ void main() {
     }
   });
 
-  testWidgets('IrisRollingDigits transitions digits and units cleanly', (
-    tester,
-  ) async {
-    Future<void> pumpValue(
-      String value, {
-      bool disableAnimations = false,
-    }) async {
-      await tester.pumpWidget(
-        TestApp(
-          child: MediaQuery(
-            data: MediaQueryData(disableAnimations: disableAnimations),
-            child: Center(child: IrisRollingDigits(value)),
+  testWidgets(
+    'IrisRollingDigits keeps clipped non-overlapping slots across rapid updates',
+    (tester) async {
+      Future<void> pumpValue(
+        String value, {
+        bool disableAnimations = false,
+      }) async {
+        await tester.pumpWidget(
+          TestApp(
+            child: MediaQuery(
+              data: MediaQueryData(disableAnimations: disableAnimations),
+              child: Center(child: IrisRollingDigits(value)),
+            ),
           ),
-        ),
-      );
-    }
+        );
+      }
 
-    await pumpValue('9');
-    await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('9'), findsOneWidget);
+      void expectCleanSettledLayout(String expected) {
+        expect(find.bySemanticsLabel(expected), findsOneWidget);
+        final parts = expected.split(' ');
+        final expectedSlots = parts.first.length;
+        final slots = find.descendant(
+          of: find.byType(IrisRollingDigits),
+          matching: find.byType(ClipRect),
+        );
+        expect(slots, findsNWidgets(expectedSlots));
+        final rects = <Rect>[];
+        final buffer = StringBuffer();
+        for (var i = 0; i < expectedSlots; i++) {
+          final texts = find.descendant(
+            of: slots.at(i),
+            matching: find.byType(Text),
+          );
+          expect(texts, findsOneWidget);
+          buffer.write(tester.widget<Text>(texts).data);
+          rects.add(tester.getRect(slots.at(i)));
+        }
+        expect(buffer.toString(), parts.first);
+        for (var i = 1; i < rects.length; i++) {
+          expect(rects[i - 1].right, lessThanOrEqualTo(rects[i].left + 0.5));
+        }
+        if (parts.length > 1) {
+          final unitText = parts.sublist(1).join(' ');
+          final unitRect = tester.getRect(find.text(unitText));
+          expect(rects.last.right, lessThanOrEqualTo(unitRect.left + 0.5));
+        }
+      }
 
-    await pumpValue('10');
-    await tester.pump(const Duration(milliseconds: 110));
-    await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('10'), findsOneWidget);
+      for (final value in const ['9', '10', '99', '100', '99', '1.2 MB/s']) {
+        await pumpValue(value);
+        await tester.pump(const Duration(milliseconds: 90));
+        await tester.pumpAndSettle();
+        expectCleanSettledLayout(value);
+      }
 
-    await pumpValue('99');
-    await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('99'), findsOneWidget);
+      // Rapid back-to-back updates without waiting for previous transitions.
+      for (final value in const ['98', '99', '100', '101', '99']) {
+        await pumpValue(value);
+        await tester.pump(const Duration(milliseconds: 30));
+      }
+      await tester.pumpAndSettle();
+      expectCleanSettledLayout('99');
 
-    await pumpValue('1.2 MB/s');
-    await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('1.2 MB/s'), findsOneWidget);
-
-    await pumpValue('46', disableAnimations: true);
-    await tester.pump();
-    expect(find.bySemanticsLabel('46'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      await pumpValue('46', disableAnimations: true);
+      await tester.pump();
+      expectCleanSettledLayout('46');
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
-    'IrisTopNavBar stays operable on narrow widths and high text scale',
+    'IrisTopNavBar and full WindowHeaderBar keep rightmost nav item and caption actions operable at 620dp 1.5x',
     (tester) async {
-      var selected = 0;
       const destinations = [
         IrisTopNavDestination(label: 'Overview', glyph: AppGlyphs.dashboard),
         IrisTopNavDestination(label: 'Nodes', glyph: AppGlyphs.proxies),
@@ -233,7 +264,11 @@ void main() {
         ),
       ];
 
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       for (final (width, scale) in [(1280.0, 1.0), (620.0, 1.5)]) {
+        var selected = 0;
         tester.view.physicalSize = Size(width, 400);
         tester.view.devicePixelRatio = 1;
         await tester.pumpWidget(
@@ -262,14 +297,86 @@ void main() {
         await tester.tap(find.text('Nodes'));
         await tester.pumpAndSettle();
         expect(selected, 1);
+
+        await tester.ensureVisible(find.text('Settings'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Settings'));
+        await tester.pumpAndSettle();
+        expect(selected, 3);
         expect(
           tester.takeException(),
           isNull,
           reason: 'width=$width scale=$scale',
         );
       }
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+
+      // Full Windows header bar with brand, nav strip and caption buttons at 620dp 1.5x.
+      var headerSelected = 0;
+      var minimized = 0;
+      var closed = 0;
+      final captionState = ValueNotifier(const WindowCaptionState());
+      addTearDown(captionState.dispose);
+
+      tester.view.physicalSize = const Size(620, 400);
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(
+        TestApp(
+          child: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(620, 400),
+              textScaler: TextScaler.linear(1.5),
+            ),
+            child: StatefulBuilder(
+              builder: (context, setState) => Align(
+                alignment: Alignment.topCenter,
+                child: WindowHeaderBar(
+                  height: irisTopNavHeight,
+                  onDragStart: () {},
+                  leading: const IrisTopNavBrand(
+                    title: 'IrisClash',
+                    running: true,
+                    compact: true,
+                  ),
+                  center: IrisTopNavStrip(
+                    destinations: destinations,
+                    selectedIndex: headerSelected,
+                    compact: true,
+                    onSelected: (index) =>
+                        setState(() => headerSelected = index),
+                  ),
+                  actions: WindowHeaderActions(
+                    state: captionState,
+                    onPin: () {},
+                    onMinimize: () => minimized++,
+                    onMaximize: () {},
+                    onClose: () => closed++,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final stripRect = tester.getRect(find.byType(IrisTopNavStrip));
+      final actionsRect = tester.getRect(find.byType(WindowHeaderActions));
+      expect(actionsRect.right, lessThanOrEqualTo(620.5));
+      expect(stripRect.right, lessThanOrEqualTo(actionsRect.left + 0.5));
+
+      await tester.ensureVisible(find.text('Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+      expect(headerSelected, 3);
+
+      final strings = currentAppLocalizations;
+      await tester.tap(find.byTooltip(strings.minimize));
+      await tester.tap(find.byTooltip(strings.close));
+      await tester.pumpAndSettle();
+      expect(minimized, 1);
+      expect(closed, 1);
+      expect(tester.takeException(), isNull);
     },
   );
 }
