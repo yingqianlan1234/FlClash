@@ -18,38 +18,118 @@ double _contrastRatio(Color a, Color b) {
 
 void main() {
   group('Iris label pipeline', () {
-    test('extracts region flags and strips decorative emoji', () {
-      final sg = parseIrisLabel('🇸🇬 新加坡 aws 1Gbps');
-      expect(sg.region, 'SG');
-      expect(sg.text, '新加坡 aws 1Gbps');
+    test(
+      'extracts region flags, strips decorative emoji and keeps semantics',
+      () {
+        final sg = parseIrisLabel('🇸🇬 新加坡 aws 1Gbps');
+        expect(sg.region, 'SG');
+        expect(sg.regions, ['SG']);
+        expect(sg.text, '新加坡 aws 1Gbps');
 
-      final hk = parseIrisLabel('🇭🇰 香港 伪装住宅');
-      expect(hk.region, 'HK');
-      expect(hk.text, '香港 伪装住宅');
+        final hk = parseIrisLabel('🇭🇰 香港 伪装住宅');
+        expect(hk.region, 'HK');
+        expect(hk.text, '香港 伪装住宅');
 
-      final group = parseIrisLabel('🖥️ 日常使用');
-      expect(group.region, isNull);
-      expect(group.text, '日常使用');
+        final group = parseIrisLabel('🖥️ 日常使用');
+        expect(group.region, isNull);
+        expect(group.text, '日常使用');
 
-      final telegram = parseIrisLabel('📨 Telegram');
-      expect(telegram.region, isNull);
-      expect(telegram.text, 'Telegram');
-    });
+        final telegram = parseIrisLabel('📨 Telegram');
+        expect(telegram.region, isNull);
+        expect(telegram.text, 'Telegram');
 
-    test('preserves raw name when stripped result is empty or collides', () {
-      final emojiOnly = parseIrisLabel('🏡🔗');
-      expect(emojiOnly.text, '🏡🔗');
+        final warning = parseIrisLabel('⚠️ 香港 维护中');
+        expect(warning.text, '⚠️ 香港 维护中');
 
-      final resolved = resolveIrisLabels([
-        '🖥️ 核心线路',
-        '🔗 核心线路',
-        '🇸🇬 新加坡 01',
-      ]);
-      expect(resolved['🖥️ 核心线路']!.text, '🖥️ 核心线路');
-      expect(resolved['🔗 核心线路']!.text, '🔗 核心线路');
-      expect(resolved['🇸🇬 新加坡 01']!.region, 'SG');
-      expect(resolved['🇸🇬 新加坡 01']!.text, '新加坡 01');
-    });
+        final keycap = parseIrisLabel('🇭🇰 香港 2️⃣x');
+        expect(keycap.regions, ['HK']);
+        expect(keycap.text, '香港 2️⃣x');
+
+        final freeTag = parseIrisLabel('🆓 🇸🇬 新加坡');
+        expect(freeTag.regions, ['SG']);
+        expect(freeTag.text, '🆓 新加坡');
+
+        final multiFlag = parseIrisLabel('🇭🇰🇺🇸 港美专线');
+        expect(multiFlag.regions, ['HK', 'US']);
+        expect(multiFlag.text, '港美专线');
+
+        final relayFlag = parseIrisLabel('🇭🇰➡️🇺🇸 港美中转');
+        expect(relayFlag.regions, ['HK', 'US']);
+        expect(relayFlag.text, '➡️ 港美中转');
+      },
+    );
+
+    test(
+      'preserves raw name on empty or colliding stripped labels and distinguishes regions',
+      () {
+        final emojiOnly = parseIrisLabel('🏡🔗');
+        expect(emojiOnly.text, '🏡🔗');
+        expect(emojiOnly.fallbackToRaw, isTrue);
+
+        final resolved = resolveIrisLabels([
+          '🚀 香港 01',
+          '🏠 香港 01',
+          '🇭🇰 专线 01',
+          '🇸🇬 专线 01',
+          '🇭🇰🇺🇸 港美专线',
+        ]);
+        expect(resolved['🚀 香港 01']!.text, '🚀 香港 01');
+        expect(resolved['🚀 香港 01']!.fallbackToRaw, isTrue);
+        expect(resolved['🏠 香港 01']!.text, '🏠 香港 01');
+        expect(resolved['🏠 香港 01']!.fallbackToRaw, isTrue);
+
+        expect(resolved['🇭🇰 专线 01']!.regions, ['HK']);
+        expect(resolved['🇭🇰 专线 01']!.text, '专线 01');
+        expect(resolved['🇭🇰 专线 01']!.fallbackToRaw, isFalse);
+        expect(resolved['🇸🇬 专线 01']!.regions, ['SG']);
+        expect(resolved['🇸🇬 专线 01']!.text, '专线 01');
+        expect(resolved['🇸🇬 专线 01']!.fallbackToRaw, isFalse);
+
+        expect(resolved['🇭🇰🇺🇸 港美专线']!.regions, ['HK', 'US']);
+        expect(resolved['🇭🇰🇺🇸 港美专线']!.text, '港美专线');
+      },
+    );
+
+    testWidgets(
+      'renders multi-flag badges and keeps region prefix when badge hidden',
+      (tester) async {
+        final resolved = resolveIrisLabels([
+          '🇭🇰🇺🇸 港美专线',
+          '🇭🇰 专线 01',
+          '🇸🇬 专线 01',
+        ]);
+        await tester.pumpWidget(
+          TestApp(
+            child: Column(
+              children: [
+                IrisNameText(
+                  '🇭🇰🇺🇸 港美专线',
+                  resolved: resolved['🇭🇰🇺🇸 港美专线'],
+                ),
+                IrisNameText(
+                  '🇭🇰 专线 01',
+                  resolved: resolved['🇭🇰 专线 01'],
+                  showBadge: false,
+                ),
+                IrisNameText(
+                  '🇸🇬 专线 01',
+                  resolved: resolved['🇸🇬 专线 01'],
+                  showBadge: false,
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(IrisRegionBadge), findsNWidgets(2));
+        expect(find.text('HK'), findsOneWidget);
+        expect(find.text('US'), findsOneWidget);
+        expect(find.text('港美专线'), findsOneWidget);
+        expect(find.text('HK 专线 01'), findsOneWidget);
+        expect(find.text('SG 专线 01'), findsOneWidget);
+      },
+    );
   });
 
   group('Iris grayscale & contrast discipline', () {

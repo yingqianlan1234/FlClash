@@ -43,7 +43,16 @@ class IrisOverview extends ConsumerWidget {
     final mode = ref.watch(
       patchClashConfigProvider.select((state) => state.mode),
     );
+    final allGroups = ref.watch(groupsProvider);
     final groups = ref.watch(currentGroupsStateProvider).value;
+    final labelSourceGroups = allGroups.isNotEmpty ? allGroups : groups;
+    final labelCatalog = resolveIrisLabelCatalog(
+      groupNames: [for (final item in labelSourceGroups) item.name],
+      nodesByGroup: {
+        for (final item in labelSourceGroups)
+          item.name: [for (final proxy in item.all) proxy.name],
+      },
+    );
     final group = resolveOverviewPrimaryGroup(mode, groups);
     final node = group == null
         ? null
@@ -68,6 +77,10 @@ class IrisOverview extends ConsumerWidget {
         ? strings.connected
         : strings.disconnected;
     final exit = isDirect ? strings.direct : node ?? strings.proxies;
+    final groupLabel = group == null ? null : labelCatalog.groupOf(group.name);
+    final exitLabel = isDirect || node == null || node.isEmpty
+        ? null
+        : labelCatalog.nodeOf(node, groupName: group?.name);
     final isMobile = ViewScope.isMobileOf(context);
     final topPadding = MediaQuery.paddingOf(context).top + (isMobile ? 16 : 26);
     final bottomPadding = context.bottomInset + 24;
@@ -105,7 +118,9 @@ class IrisOverview extends ConsumerWidget {
                           mode: mode,
                           status: status,
                           groupName: group?.name,
+                          groupLabel: groupLabel,
                           exit: exit,
+                          exitLabel: exitLabel,
                           delay: delay,
                           target: target,
                           onOpenNodes: () => _openNodes(ref, group?.name),
@@ -121,6 +136,7 @@ class IrisOverview extends ConsumerWidget {
                         const SizedBox(height: 16),
                         IrisGroupQuickStrip(
                           groups: groups,
+                          labelCatalog: labelCatalog,
                           wide: wide,
                           onOpenGroup: (name) => _openNodes(ref, name),
                         ),
@@ -152,7 +168,9 @@ class _HeroStage extends ConsumerWidget {
     required this.mode,
     required this.status,
     required this.groupName,
+    required this.groupLabel,
     required this.exit,
+    required this.exitLabel,
     required this.delay,
     required this.target,
     required this.onOpenNodes,
@@ -164,7 +182,9 @@ class _HeroStage extends ConsumerWidget {
   final Mode mode;
   final String status;
   final String? groupName;
+  final IrisLabelData? groupLabel;
   final String exit;
+  final IrisLabelData? exitLabel;
   final int? delay;
   final String? target;
   final VoidCallback onOpenNodes;
@@ -178,7 +198,9 @@ class _HeroStage extends ConsumerWidget {
       mode: mode,
       status: status,
       groupName: groupName,
+      groupLabel: groupLabel,
       exit: exit,
+      exitLabel: exitLabel,
       delay: delay,
       onOpenNodes: onOpenNodes,
     );
@@ -215,7 +237,9 @@ class _PrimaryControlAxis extends ConsumerWidget {
     required this.mode,
     required this.status,
     required this.groupName,
+    required this.groupLabel,
     required this.exit,
+    required this.exitLabel,
     required this.delay,
     required this.onOpenNodes,
   });
@@ -226,7 +250,9 @@ class _PrimaryControlAxis extends ConsumerWidget {
   final Mode mode;
   final String status;
   final String? groupName;
+  final IrisLabelData? groupLabel;
   final String exit;
+  final IrisLabelData? exitLabel;
   final int? delay;
   final VoidCallback onOpenNodes;
 
@@ -301,6 +327,7 @@ class _PrimaryControlAxis extends ConsumerWidget {
                           isDirect
                               ? strings.outboundMode
                               : groupName ?? strings.outboundExit,
+                          resolved: isDirect ? null : groupLabel,
                           showBadge: false,
                           style: DashboardText.label(context),
                         ),
@@ -311,6 +338,7 @@ class _PrimaryControlAxis extends ConsumerWidget {
                             alignment: AlignmentDirectional.centerStart,
                             child: IrisNameText(
                               exit,
+                              resolved: exitLabel,
                               style: AppTextStyle.headline
                                   .of(context, emphasized: true)
                                   .copyWith(color: scheme.onSurface),

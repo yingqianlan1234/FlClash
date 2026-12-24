@@ -22,8 +22,10 @@ bool _matchesGroupQuery(Proxy proxy, IrisLabelData? label, String rawQuery) {
   if (proxy.type.toLowerCase().contains(needle)) return true;
   if (label != null) {
     if (label.text.toLowerCase().contains(needle)) return true;
-    if (label.region != null && label.region!.toLowerCase().contains(needle)) {
-      return true;
+    for (final code in label.regions) {
+      if (code.toLowerCase().contains(needle)) {
+        return true;
+      }
     }
   }
   return false;
@@ -33,6 +35,7 @@ class IrisNodesExpandedPanel extends ConsumerStatefulWidget {
   const IrisNodesExpandedPanel({
     super.key,
     required this.group,
+    required this.labelCatalog,
     required this.query,
     required this.isPinned,
     required this.memberName,
@@ -41,6 +44,7 @@ class IrisNodesExpandedPanel extends ConsumerStatefulWidget {
   });
 
   final Group group;
+  final IrisLabelCatalog labelCatalog;
   final String query;
   final bool isPinned;
   final String? memberName;
@@ -107,14 +111,14 @@ class _IrisNodesExpandedPanelState
     final scheme = context.colorScheme;
     final strings = context.appLocalizations;
     final group = widget.group;
-    final resolvedLabels = resolveIrisLabels(group.all.map((p) => p.name));
+    final catalog = widget.labelCatalog;
     final hasQuery = widget.query.trim().isNotEmpty;
     final matched = hasQuery
         ? [
             for (final proxy in group.all)
               if (_matchesGroupQuery(
                 proxy,
-                resolvedLabels[proxy.name],
+                catalog.nodeOf(proxy.name, groupName: group.name),
                 widget.query,
               ))
                 proxy,
@@ -155,7 +159,16 @@ class _IrisNodesExpandedPanelState
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
               child: _RoleContextBar(
-                memberName: showRelay ? widget.memberName : null,
+                memberLabel: showRelay
+                    ? (catalog.groups.containsKey(widget.memberName!)
+                          ? catalog.groupOf(widget.memberName!).text
+                          : catalog
+                                .nodeOf(
+                                  widget.memberName!,
+                                  groupName: group.name,
+                                )
+                                .text)
+                    : null,
                 effectiveNode: canVerifyExit ? widget.effectiveNode : null,
                 onOpenConnections: () => ref
                     .read(currentPageLabelProvider.notifier)
@@ -202,7 +215,7 @@ class _IrisNodesExpandedPanelState
             IrisNodesHairlineMatrix(
               group: group,
               proxies: matched,
-              resolvedLabels: resolvedLabels,
+              labelCatalog: catalog,
             ),
         ],
       ),
@@ -405,12 +418,12 @@ class _InlineTextAction extends StatelessWidget {
 
 class _RoleContextBar extends ConsumerWidget {
   const _RoleContextBar({
-    required this.memberName,
+    required this.memberLabel,
     required this.effectiveNode,
     required this.onOpenConnections,
   });
 
-  final String? memberName;
+  final String? memberLabel;
   final String? effectiveNode;
   final VoidCallback onOpenConnections;
 
@@ -453,9 +466,9 @@ class _RoleContextBar extends ConsumerWidget {
               spacing: 10,
               runSpacing: 6,
               children: [
-                if (memberName != null)
+                if (memberLabel != null)
                   Text(
-                    strings.viaRelay(parseIrisLabel(memberName!).text),
+                    strings.viaRelay(memberLabel!),
                     style: AppTextStyle.caption1
                         .of(context, emphasized: true)
                         .copyWith(color: scheme.irisSlate),

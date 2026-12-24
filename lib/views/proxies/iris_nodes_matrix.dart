@@ -23,12 +23,12 @@ class IrisNodesHairlineMatrix extends StatelessWidget {
     super.key,
     required this.group,
     required this.proxies,
-    required this.resolvedLabels,
+    required this.labelCatalog,
   });
 
   final Group group;
   final List<Proxy> proxies;
-  final Map<String, IrisLabelData> resolvedLabels;
+  final IrisLabelCatalog labelCatalog;
 
   @override
   Widget build(BuildContext context) {
@@ -69,9 +69,7 @@ class IrisNodesHairlineMatrix extends StatelessWidget {
                                 ),
                                 group: group,
                                 proxy: proxies[row * columns + col],
-                                labelData:
-                                    resolvedLabels[proxies[row * columns + col]
-                                        .name],
+                                labelCatalog: labelCatalog,
                               )
                             : const SizedBox.shrink(),
                       ),
@@ -92,12 +90,12 @@ class _NodeMatrixCell extends ConsumerStatefulWidget {
     super.key,
     required this.group,
     required this.proxy,
-    required this.labelData,
+    required this.labelCatalog,
   });
 
   final Group group;
   final Proxy proxy;
-  final IrisLabelData? labelData;
+  final IrisLabelCatalog labelCatalog;
 
   @override
   ConsumerState<_NodeMatrixCell> createState() => _NodeMatrixCellState();
@@ -196,7 +194,10 @@ class _NodeMatrixCellState extends ConsumerState<_NodeMatrixCell> {
                 Expanded(
                   child: IrisNameText(
                     widget.proxy.name,
-                    resolved: widget.labelData,
+                    resolved: widget.labelCatalog.nodeOf(
+                      widget.proxy.name,
+                      groupName: widget.group.name,
+                    ),
                     inverted: inUse,
                     style: AppTextStyle.subheadline
                         .of(context, emphasized: true)
@@ -281,8 +282,12 @@ class _NodeMatrixCellState extends ConsumerState<_NodeMatrixCell> {
         resolvedTarget != null &&
             resolvedTarget.isNotEmpty &&
             resolvedTarget != proxy.name
-        ? '${proxy.type} · ${parseIrisLabel(resolvedTarget).text}'
+        ? '${proxy.type} · ${widget.labelCatalog.nodeOf(resolvedTarget).text}'
         : proxy.type;
+    final labelData = widget.labelCatalog.nodeOf(
+      proxy.name,
+      groupName: group.name,
+    );
     return ContextMenuRegion(
       menuItems: _menuItems(
         context,
@@ -293,7 +298,7 @@ class _NodeMatrixCellState extends ConsumerState<_NodeMatrixCell> {
       child: Semantics(
         button: true,
         selected: inUse,
-        label: '${widget.labelData?.text ?? proxy.name}, $subtitle',
+        label: '${labelData.text}, $subtitle',
         child: PressRegion(
           onTap: _select,
           onHover: (value) => setState(() => _hovered = value),

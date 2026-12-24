@@ -72,8 +72,14 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
         .map((group) => group.name)
         .firstOrNull;
     final style = ref.watch(proxiesStyleSettingProvider);
-    final resolvedGroupLabels = resolveIrisLabels(
-      groups.map((group) => group.name),
+    final allGroups = ref.watch(groupsProvider);
+    final labelSourceGroups = allGroups.isNotEmpty ? allGroups : groups;
+    final labelCatalog = resolveIrisLabelCatalog(
+      groupNames: [for (final group in labelSourceGroups) group.name],
+      nodesByGroup: {
+        for (final group in labelSourceGroups)
+          group.name: [for (final proxy in group.all) proxy.name],
+      },
     );
     final totalNodes = <String>{
       for (final group in groups)
@@ -136,7 +142,7 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
                           _GroupAccordionList(
                             groups: groups,
                             expandedName: expandedName,
-                            resolvedGroupLabels: resolvedGroupLabels,
+                            labelCatalog: labelCatalog,
                             groupQueries: _groupQueries,
                             onToggle: _toggleGroup,
                             onQueryChanged: _updateQuery,
@@ -354,7 +360,7 @@ class _GroupAccordionList extends StatelessWidget {
   const _GroupAccordionList({
     required this.groups,
     required this.expandedName,
-    required this.resolvedGroupLabels,
+    required this.labelCatalog,
     required this.groupQueries,
     required this.onToggle,
     required this.onQueryChanged,
@@ -362,7 +368,7 @@ class _GroupAccordionList extends StatelessWidget {
 
   final List<Group> groups;
   final String? expandedName;
-  final Map<String, IrisLabelData> resolvedGroupLabels;
+  final IrisLabelCatalog labelCatalog;
   final Map<String, String> groupQueries;
   final void Function(String groupName, bool isExpanded) onToggle;
   final void Function(String groupName, String query) onQueryChanged;
@@ -391,7 +397,7 @@ class _GroupAccordionList extends StatelessWidget {
               _NodeGroupSection(
                 key: ValueKey('node-group-${group.name}'),
                 group: group,
-                labelData: resolvedGroupLabels[group.name],
+                labelCatalog: labelCatalog,
                 expanded: group.name == expandedName,
                 query: groupQueries[group.name] ?? '',
                 onToggle: () =>
@@ -410,7 +416,7 @@ class _NodeGroupSection extends ConsumerWidget {
   const _NodeGroupSection({
     super.key,
     required this.group,
-    required this.labelData,
+    required this.labelCatalog,
     required this.expanded,
     required this.query,
     required this.onToggle,
@@ -418,7 +424,7 @@ class _NodeGroupSection extends ConsumerWidget {
   });
 
   final Group group;
-  final IrisLabelData? labelData;
+  final IrisLabelCatalog labelCatalog;
   final bool expanded;
   final String query;
   final VoidCallback onToggle;
@@ -427,10 +433,11 @@ class _NodeGroupSection extends ConsumerWidget {
   Widget _buildHeaderContent(
     BuildContext context, {
     required bool narrow,
+    required IrisLabelData groupLabel,
     required String roleTag,
     required bool isPinned,
     required int timeoutCount,
-    required String effectiveSummary,
+    required IrisLabelData? effectiveSummary,
     required int? delay,
     required String delayText,
     required Color primaryFg,
@@ -444,7 +451,7 @@ class _NodeGroupSection extends ConsumerWidget {
         Flexible(
           child: IrisNameText(
             group.name,
-            resolved: labelData,
+            resolved: groupLabel,
             inverted: expanded,
             style: AppTextStyle.callout
                 .of(context, emphasized: true)
@@ -479,10 +486,11 @@ class _NodeGroupSection extends ConsumerWidget {
     final exitRow = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (effectiveSummary.isNotEmpty)
+        if (effectiveSummary != null)
           Flexible(
             child: IrisNameText(
-              effectiveSummary,
+              effectiveSummary.raw,
+              resolved: effectiveSummary,
               inverted: expanded,
               style: AppTextStyle.footnote
                   .of(context, emphasized: true)
@@ -561,11 +569,24 @@ class _NodeGroupSection extends ConsumerWidget {
     final roleTag = group.type.isComputedSelected
         ? (isPinned ? strings.preferred : strings.auto)
         : group.type.name;
-    final effectiveSummary = member == null || member.isEmpty
-        ? ''
-        : (effectiveNode.isEmpty || effectiveNode == member
-              ? member
-              : '$member → $effectiveNode');
+    final groupLabel = labelCatalog.groupOf(group.name);
+    final IrisLabelData? effectiveSummary;
+    if (member == null || member.isEmpty) {
+      effectiveSummary = null;
+    } else if (effectiveNode.isEmpty || effectiveNode == member) {
+      effectiveSummary = labelCatalog.nodeOf(member, groupName: group.name);
+    } else {
+      final memberLabel = labelCatalog.groups.containsKey(member)
+          ? labelCatalog.groupOf(member)
+          : labelCatalog.nodeOf(member, groupName: group.name);
+      final exitLabel = labelCatalog.nodeOf(effectiveNode);
+      effectiveSummary = IrisLabelData(
+        raw: '$member → $effectiveNode',
+        text: '${memberLabel.text} → ${exitLabel.text}',
+        regions: exitLabel.regions,
+        fallbackToRaw: exitLabel.fallbackToRaw,
+      );
+    }
     final headerBg = expanded
         ? scheme.irisSelectedBg
         : SurfaceLevel.card.colorOf(scheme);
@@ -584,7 +605,7 @@ class _NodeGroupSection extends ConsumerWidget {
         Semantics(
           button: true,
           expanded: expanded,
-          label: labelData?.text ?? group.name,
+          label: groupLabel.text,
           child: PressRegion(
             onTap: onToggle,
             child: ColoredBox(
@@ -598,6 +619,7 @@ class _NodeGroupSection extends ConsumerWidget {
                   builder: (context, constraints) => _buildHeaderContent(
                     context,
                     narrow: constraints.maxWidth < 620,
+                    groupLabel: groupLabel,
                     roleTag: roleTag,
                     isPinned: isPinned,
                     timeoutCount: timeoutCount,
@@ -621,6 +643,7 @@ class _NodeGroupSection extends ConsumerWidget {
           child: expanded
               ? IrisNodesExpandedPanel(
                   group: group,
+                  labelCatalog: labelCatalog,
                   query: query,
                   isPinned: isPinned,
                   memberName: member,

@@ -185,17 +185,27 @@ class IrisGroupQuickStrip extends ConsumerWidget {
     required this.groups,
     required this.wide,
     required this.onOpenGroup,
+    this.labelCatalog,
   });
 
   final List<Group> groups;
   final bool wide;
   final ValueChanged<String> onOpenGroup;
+  final IrisLabelCatalog? labelCatalog;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = context.colorScheme;
     final items = groups.take(5).toList(growable: false);
-    final resolved = resolveIrisLabels(items.map((item) => item.name));
+    final catalog =
+        labelCatalog ??
+        resolveIrisLabelCatalog(
+          groupNames: [for (final item in groups) item.name],
+          nodesByGroup: {
+            for (final item in groups)
+              item.name: [for (final proxy in item.all) proxy.name],
+          },
+        );
     final columns = wide
         ? math.min(5, items.length)
         : math.min(2, items.length);
@@ -231,8 +241,7 @@ class IrisGroupQuickStrip extends ConsumerWidget {
                         child: r * columns + c < items.length
                             ? _GroupQuickCell(
                                 group: items[r * columns + c],
-                                labelData:
-                                    resolved[items[r * columns + c].name],
+                                labelCatalog: catalog,
                                 onTap: () =>
                                     onOpenGroup(items[r * columns + c].name),
                               )
@@ -253,12 +262,12 @@ class IrisGroupQuickStrip extends ConsumerWidget {
 class _GroupQuickCell extends ConsumerWidget {
   const _GroupQuickCell({
     required this.group,
-    required this.labelData,
+    required this.labelCatalog,
     required this.onTap,
   });
 
   final Group group;
-  final IrisLabelData? labelData;
+  final IrisLabelCatalog labelCatalog;
   final VoidCallback onTap;
 
   @override
@@ -291,7 +300,7 @@ class _GroupQuickCell extends ConsumerWidget {
                 Expanded(
                   child: IrisNameText(
                     group.name,
-                    resolved: labelData,
+                    resolved: labelCatalog.groupOf(group.name),
                     showBadge: false,
                     style: DashboardText.label(context),
                   ),
@@ -312,6 +321,9 @@ class _GroupQuickCell extends ConsumerWidget {
             ),
             IrisNameText(
               node.isEmpty ? '—' : node,
+              resolved: node.isEmpty
+                  ? null
+                  : labelCatalog.nodeOf(node, groupName: group.name),
               style: AppTextStyle.subheadline
                   .of(context, emphasized: true)
                   .copyWith(color: scheme.onSurface),
