@@ -149,6 +149,23 @@ void main() {
               .decoration
           as ShapeDecoration;
 
+  testWidgets('folded headers move together', (tester) async {
+    final groups = [for (var i = 0; i < 150; i++) _group('G$i', 1)];
+    await pumpList(tester, groups: groups, unfoldSet: {});
+    final before = tester.getRect(headerOf('G6'));
+    final gap = cardSpacingOf(tester.element(headerOf('G0')), ViewMode.mobile);
+    final drag = await tester.startGesture(const Offset(400, 620));
+    await drag.moveBy(const Offset(0, -40));
+    await drag.moveBy(Offset(0, -4 * (before.height + gap)));
+    await tester.pump();
+    final lower = tester.getRect(headerOf('G6'));
+    expect(lower.top, lessThan(before.top));
+    expect(lower.top, tester.getRect(headerOf('G5')).bottom + gap);
+    expect(headerOf('G6').hitTestable(), findsOneWidget);
+    await drag.up();
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('scroll to selected lands the row under the pinned header', (
     tester,
   ) async {
