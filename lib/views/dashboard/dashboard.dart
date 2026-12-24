@@ -57,7 +57,7 @@ class DashboardView extends ConsumerStatefulWidget {
 class _DashboardViewState extends ConsumerState<DashboardView> {
   /// The layout being edited: turning to another ends the edit.
   _Layout? _editing;
-  late bool _overview = widget.overview;
+
   final _cardKeys = <DashboardWidget, GlobalKey>{};
   late final ScrollController _controller;
 
@@ -96,7 +96,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     final appLocalizations = context.appLocalizations;
     return Scaffold(
       backgroundColor: DashboardColors.of(context).page,
-      title: _overview ? appDisplayName : appLocalizations.dashboard,
+      title: widget.overview ? appDisplayName : appLocalizations.dashboard,
       statusActions: [if (!editing) const LiveStatusButton()],
       confirmationAction: editing
           ? IconButtonData(
@@ -106,13 +106,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
             )
           : null,
       iconActions: [
-        if (!editing)
-          IconButtonData(
-            glyph: AppGlyphs.dashboard,
-            tooltip: _overview ? appLocalizations.dashboard : appDisplayName,
-            onPressed: () => setState(() => _overview = !_overview),
-          ),
-        if (!editing && !_overview)
+        if (!editing && !widget.overview)
           IconButtonData(
             glyph: AppGlyphs.edit,
             tooltip: appLocalizations.edit,
@@ -127,7 +121,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
           return DashboardDensityScope(
             density: DashboardDensity.of(room),
             scale: scale,
-            child: _overview && !editing
+            child: widget.overview && !editing
                 ? IrisOverview(controller: _controller)
                 : switch (shown) {
                     _Layout.phone => _MobileDashboard(

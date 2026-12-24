@@ -14,7 +14,12 @@ import 'widgets/current_outbound.dart';
 import 'widgets/current_outbound_toggle.dart';
 import 'widgets/outbound_mode.dart';
 import 'widgets/profile_detail.dart';
-import 'widgets/proxy_groups.dart';
+import '../profiles/profiles.dart';
+import 'widgets/live_status.dart';
+import 'widgets/live_status_builtin.dart';
+import 'widgets/config_warnings_status.dart';
+import 'widgets/mitm_consent_status.dart';
+import 'widgets/service_faults_status.dart';
 
 class IrisOverview extends ConsumerWidget {
   const IrisOverview({super.key, required this.controller});
@@ -51,19 +56,14 @@ class IrisOverview extends ConsumerWidget {
             !isBuiltinOutbound(node)
         ? node
         : null;
-    final delay = group == null
+    final delay = node == null || group == null
         ? null
-        : ref.watch(
-            delayProvider(proxyName: group.name, testUrl: group.testUrl),
-          );
+        : ref.watch(delayProvider(proxyName: node, testUrl: group.testUrl));
     final status = paused
         ? strings.suspended
         : active
         ? strings.connected
         : strings.disconnected;
-    final profile = ref.watch(
-      currentProfileProvider.select((p) => p?.realLabel),
-    );
     final exit = mode == Mode.direct ? strings.direct : node ?? strings.proxies;
     return SingleChildScrollView(
       controller: controller,
@@ -81,6 +81,7 @@ class IrisOverview extends ConsumerWidget {
               final wide = box.maxWidth >= 760;
               final identity = _identity(
                 context,
+                onNodes: () => _openNodes(ref, group?.name),
                 wide: wide,
                 active: active,
                 paused: paused,
@@ -94,6 +95,7 @@ class IrisOverview extends ConsumerWidget {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const _Anomaly(),
                   if (wide)
                     Row(
                       spacing: 32,
@@ -114,7 +116,7 @@ class IrisOverview extends ConsumerWidget {
                   const SizedBox(height: 24),
                   Row(
                     children: [
-                      _profile(context, profile),
+                      const Expanded(child: _Subscription()),
                       if (wide)
                         const SizedBox(
                           width: 360,
@@ -125,6 +127,48 @@ class IrisOverview extends ConsumerWidget {
                   ),
                   if (!wide)
                     const SizedBox(height: 62, child: OutboundModeBar()),
+                  if (groups.isNotEmpty) ...[
+                    line,
+                    Wrap(
+                      children: [
+                        for (final item in groups.take(5))
+                          SizedBox(
+                            width: box.maxWidth / (wide ? 5 : 2),
+                            child: PressRegion(
+                              onTap: () => _openNodes(ref, item.name),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                  horizontal: 6,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item.name,
+                                      style: DashboardText.label(context),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    Text(
+                                      ref
+                                          .watch(
+                                            realSelectedProxyStateProvider(
+                                              item.name,
+                                            ),
+                                          )
+                                          .proxyName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
                 ],
               );
             },
@@ -136,6 +180,7 @@ class IrisOverview extends ConsumerWidget {
 
   Widget _identity(
     BuildContext context, {
+    required VoidCallback onNodes,
     required bool wide,
     required bool active,
     required bool paused,
@@ -180,7 +225,7 @@ class IrisOverview extends ConsumerWidget {
         ),
         const SizedBox(height: 24),
         PressRegion(
-          onTap: () => showProxiesSheet(context, groupName: groupName),
+          onTap: onNodes,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Row(
@@ -234,32 +279,101 @@ class IrisOverview extends ConsumerWidget {
     );
   }
 
-  Widget _profile(BuildContext context, String? profile) => Expanded(
-    child: PressRegion(
-      onTap: () => showProfilesSheet(context),
+  void _openNodes(WidgetRef ref, String? name) {
+    if (name != null) {
+      ref.read(proxiesActionProvider.notifier)
+        ..updateCurrentGroupName(name)
+        ..updateCurrentUnfoldSet({name});
+    }
+    ref.read(currentPageLabelProvider.notifier).toPage(PageLabel.proxies);
+  }
+}
+
+class _Anomaly extends ConsumerWidget {
+  const _Anomaly();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final issue = watchLiveStatuses(ref)
+        .where(
+          (item) =>
+              item is CoreLiveStatus && item.phase == CoreStatus.disconnected ||
+              item is ServiceFaultsStatus ||
+              item is WarningsStatus ||
+              item is MitmConsentStatus,
+        )
+        .firstOrNull;
+    if (issue == null) return const SizedBox.shrink();
+    return PressRegion(
+      onTap: () => showLiveStatus(context, watchLiveStatuses),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        child: Row(
-          spacing: 12,
-          children: [
-            NeonIcon(
-              AppGlyphs.profiles,
-              size: 18,
-              color: context.colorScheme.onSurfaceVariant,
-            ),
-            Expanded(
-              child: Text(
-                profile ?? context.appLocalizations.profiles,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.body.of(context),
-              ),
-            ),
-          ],
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Text(
+          issue.pillOf(context).label,
+          style: AppTextStyle.callout
+              .of(context)
+              .copyWith(color: context.colorScheme.error),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
       ),
-    ),
-  );
+    );
+  }
+}
+
+class _Subscription extends ConsumerWidget {
+  const _Subscription();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(currentProfileProvider);
+    final strings = context.appLocalizations;
+    final quota = profile?.subscriptionInfo;
+    return Row(
+      children: [
+        Expanded(
+          child: PressRegion(
+            onTap: () => profile == null
+                ? showProfilesSheet(context)
+                : showProfileDetailSheet(context),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    profile?.realLabel ?? strings.profiles,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyle.body.of(context),
+                  ),
+                  if (profile?.lastUpdateDate != null)
+                    LastUpdateTimeText(
+                      lastUpdateDate: profile?.lastUpdateDate,
+                      compact: true,
+                      style: DashboardText.label(context),
+                    ),
+                  if (quota != null && quota.total > 0)
+                    Text(
+                      '${dashboardTraffic(quota.upload + quota.download)} / ${dashboardTraffic(quota.total)}',
+                      style: DashboardText.label(context),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (profile != null && profile.type == ProfileType.url)
+          IconButton(
+            tooltip: strings.sync,
+            onPressed: ref.watch(isUpdatingProvider(profile.updatingKey))
+                ? null
+                : () => syncProfile(ref, profile),
+            icon: const NeonIcon(AppGlyphs.refresh),
+          ),
+      ],
+    );
+  }
 }
 
 class _ExitMap extends ConsumerStatefulWidget {
@@ -315,7 +429,10 @@ class _Telemetry extends ConsumerWidget {
       (strings.download, '${dashboardTraffic(traffic.down)}/s'),
       (strings.upload, '${dashboardTraffic(traffic.up)}/s'),
       (strings.totalTraffic, dashboardTraffic(total.up + total.down)),
-      (strings.runTime, getTimeText(ref.watch(runTimeProvider))),
+      (
+        strings.connections,
+        '${ref.watch(requestsProvider.select((log) => log.activeCount))}',
+      ),
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 22),
@@ -339,7 +456,18 @@ class _Telemetry extends ConsumerWidget {
                       child: Text(label, style: DashboardText.label(context)),
                     ),
                     const SizedBox(height: 8),
-                    FittedBox(fit: BoxFit.scaleDown, child: _Digits(value)),
+                    if (label == strings.connections)
+                      PressRegion(
+                        onTap: () => ref
+                            .read(currentPageLabelProvider.notifier)
+                            .toPage(PageLabel.requests),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: _Digits(value),
+                        ),
+                      )
+                    else
+                      FittedBox(fit: BoxFit.scaleDown, child: _Digits(value)),
                   ],
                 ),
               ),
