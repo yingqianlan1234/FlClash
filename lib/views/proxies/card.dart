@@ -50,6 +50,7 @@ bool _isAddableToLocal(Proxy proxy, {required bool isCustomProfile}) {
 
 class ProxyCard extends ConsumerWidget {
   final String groupName;
+  final bool matrix;
   final Proxy proxy;
   final GroupType groupType;
   final ProxyCardType type;
@@ -58,6 +59,7 @@ class ProxyCard extends ConsumerWidget {
   const ProxyCard({
     super.key,
     required this.groupName,
+    this.matrix = false,
     required this.testUrl,
     required this.proxy,
     required this.groupType,
@@ -247,7 +249,9 @@ class ProxyCard extends ConsumerWidget {
             addable: _isAddableToLocal(proxy, isCustomProfile: isCustomProfile),
           ),
           child: Card(
-            radius: AppCorner.md,
+            radius: matrix ? AppCorner.none : AppCorner.md,
+            fill: matrix ? const Color(0x00000000) : null,
+            fillsSelection: matrix,
             enterActionsOnRight: true,
             key: key,
             onPressed: () => _handleSelect(ref),

@@ -51,7 +51,77 @@ class ProxiesListView extends ConsumerWidget {
             ? appLocalizations.actionDirectMode
             : appLocalizations.nullTip(appLocalizations.proxies),
       ),
-      child: _GroupList(groups, nodes),
+      child: nodes
+          ? WidthBuilder(
+              builder: (_, width) => width >= 960 && groups.length > 1
+                  ? _GroupWorkspace(groups)
+                  : _GroupList(groups, true),
+            )
+          : _GroupList(groups, false),
+    );
+  }
+}
+
+class _GroupWorkspace extends ConsumerWidget {
+  const _GroupWorkspace(this.groups);
+
+  final List<Group> groups;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final expanded = ref.watch(unfoldSetProvider);
+    final active = groups
+        .where((group) => expanded.contains(group.name))
+        .firstOrNull;
+    if (active == null) return _GroupList(groups, true);
+    return Row(
+      children: [
+        SizedBox(
+          width: 284,
+          child: PrismListView(
+            key: const PageStorageKey('node-groups'),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              context.contentTopPadding + 12,
+              0,
+              context.bottomInset,
+            ),
+            itemCount: groups.length,
+            itemExtent: listHeaderHeight,
+            itemBuilder: (context, index) {
+              final group = groups[index];
+              final selected = group.name == active.name;
+              return Card(
+                isSelected: selected,
+                fillsSelection: true,
+                fill: const Color(0x00000000),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                onPressed: () => ref
+                    .read(proxiesActionProvider.notifier)
+                    .updateCurrentUnfoldSet(
+                      selected ? <String>{} : {group.name},
+                    ),
+                child: Row(
+                  children: [
+                    Expanded(child: _GroupSummary(group: group)),
+                    if (selected) const SelectionBadge(),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        Expanded(
+          child: TweenAnimationBuilder<double>(
+            key: ValueKey(active.name),
+            duration: context.motionDuration(IrisMotion.page),
+            curve: IrisMotion.enter,
+            tween: Tween(begin: 0.0, end: 1.0),
+            builder: (_, value, child) => Opacity(opacity: value, child: child),
+            child: _GroupList([active], true),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -177,6 +247,7 @@ class _GroupListState extends ConsumerState<_GroupList> {
         Widget buildGroup(Group group) => _GroupSliver(
           key: _GroupSliverKey(group.name),
           group: group,
+          matrix: widget.nodes,
           columns: columns,
           cardType: cardType,
           gap: gap,
@@ -260,6 +331,7 @@ class _GroupSliver extends ConsumerStatefulWidget {
   const _GroupSliver({
     super.key,
     required this.group,
+    required this.matrix,
     required this.columns,
     required this.cardType,
     required this.gap,
@@ -268,6 +340,7 @@ class _GroupSliver extends ConsumerStatefulWidget {
   });
 
   final Group group;
+  final bool matrix;
   final int columns;
   final ProxyCardType cardType;
   final double gap;
@@ -336,19 +409,35 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
     final group = widget.group;
     final cardType = widget.cardType;
     return MemoBuilder(
-      inputs: [proxy, group.name, group.type, group.testUrl, cardType],
+      inputs: [
+        proxy,
+        group.name,
+        group.type,
+        group.testUrl,
+        cardType,
+        widget.matrix,
+      ],
       builder: (context) => SurfaceScope(
         level: context.raisedSurfaceLevel,
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: proxyGridSpacing),
-          child: ProxyCard(
-            key: ValueKey('${group.name}.${proxy.name}'),
-            testUrl: group.testUrl,
-            type: cardType,
-            groupType: group.type,
-            proxy: proxy,
-            groupName: group.name,
-          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: ProxyCard(
+                key: ValueKey('${group.name}.${proxy.name}'),
+                matrix: widget.matrix,
+                testUrl: group.testUrl,
+                type: cardType,
+                groupType: group.type,
+                proxy: proxy,
+                groupName: group.name,
+              ),
+            ),
+            SizedBox(
+              height: proxyGridSpacing,
+              child: widget.matrix ? const Divider(height: 1) : null,
+            ),
+          ],
         ),
       ),
     );
