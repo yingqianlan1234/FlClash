@@ -12,6 +12,7 @@ import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/profiles/resources.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -199,7 +200,16 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
               slivers: [
                 SliverToBoxAdapter(
                   child: generateSection(
+                    title: appLocalizations.app,
                     items: [
+                      ListItem.open(
+                        leading: const NeonIcon(AppGlyphs.rules),
+                        title: Text(appLocalizations.profileResources),
+                        subtitle: Text(
+                          '${appLocalizations.addedRules} · ${appLocalizations.script} · ${appLocalizations.localProxies}',
+                        ),
+                        widget: const ProfileResourcesView(),
+                      ),
                       ListItem.toggle(
                         title: Text(appLocalizations.autoUpdate),
                         value: autoUpdate,
