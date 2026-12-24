@@ -10,6 +10,7 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../iris_motion.dart';
 import 'card.dart';
 
 bool _isAddableProxy(Proxy proxy, {required bool isCustomProfile}) {
@@ -51,30 +52,33 @@ class IrisNodesHairlineMatrix extends StatelessWidget {
                   height: 1,
                   child: ColoredBox(color: scheme.irisSubtleHairline),
                 ),
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var col = 0; col < columns; col++) ...[
-                      if (col > 0)
-                        SizedBox(
-                          width: 1,
-                          child: ColoredBox(color: scheme.irisSubtleHairline),
+              _RowEntrance(
+                index: row,
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var col = 0; col < columns; col++) ...[
+                        if (col > 0)
+                          SizedBox(
+                            width: 1,
+                            child: ColoredBox(color: scheme.irisSubtleHairline),
+                          ),
+                        Expanded(
+                          child: row * columns + col < proxies.length
+                              ? _NodeMatrixCell(
+                                  key: ValueKey(
+                                    '${group.name}.${proxies[row * columns + col].name}',
+                                  ),
+                                  group: group,
+                                  proxy: proxies[row * columns + col],
+                                  labelCatalog: labelCatalog,
+                                )
+                              : const SizedBox.shrink(),
                         ),
-                      Expanded(
-                        child: row * columns + col < proxies.length
-                            ? _NodeMatrixCell(
-                                key: ValueKey(
-                                  '${group.name}.${proxies[row * columns + col].name}',
-                                ),
-                                group: group,
-                                proxy: proxies[row * columns + col],
-                                labelCatalog: labelCatalog,
-                              )
-                            : const SizedBox.shrink(),
-                      ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ],
@@ -212,7 +216,19 @@ class _NodeMatrixCellState extends ConsumerState<_NodeMatrixCell> {
                     fill: inUse ? 1 : 0,
                   )
                 else if (inUse)
-                  GlyphIcon(AppGlyphs.check, size: 15, color: fg, fill: 1),
+                  TweenAnimationBuilder<double>(
+                    duration: context.motionDuration(IrisMotion.fast),
+                    curve: IrisMotion.enter,
+                    tween: Tween(begin: 0, end: 1),
+                    builder: (_, t, child) =>
+                        Transform.scale(scale: t, child: child),
+                    child: GlyphIcon(
+                      AppGlyphs.check,
+                      size: 15,
+                      color: fg,
+                      fill: 1,
+                    ),
+                  ),
               ],
             ),
             Row(
@@ -230,12 +246,19 @@ class _NodeMatrixCellState extends ConsumerState<_NodeMatrixCell> {
                         .copyWith(color: subFg),
                   ),
                 ),
-                _MatrixDelayChip(
-                  delay: delay,
-                  phase: phase,
-                  inverted: inUse,
-                  tooltip: context.appLocalizations.delayTest,
-                  onTap: _testSingle,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 56),
+                  child: Align(
+                    widthFactor: 1,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: _MatrixDelayChip(
+                      delay: delay,
+                      phase: phase,
+                      inverted: inUse,
+                      tooltip: context.appLocalizations.delayTest,
+                      onTap: _testSingle,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -342,7 +365,9 @@ class _MatrixDelayChip extends StatelessWidget {
     if (phase == DelayTestPhase.running) {
       return SizedBox.square(
         dimension: 15,
-        child: ActivityIndicator(size: 14, color: fg),
+        child: context.disableAnimations
+            ? Text('…', style: TextStyle(color: fg))
+            : ActivityIndicator(size: 14, color: fg),
       );
     }
     if (phase == DelayTestPhase.queued) {
@@ -373,6 +398,29 @@ class _MatrixDelayChip extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _RowEntrance extends StatelessWidget {
+  const _RowEntrance({required this.index, required this.child});
+  final int index;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    if (index >= 5 || context.disableAnimations) return child;
+    return TweenAnimationBuilder<double>(
+      duration: IrisMotion.fast,
+      curve: IrisMotion.row(index),
+      tween: Tween(begin: 0, end: 1),
+      builder: (_, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, IrisMotion.lift * (1 - t)),
+          child: child,
+        ),
+      ),
+      child: child,
     );
   }
 }

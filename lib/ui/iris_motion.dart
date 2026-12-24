@@ -92,3 +92,69 @@ class _IrisSpring extends Curve {
     return 1;
   }
 }
+
+class IrisDisclosure extends StatefulWidget {
+  const IrisDisclosure({super.key, required this.open, required this.child});
+  final bool open;
+  final Widget child;
+  @override
+  State<IrisDisclosure> createState() => _IrisDisclosureState();
+}
+
+class _IrisDisclosureState extends State<IrisDisclosure>
+    with SingleTickerProviderStateMixin {
+  late final _progress = AnimationController(
+    vsync: this,
+    value: widget.open ? 1 : 0,
+  );
+  @override
+  void didUpdateWidget(IrisDisclosure oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.open != oldWidget.open) {
+      _progress.animateTo(
+        widget.open ? 1 : 0,
+        duration: context.motionDuration(
+          widget.open ? IrisMotion.expand : IrisMotion.fast,
+        ),
+        curve: widget.open ? IrisMotion.enter : IrisMotion.exit,
+      );
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (context.disableAnimations) _progress.value = widget.open ? 1 : 0;
+  }
+
+  @override
+  void dispose() {
+    _progress.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _progress,
+    builder: (context, _) {
+      final t = _progress.value;
+      if (t == 0 && !widget.open) return const SizedBox.shrink();
+      return ClipRect(
+        child: Align(
+          heightFactor: t,
+          alignment: Alignment.topCenter,
+          child: IgnorePointer(
+            ignoring: !widget.open,
+            child: ExcludeFocus(
+              excluding: !widget.open,
+              child: ExcludeSemantics(
+                excluding: !widget.open,
+                child: Opacity(opacity: t, child: widget.child),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}

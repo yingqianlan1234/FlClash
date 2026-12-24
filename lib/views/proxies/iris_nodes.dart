@@ -523,8 +523,10 @@ class _NodeGroupSection extends ConsumerWidget {
         const SizedBox(width: 10),
         AnimatedRotation(
           turns: expanded ? 0.5 : 0.0,
-          duration: context.motionDuration(IrisMotion.fast),
-          curve: IrisMotion.enter,
+          duration: context.motionDuration(
+            expanded ? IrisMotion.expand : IrisMotion.fast,
+          ),
+          curve: expanded ? IrisMotion.enter : IrisMotion.exit,
           child: GlyphIcon(
             Glyphs.caretDown,
             size: 14,
@@ -644,24 +646,18 @@ class _NodeGroupSection extends ConsumerWidget {
             ),
           ),
         ),
-        AnimatedSize(
-          duration: context.motionDuration(
-            expanded ? IrisMotion.expand : IrisMotion.fast,
+        IrisDisclosure(
+          open: expanded,
+          child: IrisNodesExpandedPanel(
+            group: group,
+            visibleGroup: visibleGroup,
+            labelCatalog: labelCatalog,
+            query: query,
+            isPinned: isPinned,
+            memberName: member,
+            effectiveNode: effectiveNode,
+            onQueryChanged: onQueryChanged,
           ),
-          curve: expanded ? IrisMotion.enter : IrisMotion.exit,
-          alignment: Alignment.topCenter,
-          child: expanded
-              ? IrisNodesExpandedPanel(
-                  group: group,
-                  visibleGroup: visibleGroup,
-                  labelCatalog: labelCatalog,
-                  query: query,
-                  isPinned: isPinned,
-                  memberName: member,
-                  effectiveNode: effectiveNode,
-                  onQueryChanged: onQueryChanged,
-                )
-              : const SizedBox.shrink(),
         ),
       ],
     );
