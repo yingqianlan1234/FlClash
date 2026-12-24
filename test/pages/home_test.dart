@@ -1578,7 +1578,7 @@ void main() {
                 NavigationItem(
                   glyph: AppGlyphs.tools,
                   label: PageLabel.tools,
-                  builder: (_) => const SizedBox.shrink(),
+                  builder: (_) => const Center(child: Text('Settings page')),
                 ),
               ],
             ),
@@ -2302,7 +2302,7 @@ void main() {
           expect(BottomInsetScope.of(kept), 0);
           expect(
             MediaQuery.paddingOf(kept),
-            EdgeInsets.only(left: width <= 600 ? 10 : 0, bottom: 24),
+            const EdgeInsets.only(left: 10, bottom: 24),
           );
           expect(find.byType(FloatingNavigationBar), findsNothing);
           expect(find.byType(NavigationBar), findsNothing);
@@ -2489,8 +2489,8 @@ void main() {
       Navigator.of(tester.element(field)).pop('two');
       await tester.pumpAndSettle();
       expect(results, ['one', 'two']);
-      expect(container.read(shownPageLabelProvider), PageLabel.dashboard);
-      expect(find.text('Open page').hitTestable(), findsOneWidget);
+      expect(container.read(shownPageLabelProvider), PageLabel.tools);
+      expect(find.text('Settings page').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
