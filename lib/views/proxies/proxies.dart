@@ -11,11 +11,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'tab.dart';
 
 class ProxiesView extends ConsumerStatefulWidget {
-  const ProxiesView({super.key, this.picker = false});
+  const ProxiesView({super.key, this.picker = false, this.nodes = false});
 
   /// Leaves the bar only its search and delay test, for picking a proxy from a
   /// sheet.
   final bool picker;
+  final bool nodes;
 
   @override
   ConsumerState<ProxiesView> createState() => _ProxiesViewState();
@@ -41,16 +42,17 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
   ) {
     final appLocalizations = context.appLocalizations;
     return [
-      _optionsMenuItem(
-        glyph: AppGlyphs.appsList,
-        label: appLocalizations.style,
-        section: const PopupMenuSection(),
-        options: ProxiesType.values,
-        value: style.type,
-        textOf: (type) => type.label,
-        onSelected: (type) =>
-            _updateStyle((state) => state.copyWith(type: type)),
-      ),
+      if (!widget.nodes)
+        _optionsMenuItem(
+          glyph: AppGlyphs.appsList,
+          label: appLocalizations.style,
+          section: const PopupMenuSection(),
+          options: ProxiesType.values,
+          value: style.type,
+          textOf: (type) => type.label,
+          onSelected: (type) =>
+              _updateStyle((state) => state.copyWith(type: type)),
+        ),
       _optionsMenuItem(
         glyph: AppGlyphs.sort,
         label: appLocalizations.sort,
@@ -86,7 +88,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
         onSelected: (type) =>
             _updateStyle((state) => state.copyWith(cardType: type)),
       ),
-      if (style.type == ProxiesType.list)
+      if (widget.nodes || style.type == ProxiesType.list)
         _optionsMenuItem(
           glyph: AppGlyphs.iconTile,
           label: appLocalizations.iconStyle,
@@ -132,6 +134,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
   @override
   void initState() {
     super.initState();
+    if (widget.nodes) return;
     ref.listenManual(
       proxiesStyleSettingProvider.select(
         (state) => state.type == ProxiesType.tab,
@@ -171,12 +174,14 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
       searchActions: [if (_isTab) delay ?? locate],
       iconActions: [?delay, if (_isTab && !picker) locate],
       menuItems: picker ? const [] : _buildMenuItems(context, style),
-      title: context.appLocalizations.proxies,
+      title: widget.nodes
+          ? context.appLocalizations.nodes
+          : context.appLocalizations.proxies,
       searchState: AppBarSearchState(onSearch: _onSearch),
       body: switch (style.type) {
         _ when isUnlisted => const SizedBox.shrink(),
-        ProxiesType.tab => _tabView,
-        ProxiesType.list => const ProxiesListView(),
+        ProxiesType.tab when !widget.nodes => _tabView,
+        _ => ProxiesListView(nodes: widget.nodes),
       },
     );
   }

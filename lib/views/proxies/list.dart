@@ -9,6 +9,7 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../iris_motion.dart';
 import 'card.dart';
 import 'common.dart';
 import 'unfold.dart';
@@ -19,7 +20,9 @@ const _liftDistance = 16.0;
 const _lastRowGrowth = _headerInset - proxyGridSpacing;
 
 class ProxiesListView extends ConsumerWidget {
-  const ProxiesListView({super.key});
+  const ProxiesListView({super.key, this.nodes = false});
+
+  final bool nodes;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,9 +40,16 @@ class ProxiesListView extends ConsumerWidget {
       isSearching: isSearching,
       nullStatus: NullStatus(
         illustration: NullStatusIllustration.proxies,
-        label: appLocalizations.nullTip(appLocalizations.proxies),
+        label:
+            nodes &&
+                ref.watch(
+                      patchClashConfigProvider.select((state) => state.mode),
+                    ) ==
+                    Mode.direct
+            ? appLocalizations.actionDirectMode
+            : appLocalizations.nullTip(appLocalizations.proxies),
       ),
-      child: _GroupList(groups),
+      child: _GroupList(groups, nodes),
     );
   }
 }
@@ -47,7 +57,9 @@ class ProxiesListView extends ConsumerWidget {
 class _GroupList extends ConsumerStatefulWidget {
   final List<Group> groups;
 
-  const _GroupList(this.groups);
+  final bool nodes;
+
+  const _GroupList(this.groups, this.nodes);
 
   @override
   ConsumerState<_GroupList> createState() => _GroupListState();
@@ -73,8 +85,9 @@ class _GroupListState extends ConsumerState<_GroupList> {
 
   void _handleChange(String groupName) {
     _autoScrollToGroup(groupName);
-    final unfolded = Set.of(ref.read(unfoldSetProvider))
-      ..addOrRemove(groupName);
+    final unfolded = <String>{
+      if (!ref.read(unfoldSetProvider).contains(groupName)) groupName,
+    };
     ref.read(proxiesActionProvider.notifier).updateCurrentUnfoldSet(unfolded);
   }
 
@@ -143,12 +156,19 @@ class _GroupListState extends ConsumerState<_GroupList> {
         final gap = cardSpacingOf(context, viewMode);
         final margin = context.listInsets.margin;
         final width = max(maxWidth - margin * 2, 0.0);
-        final groupColumns = getGroupColumns(viewMode, width, gap);
+        final groupColumns = widget.nodes
+            ? 1
+            : getGroupColumns(viewMode, width, gap);
         final groupWidth = (width - gap * (groupColumns - 1)) / groupColumns;
-        final columns = getProxiesColumns(
+        final grid = getProxiesColumns(
           max(groupWidth - _headerInset * 2, 0),
           proxiesLayout,
         );
+        final columns = !widget.nodes
+            ? grid
+            : viewMode == ViewMode.mobile
+            ? 1
+            : min(3, grid);
         _columns = columns;
         _groupColumns = groupColumns;
         _gap = gap;
@@ -283,11 +303,21 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
   }
 
   void _handleUnfold(bool isExpand) {
-    UnfoldMotion.run(
-      _controller,
-      open: isExpand,
-      animate: !context.disableAnimations,
-    );
+    if (context.disableAnimations) {
+      _controller.value = isExpand ? 1 : 0;
+    } else if (isExpand) {
+      _controller.animateTo(
+        1,
+        duration: IrisMotion.expand,
+        curve: IrisMotion.enter,
+      );
+    } else {
+      _controller.animateBack(
+        0,
+        duration: IrisMotion.fast,
+        curve: IrisMotion.exit,
+      );
+    }
   }
 
   @override
@@ -558,7 +588,7 @@ class ListHeader extends ConsumerWidget {
               child: Row(
                 children: [
                   _GroupIcon(src: group.icon, name: groupName),
-                  Flexible(child: _GroupSummary(groupName: groupName)),
+                  Flexible(child: _GroupSummary(group: group)),
                 ],
               ),
             ),
@@ -566,7 +596,7 @@ class ListHeader extends ConsumerWidget {
               isExpand: isExpand,
               unfold: unfold,
               isDelayTesting: isDelayTesting,
-              groupType: group.type.name,
+              group: group,
               onScrollToSelected: () => onScrollToSelected(group),
               onDelayTest: () {
                 ref
@@ -688,9 +718,9 @@ class _GroupIcon extends ConsumerWidget {
 }
 
 class _GroupSummary extends StatelessWidget {
-  const _GroupSummary({required this.groupName});
+  const _GroupSummary({required this.group});
 
-  final String groupName;
+  final Group group;
 
   @override
   Widget build(BuildContext context) {
@@ -699,46 +729,69 @@ class _GroupSummary extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         EmojiText(
-          groupName,
+          group.name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: AppTextStyle.callout.of(context, emphasized: true),
         ),
         const SizedBox(height: 2),
-        Flexible(flex: 1, child: _SelectedProxyName(groupName: groupName)),
+        Flexible(flex: 1, child: _SelectedProxyName(group: group)),
       ],
     );
   }
 }
 
 class _SelectedProxyName extends ConsumerWidget {
-  const _SelectedProxyName({required this.groupName});
+  const _SelectedProxyName({required this.group});
 
-  final String groupName;
+  final Group group;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final proxyName = ref
-        .watch(selectedProxyNameProvider(groupName))
-        .takeFirstValid([]);
-    if (proxyName.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    return EmojiText(
-      proxyName,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: AppTextStyle.caption1.of(context, emphasized: true).toLight,
+    final member = ref.watch(selectedProxyNameProvider(group.name));
+    final node = ref
+        .watch(realSelectedProxyStateProvider(group.name))
+        .proxyName;
+    if (member == null || member.isEmpty) return const SizedBox.shrink();
+    final name = node.isEmpty || node == member ? member : '$member → $node';
+    final delay = ref.watch(
+      delayProvider(proxyName: member, testUrl: group.testUrl),
+    );
+    final result = delay == null || delay == 0
+        ? '—'
+        : delay < 0
+        ? delayFailureText(delay, context.appLocalizations)
+        : '$delay ms';
+    return Row(
+      children: [
+        Flexible(
+          child: EmojiText(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyle.caption1.of(context, emphasized: true).toLight,
+          ),
+        ),
+        if (member == node)
+          Flexible(
+            child: Text(
+              '  $result',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyle.caption1.of(context).toTabular,
+            ),
+          ),
+      ],
     );
   }
 }
 
-class _GroupActions extends StatelessWidget {
+class _GroupActions extends ConsumerWidget {
   const _GroupActions({
     required this.isExpand,
     required this.unfold,
     required this.isDelayTesting,
-    required this.groupType,
+    required this.group,
     required this.onScrollToSelected,
     required this.onDelayTest,
     required this.onToggle,
@@ -747,13 +800,18 @@ class _GroupActions extends StatelessWidget {
   final bool isExpand;
   final Animation<double> unfold;
   final bool isDelayTesting;
-  final String groupType;
+  final Group group;
   final VoidCallback onScrollToSelected;
   final VoidCallback onDelayTest;
   final VoidCallback onToggle;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final preferred = group.type.isComputedSelected
+        ? ref.watch(proxyNameProvider(group.name))
+        : null;
+    final fixed = preferred != null && preferred.isNotEmpty;
+    final strings = context.appLocalizations;
     return TonalButtonTheme(
       size: TonalButtonSize.compact,
       child: Row(
@@ -762,6 +820,16 @@ class _GroupActions extends StatelessWidget {
             TonalButtonGroup(
               size: TonalButtonSize.compact,
               children: [
+                if (fixed)
+                  IconButton(
+                    tooltip: strings.auto,
+                    onPressed: () {
+                      final actions = ref.read(proxiesActionProvider.notifier);
+                      actions.updateCurrentGroupName(group.name);
+                      actions.changeProxyDebounce(group.name, '');
+                    },
+                    icon: const NeonIcon(AppGlyphs.refresh),
+                  ),
                 IconButton(
                   tooltip: context.appLocalizations.scrollToSelected,
                   onPressed: onScrollToSelected,
@@ -779,7 +847,9 @@ class _GroupActions extends StatelessWidget {
             )
           else
             Text(
-              groupType,
+              group.type.isComputedSelected
+                  ? (fixed ? strings.preferred : strings.auto)
+                  : group.type.name,
               style: AppTextStyle.caption1
                   .of(context, emphasized: true)
                   .toLight,

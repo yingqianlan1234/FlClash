@@ -121,6 +121,44 @@ class ProxyCard extends ConsumerWidget {
           checked: pinned,
           onPressed: () => _handleSelect(ref),
         ),
+      PopupMenuItem(
+        glyph: AppGlyphs.info,
+        label: appLocalizations.details(appLocalizations.nodes),
+        onPressed: () => showNestedSheet<void>(
+          context,
+          builder: (_) => Scaffold(
+            title: proxy.name,
+            body: Builder(
+              builder: (context) => ListView(
+                padding: context.listInsets.page().copyWith(
+                  top: context.contentTopPadding,
+                ),
+                children: [
+                  generateSection(
+                    title: groupName,
+                    items: [
+                      ListItem(
+                        title: Text(proxy.name),
+                        subtitle: Text(proxy.type),
+                      ),
+                      if (proxy.providerName case final source?)
+                        ListItem(title: Text(source)),
+                      ListItem(
+                        title: Text(appLocalizations.delayTest),
+                        trailing: _DelayText(
+                          proxy: proxy,
+                          testUrl: testUrl,
+                          alignment: Alignment.centerRight,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
       if (addable)
         PopupMenuItem(
           glyph: AppGlyphs.listAdd,
@@ -364,7 +402,10 @@ class _DelayTextState extends ConsumerState<_DelayText> {
                     height: slot,
                     width: slot,
                     child: _withFocusRing(context, switch (phase) {
-                      DelayTestPhase.running => ActivityIndicator(size: slot),
+                      DelayTestPhase.running =>
+                        context.disableAnimations
+                            ? NeonIcon(AppGlyphs.speed, size: slot)
+                            : ActivityIndicator(size: slot),
                       DelayTestPhase.queued => GlyphIcon(
                         AppGlyphs.clock,
                         size: slot,

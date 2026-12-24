@@ -238,7 +238,7 @@ Set<String> unfoldSet(Ref ref) {
   final unfoldSet = ref.watch(
     currentProfileProvider.select((state) => state?.unfoldSet ?? {}),
   );
-  return unfoldSet;
+  return unfoldSet.length > 1 ? {unfoldSet.first} : unfoldSet;
 }
 
 @riverpod
