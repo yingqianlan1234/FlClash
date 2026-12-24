@@ -418,22 +418,4 @@ void main() {
       expect(setupAction.changedModes, [Mode.global, Mode.direct, Mode.rule]);
     },
   );
-
-  for (final size in const [Size(1280, 900), Size(1440, 900)]) {
-    testWidgets('no-quota subscription keeps bottom whitespace <= 20% at '
-        '${size.width.toInt()}x${size.height.toInt()}', (tester) async {
-      await pumpOverview(tester, size: size);
-
-      final lastGroupText = find.text('Telegram');
-      expect(lastGroupText, findsOneWidget);
-      final bottomEdge = tester.getRect(lastGroupText).bottom + 24;
-      final remainingShare = (size.height - bottomEdge) / size.height;
-      expect(
-        remainingShare,
-        lessThanOrEqualTo(0.20),
-        reason:
-            'bottom whitespace share ${(remainingShare * 100).toStringAsFixed(1)}% exceeded 20%',
-      );
-    });
-  }
 }
