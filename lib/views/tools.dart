@@ -23,6 +23,7 @@ import 'connection/requests.dart';
 import 'dashboard/widgets/memory_info.dart';
 import 'dashboard/widgets/service_status_sheet.dart';
 import 'developer.dart';
+import 'iris_motion.dart';
 import 'disclaimer.dart';
 import 'theme.dart';
 
@@ -35,6 +36,58 @@ class ToolsView extends ConsumerStatefulWidget {
 
 class _ToolViewState extends ConsumerState<ToolsView> {
   late final ScrollController _controller;
+  final _expanded = <String>{};
+
+  Widget _domain(
+    String id,
+    String title,
+    List<Widget> primary, {
+    List<Widget> more = const [],
+    String? footer,
+  }) {
+    final open = _expanded.contains(id);
+    final strings = context.appLocalizations;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ListHeader(title: title),
+        generateGroup([
+          ...primary,
+          if (more.isNotEmpty)
+            Semantics(
+              expanded: open,
+              child: ListItem(
+                title: Text(open ? strings.showLess : strings.showMore),
+                trailing: AnimatedRotation(
+                  turns: open ? 0.5 : 0,
+                  duration: context.motionDuration(
+                    open ? IrisMotion.expand : IrisMotion.fast,
+                  ),
+                  curve: open ? IrisMotion.enter : IrisMotion.exit,
+                  child: const GlyphIcon(Glyphs.caretDown, size: 14),
+                ),
+                onTap: () => setState(() {
+                  if (open) {
+                    _expanded.remove(id);
+                  } else {
+                    _expanded.add(id);
+                  }
+                }),
+              ),
+            ),
+        ]),
+        if (more.isNotEmpty)
+          IrisDisclosure(
+            open: open,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: generateGroup(more),
+            ),
+          ),
+        if (footer != null) ListFooter(text: footer, last: true),
+      ],
+    );
+  }
 
   @override
   void initState() {
@@ -69,12 +122,18 @@ class _ToolViewState extends ConsumerState<ToolsView> {
   }
 
   Widget _buildNavigationMenuItem(NavigationItem navigationItem) {
+    final profile = navigationItem.label == PageLabel.profiles
+        ? ref.watch(
+            currentProfileProvider.select((profile) => profile?.realLabel),
+          )
+        : null;
     return ListItem.open(
       leading: NeonIcon(navigationItem.glyph),
       title: Text(navigationItem.label.label),
-      subtitle:
-          navigationItem.label == PageLabel.logs &&
-              !ref.watch(appSettingProvider.select((state) => state.openLogs))
+      subtitle: profile != null
+          ? Text(profile, maxLines: 1, overflow: TextOverflow.ellipsis)
+          : navigationItem.label == PageLabel.logs &&
+                !ref.watch(appSettingProvider.select((state) => state.openLogs))
           ? Text(
               '${context.appLocalizations.logcat} · ${context.appLocalizations.disabled}',
             )
@@ -86,9 +145,10 @@ class _ToolViewState extends ConsumerState<ToolsView> {
 
   Widget _diagnostics(List<NavigationItem> navigation, bool capture) {
     final strings = context.appLocalizations;
-    return generateSection(
-      title: strings.memoryDiagnostics,
-      items: [
+    return _domain(
+      'diagnostics',
+      strings.memoryDiagnostics,
+      [
         for (final item in navigation)
           if (item.label == PageLabel.logs) _buildNavigationMenuItem(item),
         logCaptureSwitch(),
@@ -97,6 +157,16 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           title: Text(strings.serviceStatus),
           onTap: () => showServiceStatusSheet(context),
         ),
+        ListItem.open(
+          leading: const GlyphIcon(AppGlyphs.eye),
+          title: Text(strings.httpCapture),
+          subtitle: Text(
+            capture ? strings.httpCaptureMemoryOnly : strings.httpCaptureOff,
+          ),
+          widget: const _CaptureSettings(),
+        ),
+      ],
+      more: [
         ListItem(
           leading: const GlyphIcon(AppGlyphs.memory),
           title: Text(strings.memoryInfo),
@@ -109,14 +179,6 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           leading: const NeonIcon(AppGlyphs.connections),
           title: Text(strings.dnsQueries),
           widget: const RequestsView(entry: RequestsEntry.dns),
-        ),
-        ListItem.open(
-          leading: const GlyphIcon(AppGlyphs.eye),
-          title: Text(strings.httpCapture),
-          subtitle: Text(
-            capture ? strings.httpCaptureMemoryOnly : strings.httpCaptureOff,
-          ),
-          widget: const _CaptureSettings(),
         ),
       ],
     );
@@ -145,76 +207,124 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       ),
     );
 
-    final items = [
-      generateSection(
-        title: strings.networkTakeover,
-        items: [
-          if (system.isAndroid) const VPNItem(),
-          if (system.isDesktop) ...const [SystemProxyItem(), TUNItem()],
-          if (config.lan) lanSwitch(),
-          if (config.controller) controllerSwitch(),
-          if (config.decrypt) const MitmEnableItem(),
-          _NetworkItem(overrides: config.tun),
-          if (system.isAndroid) const _AccessItem(),
-          _DnsItem(overrides: config.dns),
-          if (config.general > 0)
-            ListItem.open(
-              leading: const NeonIcon(AppGlyphs.warning),
-              title: Text(
-                '${strings.overrideEntries} · ${strings.general} (${config.general})',
-              ),
-              widget: const GeneralView(),
-            ),
-        ],
-      ),
-      generateSection(
-        title: strings.subscriptionInfo,
-        items: [
-          const _BackupItem(),
-          for (final item in navigation)
-            if (item.label == PageLabel.profiles)
-              _buildNavigationMenuItem(item),
-        ],
-      ),
-      _diagnostics(navigation, config.capture),
-      generateSection(
-        title: strings.app,
-        items: [
-          const _GeneralItem(),
-          const _ThemeItem(),
-          const _LocaleItem(),
-          if (system.isDesktop) const _HotkeyItem(),
-          const _InfoItem(),
-          const _DisclaimerItem(),
-        ],
-      ),
-      generateSection(
-        title: strings.resourcesAdvanced,
-        footer: ref.watch(initProvider)
-            ? '$appDisplayName · ${installedVersionLabel(globalState.packageInfo.version)}'
-            : null,
-        last: true,
-        items: [
-          for (final item in navigation)
-            if (item.label != PageLabel.profiles &&
-                item.label != PageLabel.logs)
-              _buildNavigationMenuItem(item),
-          const TailscaleEntry(),
-          if (developerMode) const _DeveloperItem(),
-        ],
-      ),
+    final sensitive = [
+      if (config.lan) lanSwitch(),
+      if (config.controller) controllerSwitch(),
+      if (config.decrypt) const MitmEnableItem(),
     ];
+    final takeover = _domain('network', strings.networkTakeover, [
+      if (system.isAndroid) const VPNItem(),
+      if (system.isDesktop) ...const [SystemProxyItem(), TUNItem()],
+      _NetworkItem(overrides: config.tun),
+      if (system.isAndroid) const _AccessItem(),
+      _DnsItem(overrides: config.dns),
+      if (config.general > 0)
+        ListItem.open(
+          leading: const NeonIcon(AppGlyphs.warning),
+          title: Text(
+            '${strings.overrideEntries} · ${strings.general} (${config.general})',
+          ),
+          widget: const GeneralView(),
+        )
+      else
+        const _GeneralItem(),
+    ]);
+    final subscription = _domain('profiles', strings.subscriptionInfo, [
+      for (final item in navigation)
+        if (item.label == PageLabel.profiles) _buildNavigationMenuItem(item),
+      const _BackupItem(),
+    ]);
+    final diagnostics = _diagnostics(navigation, config.capture);
+    final preferences = _domain(
+      'preferences',
+      strings.app,
+      [const _ThemeItem(), const _LocaleItem()],
+      more: [
+        if (system.isDesktop) const _HotkeyItem(),
+        const _InfoItem(),
+        const _DisclaimerItem(),
+      ],
+    );
+    final advanced = _domain(
+      'advanced',
+      strings.resourcesAdvanced,
+      [
+        for (final item in navigation)
+          if (item.label != PageLabel.profiles && item.label != PageLabel.logs)
+            _buildNavigationMenuItem(item),
+        const TailscaleEntry(),
+        if (developerMode) const _DeveloperItem(),
+      ],
+      footer: ref.watch(initProvider)
+          ? '$appDisplayName · ${installedVersionLabel(globalState.packageInfo.version)}'
+          : null,
+    );
+    final alert = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            spacing: 8,
+            children: [
+              if (sensitive.isNotEmpty)
+                GlyphIcon(
+                  AppGlyphs.warning,
+                  size: 16,
+                  color: context.colorScheme.error,
+                ),
+              Expanded(
+                child: Text(
+                  sensitive.isEmpty
+                      ? '${strings.allowLan} · ${strings.httpsDecryption} · ${strings.externalController}   —   ${strings.disabled}'
+                      : '${strings.serviceStatus}  ·  ${sensitive.length}',
+                  style: AppTextStyle.footnote
+                      .of(context, emphasized: sensitive.isNotEmpty)
+                      .copyWith(
+                        color: sensitive.isEmpty
+                            ? context.colorScheme.onSurfaceVariant
+                            : context.colorScheme.error,
+                      ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (sensitive.isNotEmpty) generateGroup(sensitive),
+      ],
+    );
     return Scaffold(
       title: strings.settings,
       isLoading: ref.watch(loadingProvider(LoadingTag.mitm)),
-      body: Builder(
-        builder: (context) => SectionsView.builder(
-          key: toolsStoreKey,
-          controller: _controller,
-          itemCount: items.length,
-          itemBuilder: (_, index) => items[index],
-          bottom: 20,
-        ),
+      body: WidthBuilder(
+        builder: (context, width) {
+          final items = [
+            alert,
+            if (width >= 900)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 16,
+                children: [
+                  Expanded(child: Column(children: [takeover, subscription])),
+                  Expanded(child: Column(children: [diagnostics, preferences])),
+                ],
+              )
+            else ...[
+              takeover,
+              subscription,
+              diagnostics,
+              preferences,
+            ],
+            advanced,
+          ];
+          return SectionsView.builder(
+            key: toolsStoreKey,
+            controller: _controller,
+            itemCount: items.length,
+            itemBuilder: (_, index) => items[index],
+            bottom: 20,
+          );
+        },
       ),
     );
   }
