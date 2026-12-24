@@ -92,6 +92,11 @@ class _ProfileDetailSheetState extends ConsumerState<ProfileDetailSheet>
     return Scaffold(
       title: profile.realLabel,
       iconActions: [
+        IconButtonData(
+          glyph: AppGlyphs.profiles,
+          tooltip: appLocalizations.profiles,
+          onPressed: () => showProfilesSheet(context),
+        ),
         if (profile.type == ProfileType.url)
           IconButtonData(
             glyph: AppGlyphs.sync,
@@ -116,12 +121,6 @@ class _ProfileDetailSheetState extends ConsumerState<ProfileDetailSheet>
               slivers: [
                 SliverList.list(
                   children: [
-                    _StatsGrid(
-                      stats: switch (configCounts) {
-                        final counts? => profileStatsOf(counts, providers),
-                        null => null,
-                      },
-                    ),
                     if (subscriptionInfo != null && subscriptionInfo.total > 0)
                       generateSection(
                         title: appLocalizations.subscriptionInfo,
@@ -148,6 +147,12 @@ class _ProfileDetailSheetState extends ConsumerState<ProfileDetailSheet>
                             value: Text(scriptLabel ?? appLocalizations.none),
                           ),
                       ],
+                    ),
+                    _StatsGrid(
+                      stats: switch (configCounts) {
+                        final counts? => profileStatsOf(counts, providers),
+                        null => null,
+                      },
                     ),
                   ],
                 ),
