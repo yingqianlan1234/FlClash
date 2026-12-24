@@ -364,7 +364,15 @@ void main() {
       tester,
       const RequestsView(entry: RequestsEntry.activeConnections),
     );
-    expect(shownStatusText(tester), 'Active 0');
+    final tabs = find.byType(SegmentedControl<ConnectionStatus>);
+    final control = tester.widget<SegmentedControl<ConnectionStatus>>(tabs);
+    expect(control.value, ConnectionStatus.active);
+    expect(control.segments, [
+      (ConnectionStatus.all, 'All 0'),
+      (ConnectionStatus.active, 'Active 0'),
+      (ConnectionStatus.closed, 'Closed 0'),
+      (ConnectionStatus.failed, 'Failed 0'),
+    ]);
     await pickOrder(tester, 'Time', 'Total traffic');
 
     expect(saved().segment, RequestsSegment.dns);
@@ -382,7 +390,12 @@ void main() {
     );
     expect(savedConnections(), refiltered);
 
-    await pickStatus(tester, 'All 0');
+    await tester.tap(find.descendant(of: tabs, matching: find.text('All 0')));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<SegmentedControl<ConnectionStatus>>(tabs).value,
+      ConnectionStatus.all,
+    );
     expect(savedConnections(), refiltered.copyWith(status: 'all'));
 
     await close(tester);
