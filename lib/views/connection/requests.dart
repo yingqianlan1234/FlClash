@@ -28,12 +28,14 @@ class RequestsView extends ConsumerStatefulWidget {
 
   /// What the page opens on, in place of what was last picked on it.
   final RequestsEntry? entry;
+  final bool openCapture;
   final MitmQuery? httpQuery;
 
   const RequestsView({
     super.key,
     this.scrollController,
     this.entry,
+    this.openCapture = false,
     @visibleForTesting this.httpQuery,
   });
 
@@ -53,9 +55,10 @@ class _RequestsViewState extends ConsumerState<RequestsView>
   ProviderSubscription<bool>? _httpVisibilitySubscription;
 
   var _query = '';
-  late var _segment =
-      widget.entry?.segment ??
-      ref.read(appSettingProvider).requestsView.segment;
+  late var _segment = widget.openCapture
+      ? RequestsSegment.http
+      : widget.entry?.segment ??
+            ref.read(appSettingProvider).requestsView.segment;
 
   /// Each segment shown so far, kept as it was left while another shows.
   final _bodies = <RequestsSegment, Widget>{};

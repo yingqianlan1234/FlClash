@@ -261,6 +261,30 @@ ConfigToggleItem _appSettingToggle({
   );
 }
 
+ConfigToggleItem lanSwitch() => _clashToggle(
+  title: (l) => l.allowLan,
+  select: (state) => state.allowLan,
+  update: (state, value) => state.copyWith(allowLan: value),
+);
+
+ConfigToggleItem controllerSwitch() => _clashToggle(
+  title: (l) => l.externalController,
+  select: (state) => state.externalController == ExternalControllerStatus.open,
+  update: (state, value) => state
+      .copyWith(
+        externalController: value
+            ? ExternalControllerStatus.open
+            : ExternalControllerStatus.close,
+      )
+      .ensureControllerSecret(),
+);
+
+ConfigToggleItem logCaptureSwitch() => _appSettingToggle(
+  title: (l) => l.logcat,
+  select: (state) => state.openLogs,
+  update: (state, value) => state.copyWith(openLogs: value),
+);
+
 class GeneralView extends ConsumerWidget {
   const GeneralView({super.key});
 
@@ -314,23 +338,8 @@ class GeneralView extends ConsumerWidget {
   }) {
     return [
       const PortItem(),
-      _clashToggle(
-        title: (l) => l.allowLan,
-        select: (state) => state.allowLan,
-        update: (state, value) => state.copyWith(allowLan: value),
-      ),
-      _clashToggle(
-        title: (l) => l.externalController,
-        select: (state) =>
-            state.externalController == ExternalControllerStatus.open,
-        update: (state, value) => state
-            .copyWith(
-              externalController: value
-                  ? ExternalControllerStatus.open
-                  : ExternalControllerStatus.close,
-            )
-            .ensureControllerSecret(),
-      ),
+      lanSwitch(),
+      controllerSwitch(),
       if (externalController) ...[
         const ExternalControllerSecretItem(),
         _clashToggle(
@@ -397,16 +406,6 @@ class GeneralView extends ConsumerWidget {
     ];
   }
 
-  List<Widget> _logItems() {
-    return [
-      _appSettingToggle(
-        title: (l) => l.logcat,
-        select: (state) => state.openLogs,
-        update: (state, value) => state.copyWith(openLogs: value),
-      ),
-    ];
-  }
-
   @override
   Widget build(BuildContext context, ref) {
     final appLocalizations = context.appLocalizations;
@@ -455,8 +454,7 @@ class GeneralView extends ConsumerWidget {
           ),
           generateSection(
             title: appLocalizations.logsAndDiagnostics,
-            items: _logItems(),
-            footer: appLocalizations.logcatDesc,
+            items: [logCaptureSwitch()],
             last: true,
           ),
         ],

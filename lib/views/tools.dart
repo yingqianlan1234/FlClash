@@ -17,6 +17,10 @@ import 'config/dns.dart';
 import 'config/mitm.dart';
 import 'config/network.dart';
 import 'config/tailscale.dart';
+import 'connection/http_capture.dart';
+import 'connection/requests.dart';
+import 'dashboard/widgets/memory_info.dart';
+import 'dashboard/widgets/service_status_sheet.dart';
 import 'developer.dart';
 import 'disclaimer.dart';
 import 'theme.dart';
@@ -47,65 +51,134 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     return ListItem.open(
       leading: NeonIcon(navigationItem.glyph),
       title: Text(navigationItem.label.label),
+      subtitle:
+          navigationItem.label == PageLabel.logs &&
+              !ref.watch(appSettingProvider.select((state) => state.openLogs))
+          ? Text(
+              '${context.appLocalizations.logcat} · ${context.appLocalizations.disabled}',
+            )
+          : null,
       builder: navigationItem.builder,
       forceFull: navigationItem.modes.contains(NavigationItemMode.moreFull),
     );
   }
 
-  Widget _getOtherList(bool enableDeveloperMode) {
-    return generateSection(
-      title: context.appLocalizations.other,
-      items: [
-        const _DisclaimerItem(),
-        if (enableDeveloperMode) const _DeveloperItem(),
-        const _InfoItem(),
-      ],
-    );
-  }
-
-  Widget _getCoreList() {
-    return generateSection(
-      title: context.appLocalizations.coreGroup,
-      items: [
-        const _NetworkItem(),
-        const _DnsItem(),
-        if (system.isAndroid) const _AccessItem(),
-        const TailscaleEntry(),
-      ],
-    );
-  }
-
-  Widget _getSettingList() {
-    return generateSection(
-      title: context.appLocalizations.settings,
-      items: [
-        const _LocaleItem(),
-        const _ThemeItem(),
-        if (system.isDesktop) const _HotkeyItem(),
-        const _BackupItem(),
-        const _GeneralItem(),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    final strings = context.appLocalizations;
     final developerMode = ref.watch(
       appSettingProvider.select((state) => state.developerMode),
     );
     final navigation = ref
         .watch(moreToolsSelectorStateProvider)
         .navigationItems;
+    final config = ref.watch(
+      patchClashConfigProvider.select(
+        (state) => (
+          lan: state.allowLan,
+          controller: state.externalController == ExternalControllerStatus.open,
+          dns: state.dnsOverrideKeys.length,
+          tun: state.tunOverrideKeys.length,
+          general: state.generalOverrideKeys.length,
+          decrypt: state.mitm.enable,
+          capture: state.mitm.capturesHttp,
+        ),
+      ),
+    );
+
     final items = [
-      if (navigation.isNotEmpty)
-        generateSection(items: navigation.map(_buildNavigationMenuItem)),
-      _getCoreList(),
-      const MitmSection(),
-      _getSettingList(),
-      _getOtherList(developerMode),
+      generateSection(
+        title: strings.networkTakeover,
+        items: [
+          if (system.isAndroid) const VPNItem(),
+          if (system.isDesktop) ...const [SystemProxyItem(), TUNItem()],
+          if (config.lan) lanSwitch(),
+          if (config.controller) controllerSwitch(),
+          if (config.decrypt) const MitmEnableItem(),
+          _NetworkItem(overrides: config.tun),
+          if (system.isAndroid) const _AccessItem(),
+          _DnsItem(overrides: config.dns),
+          if (config.general > 0)
+            ListItem.open(
+              leading: const NeonIcon(AppGlyphs.warning),
+              title: Text(
+                '${strings.overrideEntries} · ${strings.general} (${config.general})',
+              ),
+              widget: const GeneralView(),
+            ),
+        ],
+      ),
+      generateSection(
+        title: strings.subscriptionInfo,
+        items: [
+          const _BackupItem(),
+          for (final item in navigation)
+            if (item.label == PageLabel.profiles)
+              _buildNavigationMenuItem(item),
+        ],
+      ),
+      generateSection(
+        title: strings.memoryDiagnostics,
+        items: [
+          for (final item in navigation)
+            if (item.label == PageLabel.logs) _buildNavigationMenuItem(item),
+          logCaptureSwitch(),
+          ListItem(
+            leading: const NeonIcon(AppGlyphs.signal),
+            title: Text(strings.serviceStatus),
+            onTap: () => showServiceStatusSheet(context),
+          ),
+          ListItem(
+            leading: const GlyphIcon(AppGlyphs.memory),
+            title: Text(strings.memoryInfo),
+            onTap: () => showNestedSheet<void>(
+              context,
+              builder: (_) =>
+                  MemoryDetailSheet(coreInProcess: system.isAndroid),
+            ),
+          ),
+          ListItem.open(
+            leading: const NeonIcon(AppGlyphs.connections),
+            title: Text(strings.dnsQueries),
+            widget: const RequestsView(entry: RequestsEntry.dns),
+          ),
+          ListItem.open(
+            leading: const GlyphIcon(AppGlyphs.eye),
+            title: Text(strings.httpCapture),
+            subtitle: Text(
+              config.capture
+                  ? strings.httpCaptureMemoryOnly
+                  : strings.httpCaptureOff,
+            ),
+            widget: const _CaptureSettings(),
+          ),
+        ],
+      ),
+      generateSection(
+        title: strings.app,
+        items: [
+          const _GeneralItem(),
+          const _ThemeItem(),
+          const _LocaleItem(),
+          if (system.isDesktop) const _HotkeyItem(),
+          const _InfoItem(),
+          const _DisclaimerItem(),
+        ],
+      ),
+      generateSection(
+        title: strings.resourcesAdvanced,
+        items: [
+          for (final item in navigation)
+            if (item.label != PageLabel.profiles &&
+                item.label != PageLabel.logs)
+              _buildNavigationMenuItem(item),
+          const TailscaleEntry(),
+          if (developerMode) const _DeveloperItem(),
+        ],
+      ),
     ];
     return Scaffold(
-      title: context.appLocalizations.tools,
+      title: strings.settings,
       isLoading: ref.watch(loadingProvider(LoadingTag.mitm)),
       body: Builder(
         builder: (context) => SectionsView.builder(
@@ -115,6 +188,38 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           itemBuilder: (_, index) => items[index],
           bottom: 20,
         ),
+      ),
+    );
+  }
+}
+
+class _CaptureSettings extends ConsumerWidget {
+  const _CaptureSettings();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = context.appLocalizations;
+    final mitm = ref.watch(
+      patchClashConfigProvider.select((state) => state.mitm),
+    );
+    return Scaffold(
+      title: strings.httpCapture,
+      menuItems: mitm.enable
+          ? httpCaptureMenuItems(ref, strings, mitm: mitm)
+          : const [],
+      body: SectionsView(
+        children: [
+          const MitmSection(),
+          if (mitm.capturesHttp)
+            generateSection(
+              items: [
+                ListItem.open(
+                  title: Text(strings.httpCapture),
+                  widget: const RequestsView(openCapture: true),
+                ),
+              ],
+            ),
+        ],
       ),
     );
   }
@@ -219,7 +324,8 @@ class _GeneralItem extends StatelessWidget {
 }
 
 class _NetworkItem extends StatelessWidget {
-  const _NetworkItem();
+  const _NetworkItem({required this.overrides});
+  final int overrides;
 
   @override
   Widget build(BuildContext context) {
@@ -227,19 +333,26 @@ class _NetworkItem extends StatelessWidget {
     return ListItem.open(
       leading: const GlyphIcon(AppGlyphs.key),
       title: Text(title),
+      subtitle: overrides == 0
+          ? null
+          : Text('${context.appLocalizations.overrideEntries} · $overrides'),
       widget: BaseScaffold(title: title, body: const NetworkListView()),
     );
   }
 }
 
 class _DnsItem extends StatelessWidget {
-  const _DnsItem();
+  const _DnsItem({required this.overrides});
+  final int overrides;
 
   @override
   Widget build(BuildContext context) {
     return ListItem.open(
       leading: const GlyphIcon(AppGlyphs.dns),
       title: const Text('DNS'),
+      subtitle: overrides == 0
+          ? null
+          : Text('${context.appLocalizations.overrideEntries} · $overrides'),
       widget: const DnsView(),
     );
   }

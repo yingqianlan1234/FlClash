@@ -101,6 +101,13 @@ void main() {
       );
       await tester.pump();
 
+      if (entry.value == MitmOptionsView) {
+        final capture = find.text('HTTP capture');
+        await tester.ensureVisible(capture);
+        await tester.tap(capture);
+        await tester.pumpAndSettle();
+        expect(find.byType(MitmSection), findsOneWidget);
+      }
       final target = find.text(entry.key);
       for (var i = 0; i < 10 && target.evaluate().isEmpty; i++) {
         await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
