@@ -188,7 +188,7 @@ class DetailHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final compact = ViewScope.isMobileOf(context);
     return Row(
-      spacing: compact ? 14 : 16,
+      spacing: compact ? 12 : 16,
       children: [
         ?well?.call(compact ? 40 : 48),
         Expanded(
@@ -206,7 +206,9 @@ class DetailHeader extends StatelessWidget {
               DefaultTextStyle.merge(
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: context.listSubtitleStyle.toTabular,
+                style: context.listSubtitleStyle.toTabular.copyWith(
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
                 child: subtitle,
               ),
             ],

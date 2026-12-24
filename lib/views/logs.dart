@@ -68,11 +68,9 @@ ConditionFilterController<Log, _LogStatus> _logFilters() =>
       conditionTip: () => '',
     );
 
-const _cellInset = 10.0;
+const _cellInset = 12.0;
 
 const _tableRowHeight = 40.0;
-
-const _tableCorner = 12.0;
 
 @immutable
 class LogTable {
@@ -414,7 +412,7 @@ class _LogTableHeader extends StatelessWidget {
     final style = AppTextStyle.footnote
         .of(context, emphasized: true)
         .copyWith(color: context.colorScheme.onSurfaceVariant);
-    final shape = AppShape.all(_tableCorner);
+    const shape = AppShape.md;
     return DecoratedBox(
       decoration: ShapeDecoration(
         color: context.raisedSurfaceLevel.colorOf(context.colorScheme),
@@ -500,7 +498,7 @@ class LogItem extends StatelessWidget {
   }
 
   Widget _buildCells(BuildContext context, LogTable table) {
-    final secondary = AppTextStyle.subheadline
+    final secondary = AppTextStyle.footnote
         .of(context)
         .copyWith(color: context.colorScheme.onSurfaceVariant);
     final payload = log.parsed;
@@ -508,7 +506,7 @@ class LogItem extends StatelessWidget {
       fill: striped
           ? context.raisedSurfaceLevel.colorOf(context.colorScheme)
           : const Color(0x00000000),
-      shape: AppShape.all(_tableCorner),
+      shape: AppShape.md,
       onPressed: onPressed,
       child: DefaultTextStyle.merge(
         style: AppTextStyle.subheadline.of(context),
@@ -538,7 +536,7 @@ class LogItem extends StatelessWidget {
   }
 
   Widget _buildLines(BuildContext context) {
-    final secondary = AppTextStyle.caption1
+    final secondary = AppTextStyle.footnote
         .of(context)
         .copyWith(color: context.colorScheme.onSurfaceVariant);
     final payload = log.parsed;

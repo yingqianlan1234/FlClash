@@ -19,12 +19,13 @@ class SettingTextCard extends StatelessWidget {
       onPressed: onPressed,
       isSelected: isSelected,
       fillsSelection: true,
+      radius: AppCorner.md,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Text(
           text,
           style: AppTextStyle.subheadline
-              .of(context)
+              .of(context, emphasized: isSelected == true)
               .copyWith(
                 color: isSelected == true
                     ? context.colorScheme.onPrimary

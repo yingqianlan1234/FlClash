@@ -377,7 +377,7 @@ class _Throughput extends ConsumerWidget {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Row(
-                    spacing: 5,
+                    spacing: 4,
                     children: [
                       NeonIcon(
                         AppGlyphs.trafficDown,
@@ -436,7 +436,7 @@ class _Routing extends StatelessWidget {
     return DashboardCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 9,
+        spacing: 8,
         children: [
           DashboardCardHeader(
             glyph: AppGlyphs.connections,
@@ -473,7 +473,7 @@ class _Routing extends StatelessWidget {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Row(
-              spacing: 14,
+              spacing: 12,
               children: [
                 for (final (label, count, color) in groups)
                   Row(

@@ -332,7 +332,7 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
       sliver: SliverGrid(
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: columns,
-          crossAxisSpacing: 8,
+          crossAxisSpacing: proxyGridSpacing,
           mainAxisExtent: extent,
         ),
         delegate: SliverChildBuilderDelegate(

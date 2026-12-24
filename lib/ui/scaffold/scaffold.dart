@@ -660,7 +660,7 @@ class ScaffoldState extends State<Scaffold>
           centerTitle: isCompact,
           titleTextStyle: compactTitle
               ? AppTextStyle.headline.of(context)
-              : AppTextStyle.pageTitle.of(context),
+              : AppTextStyle.pageTitle.of(context, emphasized: true),
           leading: hidesBar
               ? null
               : underField(searchLeading, _leadingUnderSearch),

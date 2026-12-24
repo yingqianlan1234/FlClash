@@ -382,7 +382,10 @@ class ProfileItem extends ConsumerWidget {
           : LastUpdateTimeText(
               key: const ValueKey('lastUpdate'),
               lastUpdateDate: profile.lastUpdateDate,
-              style: AppTextStyle.footnote.of(context).toLighter,
+              style: AppTextStyle.footnote
+                  .of(context)
+                  .toTabular
+                  .copyWith(color: context.colorScheme.onSurfaceVariant),
               compact: true,
             ),
     );
@@ -533,7 +536,7 @@ class ProfileItem extends ConsumerWidget {
       menuBuilder: isUpdating ? null : (context) => _menuItems(context, ref),
       child: Card(
         enterActionsOnRight: true,
-        radius: AppCorner.xl,
+        radius: AppCorner.lg,
         isSelected: isSelected,
         onPressed: () {
           onChanged(profile.id);
@@ -559,7 +562,9 @@ class ProfileItem extends ConsumerWidget {
           ),
           subtitle: Text(
             _subtitle(context),
-            style: AppTextStyle.footnote.of(context).toLighter,
+            style: AppTextStyle.footnote
+                .of(context)
+                .copyWith(color: context.colorScheme.onSurfaceVariant),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

@@ -236,6 +236,7 @@ class ListItem<T> extends StatelessWidget {
   }) {
     trailing ??= this.trailing;
     final insets = context.listInsets;
+    final gap = horizontalTitleGap ?? 12.0;
     final padding =
         this.padding ??
         EdgeInsetsDirectional.only(
@@ -255,7 +256,7 @@ class ListItem<T> extends StatelessWidget {
           subtitle: subtitle,
           trailing: trailing,
           contentPadding: padding,
-          horizontalTitleGap: horizontalTitleGap,
+          horizontalTitleGap: gap,
           minVerticalPadding: minVerticalPadding,
           alignment: alignment,
           minHeight: minTileHeight,
@@ -270,7 +271,7 @@ class ListItem<T> extends StatelessWidget {
       subtitle: subtitle,
       trailing: trailing,
       padding: padding,
-      horizontalTitleGap: horizontalTitleGap,
+      horizontalTitleGap: gap,
       minVerticalPadding: minVerticalPadding,
       minHeight: minTileHeight,
       alignment: alignment,

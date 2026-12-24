@@ -43,7 +43,6 @@ class IrisOverview extends ConsumerWidget {
         ? null
         : ref.watch(realSelectedProxyStateProvider(group.name)).proxyName;
     final strings = context.appLocalizations;
-    final scheme = context.colorScheme;
     final target =
         active &&
             !paused &&
@@ -91,7 +90,7 @@ class IrisOverview extends ConsumerWidget {
                 delay: delay,
               );
               final map = _ExitMap(key: ValueKey(target), node: target);
-              final line = Container(height: 1, color: scheme.outlineVariant);
+              const line = Divider(height: 1);
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -225,7 +224,7 @@ class IrisOverview extends ConsumerWidget {
                       : delay < 0
                       ? delayFailureText(delay, strings)
                       : '$delay ms',
-                  style: DashboardText.label(context),
+                  style: DashboardText.label(context).toTabular,
                 ),
               ],
             ),
@@ -241,10 +240,10 @@ class IrisOverview extends ConsumerWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(
-          spacing: 10,
+          spacing: 12,
           children: [
             NeonIcon(
-              AppGlyphs.dashboard,
+              AppGlyphs.profiles,
               size: 18,
               color: context.colorScheme.onSurfaceVariant,
             ),

@@ -25,7 +25,7 @@ double get ruleItemHeight =>
 class RuleItem extends StatelessWidget {
   static const _targetMaxWidthFactor = 0.5;
   static const _targetMinWidthFactor = 0.3;
-  static const _labelTargetGap = 16.0;
+  static const _labelTargetGap = 12.0;
 
   final bool isSelected;
   final bool isEditing;
@@ -148,8 +148,8 @@ class RuleItem extends StatelessWidget {
                             rule.realTarget!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: AppTextStyle.subheadline
-                                .of(context)
+                            style: AppTextStyle.footnote
+                                .of(context, emphasized: true)
                                 .toJetBrainsMono
                                 .copyWith(color: checkResult.color),
                           ),

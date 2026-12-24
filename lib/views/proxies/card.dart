@@ -68,7 +68,7 @@ class ProxyCard extends ConsumerWidget {
           proxy.name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: AppTextStyle.subheadline.of(context),
+          style: AppTextStyle.subheadline.of(context, emphasized: true),
         ),
       );
     } else {
@@ -78,7 +78,7 @@ class ProxyCard extends ConsumerWidget {
           proxy.name,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: AppTextStyle.subheadline.of(context),
+          style: AppTextStyle.subheadline.of(context, emphasized: true),
         ),
       );
     }
@@ -144,7 +144,7 @@ class ProxyCard extends ConsumerWidget {
         .of(context)
         .copyWith(
           overflow: TextOverflow.ellipsis,
-          color: context.colorScheme.onSurface.opacity80,
+          color: context.colorScheme.onSurfaceVariant,
         );
     final details = isLoose
         ? Column(
@@ -200,7 +200,7 @@ class ProxyCard extends ConsumerWidget {
             addable: _isAddableToLocal(proxy, isCustomProfile: isCustomProfile),
           ),
           child: Card(
-            radius: AppCorner.lg,
+            radius: AppCorner.md,
             enterActionsOnRight: true,
             key: key,
             onPressed: () => _handleSelect(ref),
@@ -389,8 +389,9 @@ class _DelayTextState extends ConsumerState<_DelayText> {
                             ? '$delay ms'
                             : delayFailureText(delay, context.appLocalizations),
                         maxLines: 1,
-                        style: AppTextStyle.caption2
+                        style: AppTextStyle.caption1
                             .of(context, emphasized: true)
+                            .toTabular
                             .copyWith(
                               overflow: TextOverflow.ellipsis,
                               color: context.colorScheme.delayColor(delay),
