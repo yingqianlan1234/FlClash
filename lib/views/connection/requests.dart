@@ -298,14 +298,16 @@ class _RequestsViewState extends ConsumerState<RequestsView>
         ),
       ...switch (_segment) {
         RequestsSegment.connections => [
-          PopupMenuItem(
-            label: '${appLocalizations.closeActiveConnections} ($activeCount)',
-            danger: true,
-            section: section,
-            onPressed: activeCount > 0
-                ? () => _connections.closeActiveConnections(appLocalizations)
-                : null,
-          ),
+          if (widget.entry != RequestsEntry.activeConnections)
+            PopupMenuItem(
+              label:
+                  '${appLocalizations.closeActiveConnections} ($activeCount)',
+              danger: true,
+              section: section,
+              onPressed: activeCount > 0
+                  ? () => _connections.closeActiveConnections(appLocalizations)
+                  : null,
+            ),
         ],
         RequestsSegment.http => const <PopupMenuItem>[],
         RequestsSegment.dns => [
@@ -453,6 +455,18 @@ class _RequestsViewState extends ConsumerState<RequestsView>
     return Scaffold(
       title: PageLabel.requests.label,
       iconActions: [
+        if (widget.entry == RequestsEntry.activeConnections &&
+            _segment == RequestsSegment.connections)
+          IconButtonData(
+            glyph: AppGlyphs.clearAll,
+            tooltip:
+                '${context.appLocalizations.closeActiveConnections} ($activeCount)',
+            onPressed: activeCount > 0
+                ? () => _connections.closeActiveConnections(
+                    context.appLocalizations,
+                  )
+                : null,
+          ),
         IconButtonData(
           glyph: AppGlyphs.dataUsage,
           tooltip: context.appLocalizations.trafficUsage,
@@ -550,6 +564,7 @@ class _RequestsHeader extends StatelessWidget {
             RequestsSegment.connections => ConditionFilterRow(
               controller: connectionsFilters,
               statusTabs: ledger,
+              summary: ledger ? const _LiveRates() : null,
               order: (context) =>
                   connectionOrderButton(context, connectionsFilters),
             ),
@@ -567,3 +582,31 @@ bool _showsHttp(PatchClashConfig state) => httpCapturing(state);
 bool _offersCapture(PatchClashConfig state) => state.mitm.enable;
 
 const _headerTop = 4.0;
+
+class _LiveRates extends ConsumerWidget {
+  const _LiveRates();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sample = ref.watch(
+      trafficsProvider.select((state) => state.list.safeLast(const Traffic())),
+    );
+    final style = AppTextStyle.caption1
+        .of(context)
+        .toTabular
+        .copyWith(color: context.colorScheme.onSurfaceVariant);
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: [
+          const NeonIcon(AppGlyphs.trafficDown, size: 14),
+          Text('${sample.down.traffic.show}/s', style: style),
+          const SizedBox(width: 4),
+          const NeonIcon(AppGlyphs.trafficUp, size: 14),
+          Text('${sample.up.traffic.show}/s', style: style),
+        ],
+      ),
+    );
+  }
+}

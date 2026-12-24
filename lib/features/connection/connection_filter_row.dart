@@ -16,6 +16,7 @@ class ConditionFilterRow<T extends Object, S extends Enum>
   final ConditionFilterController<T, S> controller;
 
   final bool statusTabs;
+  final Widget? summary;
 
   /// Off for a list that a status and its search narrow enough.
   final bool addsConditions;
@@ -27,6 +28,7 @@ class ConditionFilterRow<T extends Object, S extends Enum>
     super.key,
     required this.controller,
     this.statusTabs = false,
+    this.summary,
     this.addsConditions = true,
     this.order,
   });
@@ -37,7 +39,7 @@ class ConditionFilterRow<T extends Object, S extends Enum>
       listenable: controller,
       builder: (context, _) {
         final order = this.order?.call(context);
-        final stacked = statusTabs && controller is ConnectionFilterController;
+        final stacked = statusTabs && summary != null;
         return Padding(
           padding: EdgeInsets.symmetric(horizontal: context.listInsets.margin),
           child: Column(
@@ -64,6 +66,7 @@ class ConditionFilterRow<T extends Object, S extends Enum>
                       ],
                     ),
                   ),
+                  if (summary case final summary?) Expanded(child: summary),
                   if (addsConditions)
                     TonalButtonTheme(
                       size: TonalButtonSize.section,
