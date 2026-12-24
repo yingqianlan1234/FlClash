@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../iris_motion.dart';
+import '../usage/usage.dart';
 import 'iris_map.dart';
 import 'style.dart';
 import 'widgets/config_warnings_status.dart';
@@ -20,6 +21,7 @@ import 'widgets/mitm_consent_status.dart';
 import 'widgets/outbound_mode.dart';
 import 'widgets/profile_detail.dart';
 import 'widgets/service_faults_status.dart';
+import 'widgets/traffic.dart';
 
 class IrisOverview extends ConsumerWidget {
   const IrisOverview({super.key, required this.controller});
@@ -433,55 +435,70 @@ class _Telemetry extends ConsumerWidget {
   const _Telemetry();
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final traffic = ref.watch(
-      trafficsProvider.select((s) => s.list.safeLast(const Traffic())),
-    );
+    final samples = ref.watch(trafficsProvider);
+    final traffic = samples.list.safeLast(const Traffic());
     final total = ref.watch(totalTrafficProvider);
     final strings = context.appLocalizations;
+    final active = ref.watch(requestsProvider.select((log) => log.activeCount));
     final data = [
-      (strings.download, '${dashboardTraffic(traffic.down)}/s'),
-      (strings.upload, '${dashboardTraffic(traffic.up)}/s'),
-      (strings.totalTraffic, dashboardTraffic(total.up + total.down)),
       (
-        strings.connections,
-        '${ref.watch(requestsProvider.select((log) => log.activeCount))}',
+        strings.download,
+        '${dashboardTraffic(traffic.down)}/s',
+        TrafficDirection.download,
       ),
+      (
+        strings.upload,
+        '${dashboardTraffic(traffic.up)}/s',
+        TrafficDirection.upload,
+      ),
+      (strings.captureLive, '$active', null),
+      (strings.totalTraffic, dashboardTraffic(total.up + total.down), null),
     ];
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 22),
+      padding: const EdgeInsets.symmetric(vertical: 20),
       child: Row(
         children: [
-          for (final (index, (label, value)) in data.indexed) ...[
+          for (final (index, (label, value, direction)) in data.indexed) ...[
             if (index > 0)
               Container(
                 width: 1,
-                height: 44,
+                height: 56,
                 color: context.colorScheme.outlineVariant,
               ),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(label, style: DashboardText.label(context)),
-                    ),
-                    const SizedBox(height: 8),
-                    if (label == strings.connections)
-                      PressRegion(
-                        onTap: () => ref
-                            .read(currentPageLabelProvider.notifier)
-                            .toPage(PageLabel.requests),
-                        child: FittedBox(
+                child: _metric(
+                  context,
+                  label,
+                  value,
+                  onTap: switch (index) {
+                    2 =>
+                      () => ref
+                          .read(currentPageLabelProvider.notifier)
+                          .toPage(PageLabel.requests),
+                    3 => () => showUsageSheet(context),
+                    _ => null,
+                  },
+                  foot: direction != null
+                      ? RepaintBoundary(
+                          child: SpeedChart(
+                            context,
+                            direction,
+                            samples,
+                            ink: direction.glyphColorOf(context),
+                          ),
+                        )
+                      : FittedBox(
+                          alignment: Alignment.centerLeft,
                           fit: BoxFit.scaleDown,
-                          child: _Digits(value),
+                          child: Text(
+                            index == 2
+                                ? strings.connections
+                                : getTimeText(ref.watch(runTimeProvider)),
+                            style: DashboardText.label(context),
+                          ),
                         ),
-                      )
-                    else
-                      FittedBox(fit: BoxFit.scaleDown, child: _Digits(value)),
-                  ],
                 ),
               ),
             ),
@@ -489,6 +506,29 @@ class _Telemetry extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Widget _metric(
+    BuildContext context,
+    String label,
+    String value, {
+    required Widget foot,
+    VoidCallback? onTap,
+  }) {
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(label, style: DashboardText.label(context)),
+        ),
+        const SizedBox(height: 6),
+        FittedBox(fit: BoxFit.scaleDown, child: _Digits(value)),
+        const SizedBox(height: 4),
+        SizedBox(height: 18, width: double.infinity, child: foot),
+      ],
+    );
+    return onTap == null ? content : PressRegion(onTap: onTap, child: content);
   }
 }
 
