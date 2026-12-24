@@ -7,6 +7,7 @@ import 'package:fl_clash/views/proxies/card.dart';
 import 'package:fl_clash/views/proxies/list.dart';
 import 'package:fl_clash/widgets/widgets.dart' hide ListHeader;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart' show BoxHitTestResult;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
 import '../helpers/host_scaffold.dart';
+
 import 'package:prism_ui/prism_ui.dart' hide ListHeader;
 
 class _RecordingProxiesAction extends ProxiesAction {
@@ -161,9 +163,22 @@ void main() {
     final lower = tester.getRect(headerOf('G6'));
     expect(lower.top, lessThan(before.top));
     expect(lower.top, tester.getRect(headerOf('G5')).bottom + gap);
-    expect(headerOf('G6').hitTestable(), findsOneWidget);
+    final viewport = tester.renderObject<RenderBox>(
+      find.ancestor(of: headerOf('G6'), matching: find.byType(Viewport)).first,
+    );
+    final hit = BoxHitTestResult();
+    viewport.hitTest(hit, position: viewport.globalToLocal(lower.center));
+    expect(
+      hit.path.map((entry) => entry.target),
+      contains(tester.renderObject(headerOf('G6'))),
+    );
     await drag.up();
     await tester.pumpAndSettle();
+    expect(tester.getRect(headerOf('G6')), lower);
+    expect(headerOf('G6').hitTestable(), findsOneWidget);
+    await tester.tap(headerOf('G6'));
+    await tester.pumpAndSettle();
+    expect(container.read(unfoldSetProvider), {'G6'});
   });
 
   testWidgets('scroll to selected lands the row under the pinned header', (
