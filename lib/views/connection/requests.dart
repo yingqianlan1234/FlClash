@@ -282,7 +282,7 @@ class _RequestsViewState extends ConsumerState<RequestsView>
   }
 
   List<PopupMenuItem> _buildMenuItems({
-    required int activeCount,
+    required bool hasActive,
     required bool offersCapture,
   }) {
     final appLocalizations = context.appLocalizations;
@@ -300,11 +300,10 @@ class _RequestsViewState extends ConsumerState<RequestsView>
         RequestsSegment.connections => [
           if (widget.entry != RequestsEntry.activeConnections)
             PopupMenuItem(
-              label:
-                  '${appLocalizations.closeActiveConnections} ($activeCount)',
+              label: appLocalizations.closeActiveConnections,
               danger: true,
               section: section,
-              onPressed: activeCount > 0
+              onPressed: hasActive
                   ? () => _connections.closeActiveConnections(appLocalizations)
                   : null,
             ),
@@ -323,8 +322,11 @@ class _RequestsViewState extends ConsumerState<RequestsView>
 
   @override
   Widget build(BuildContext context) {
-    final activeCount = ref.watch(
-      requestsProvider.select((log) => log.activeCount),
+    final ledger = widget.entry == RequestsEntry.activeConnections;
+    final (activeCount, hasActive) = ref.watch(
+      requestsProvider.select(
+        (log) => (ledger ? log.activeCount : null, log.activeCount > 0),
+      ),
     );
     final showsHttp = ref.watch(patchClashConfigProvider.select(_showsHttp));
     final offersCapture = ref.watch(
@@ -356,6 +358,7 @@ class _RequestsViewState extends ConsumerState<RequestsView>
               mobile: mobile,
               split: split,
               activeCount: activeCount,
+              hasActive: hasActive,
               showsHttp: showsHttp,
               offersCapture: offersCapture,
             );
@@ -432,7 +435,8 @@ class _RequestsViewState extends ConsumerState<RequestsView>
     Widget body, {
     required bool mobile,
     required bool split,
-    required int activeCount,
+    required int? activeCount,
+    required bool hasActive,
     required bool showsHttp,
     required bool offersCapture,
   }) {
@@ -455,8 +459,7 @@ class _RequestsViewState extends ConsumerState<RequestsView>
     return Scaffold(
       title: PageLabel.requests.label,
       iconActions: [
-        if (widget.entry == RequestsEntry.activeConnections &&
-            _segment == RequestsSegment.connections)
+        if (activeCount != null && _segment == RequestsSegment.connections)
           IconButtonData(
             glyph: AppGlyphs.clearAll,
             tooltip:
@@ -476,7 +479,7 @@ class _RequestsViewState extends ConsumerState<RequestsView>
       searchState: AppBarSearchState(onSearch: _search),
       header: split ? null : header,
       menuItems: _buildMenuItems(
-        activeCount: activeCount,
+        hasActive: hasActive,
         offersCapture: offersCapture,
       ),
       body: split
