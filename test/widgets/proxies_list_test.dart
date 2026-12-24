@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -127,11 +125,15 @@ void main() {
 
   Future<void> revealHeaderOf(WidgetTester tester, String groupName) async {
     await tester.scrollUntilVisible(
-      actionOf(groupName, 'Scroll to selected'),
+      headerOf(groupName),
       200,
       scrollable: scrollable(),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.text(groupName));
+    await tester.pumpAndSettle();
+    expect(container.read(unfoldSetProvider), {groupName});
+    expect(actionOf(groupName, 'Scroll to selected'), findsOneWidget);
   }
 
   ShapeDecoration surfaceOf(WidgetTester tester, String groupName) =>
@@ -186,31 +188,29 @@ void main() {
     expect(tester.element(card), same(element));
   });
 
-  testWidgets('folding a group leaves the cards of the others as they were', (
-    tester,
-  ) async {
-    await pumpList(tester);
-    final card = find.byKey(const ValueKey('G0.G0-0')).first;
-    final before = tester.widget(card);
+  testWidgets(
+    'legacy multi-group state keeps only the first group and its cards',
+    (tester) async {
+      await pumpList(tester);
+      final card = find.byKey(const ValueKey('G0.G0-0')).first;
+      final before = tester.widget(card);
 
-    container.read(proxiesActionProvider.notifier).updateCurrentUnfoldSet({
-      'G0',
-      'G1',
-    });
-    await tester.pump();
+      container.read(proxiesActionProvider.notifier).updateCurrentUnfoldSet({
+        'G0',
+        'G1',
+      });
+      await tester.pump();
 
-    expect(tester.widget(card), same(before));
-  });
+      expect(container.read(unfoldSetProvider), {'G0'});
+      expect(tester.widget(card), same(before));
+    },
+  );
 
   testWidgets('a group unfolds its rows as one block from behind its header '
-      'on the iOS outline spring, each built as it shows and none again, and '
+      'on the Neon expansion curve, each built as it shows and none again, and '
       'folds them back', (tester) async {
-    // Where iOS 27's outline spring (stiffness 631.65, critically damped)
-    // stands after [seconds] from rest.
-    double spring(double seconds) {
-      final omega = sqrt(631.65);
-      return 1 - (1 + omega * seconds) * exp(-omega * seconds);
-    }
+    double expansion(double seconds) =>
+        const Cubic(0.22, 1, 0.36, 1).transform(seconds / 0.24);
 
     await pumpList(tester);
     final cards = find.byWidgetPredicate(
@@ -264,12 +264,15 @@ void main() {
     expect(early.single, lessThan(0));
     expect(
       turns(),
-      moreOrLessEquals(-0.25 * (1 - spring(0.06)), epsilon: 1e-3),
+      moreOrLessEquals(-0.25 * (1 - expansion(0.06)), epsilon: 1e-3),
     );
     await tester.pump(const Duration(milliseconds: 60));
     expect(
       shifts().single / early.single,
-      moreOrLessEquals((1 - spring(0.12)) / (1 - spring(0.06)), epsilon: 0.01),
+      moreOrLessEquals(
+        (1 - expansion(0.12)) / (1 - expansion(0.06)),
+        epsilon: 0.01,
+      ),
     );
     expect(headerCorners(), AppRadius.all(radius));
     await tester.pump(const Duration(milliseconds: 60));
@@ -286,6 +289,13 @@ void main() {
     await tester.tap(find.text('G0'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 120));
+    expect(
+      turns(),
+      moreOrLessEquals(
+        -0.25 * const Cubic(0.4, 0, 0.8, 0.4).transform(0.75),
+        epsilon: 1e-3,
+      ),
+    );
     expect(lead(), lessThan(0));
     expect(shifts(), hasLength(1));
     expect(tester.element(firstCard), same(unfolding));
