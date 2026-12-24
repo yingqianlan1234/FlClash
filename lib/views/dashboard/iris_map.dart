@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show PathMetric, PointMode;
 
+import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter/widgets.dart';
 
 import '../iris_motion.dart';
@@ -13,7 +14,6 @@ Offset _project(double lon, double lat) {
   );
 }
 
-// Land samples in 4.4° longitude steps, south to north at 4.3° intervals.
 const _land = [
   '...............................................................................',
   '...........................................................................x...',
@@ -60,26 +60,35 @@ final _dimDots = _dots(false);
 final _brightDots = _dots(true);
 final _origin = _project(121.5, 31.2);
 
-final _cities = <String, Offset>{
-  'HK': _project(114.2, 22.3),
-  'TW': _project(121.5, 25),
-  'JP': _project(139.7, 35.7),
-  'SG': _project(103.8, 1.3),
-  'KR': _project(127, 37.6),
-  'US': _project(-118.2, 34),
-  'CA': _project(-123, 49.3),
-  'GB': _project(-.1, 51.5),
-  'DE': _project(8.7, 50),
-  'FR': _project(2.4, 48.9),
-  'NL': _project(4.9, 52.4),
-  'AU': _project(151, -34),
-  'IN': _project(72.9, 19),
-  'RU': _project(37.6, 55.8),
-  'MY': _project(101.7, 3.1),
-  'TH': _project(100.5, 13.8),
-  'VN': _project(106.7, 10.8),
-  'BR': _project(-46.6, -23.5),
+typedef _CitySpot = ({Offset point, String code});
+
+final _cities = <String, _CitySpot>{
+  'HK': (point: _project(114.2, 22.3), code: 'HK·HKG'),
+  'TW': (point: _project(121.5, 25), code: 'TW·TPE'),
+  'JP': (point: _project(139.7, 35.7), code: 'JP·NRT'),
+  'SG': (point: _project(103.8, 1.3), code: 'SG·SIN'),
+  'PH': (point: _project(121.0, 14.6), code: 'PH·MNL'),
+  'KR': (point: _project(127, 37.6), code: 'KR·ICN'),
+  'US': (point: _project(-118.2, 34), code: 'US·LAX'),
+  'CA': (point: _project(-123, 49.3), code: 'CA·YVR'),
+  'GB': (point: _project(-.1, 51.5), code: 'GB·LHR'),
+  'DE': (point: _project(8.7, 50), code: 'DE·FRA'),
+  'FR': (point: _project(2.4, 48.9), code: 'FR·CDG'),
+  'NL': (point: _project(4.9, 52.4), code: 'NL·AMS'),
+  'AU': (point: _project(151, -34), code: 'AU·SYD'),
+  'IN': (point: _project(72.9, 19), code: 'IN·BOM'),
+  'RU': (point: _project(37.6, 55.8), code: 'RU·SVO'),
+  'MY': (point: _project(101.7, 3.1), code: 'MY·KUL'),
+  'TH': (point: _project(100.5, 13.8), code: 'TH·BKK'),
+  'VN': (point: _project(106.7, 10.8), code: 'VN·SGN'),
+  'BR': (point: _project(-46.6, -23.5), code: 'BR·GRU'),
 };
+
+String? irisCityCodeOf(String? country) {
+  if (country == null || country.isEmpty) return null;
+  final upper = country.toUpperCase();
+  return _cities[upper]?.code ?? upper;
+}
 
 class IrisMap extends StatefulWidget {
   const IrisMap({
@@ -87,10 +96,17 @@ class IrisMap extends StatefulWidget {
     required this.ink,
     required this.node,
     required this.country,
+    this.hudText,
+    this.originTag = 'LOCAL',
+    this.destTag,
   });
+
   final Color ink;
   final String? node;
   final String? country;
+  final String? hudText;
+  final String originTag;
+  final String? destTag;
 
   @override
   State<IrisMap> createState() => _IrisMapState();
@@ -99,6 +115,7 @@ class IrisMap extends StatefulWidget {
 class _IrisMapState extends State<IrisMap> with SingleTickerProviderStateMixin {
   late final _motion = AnimationController(vsync: this);
   PathMetric? _arc;
+  Offset? _destPoint;
   bool _reduce = false;
 
   @override
@@ -118,9 +135,11 @@ class _IrisMapState extends State<IrisMap> with SingleTickerProviderStateMixin {
 
   void _update() {
     _motion.stop();
-    final end = widget.node == null ? null : _cities[widget.country];
+    final spot = widget.node == null ? null : _cities[widget.country];
     _arc = null;
-    if (end == null) return;
+    _destPoint = spot?.point;
+    if (spot == null) return;
+    final end = spot.point;
     final lift = ((end - _origin).distance * .28).clamp(26.0, 96.0);
     final path = Path()
       ..moveTo(_origin.dx, _origin.dy)
@@ -148,19 +167,148 @@ class _IrisMapState extends State<IrisMap> with SingleTickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) => AspectRatio(
-    aspectRatio: 760 / 300,
-    child: Stack(
-      fit: StackFit.expand,
-      children: [
-        RepaintBoundary(child: CustomPaint(painter: _Land(widget.ink))),
-        if (_arc case final arc?)
-          RepaintBoundary(
-            child: CustomPaint(painter: _Arc(widget.ink, arc, _motion)),
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    final resolvedDest = widget.destTag ?? irisCityCodeOf(widget.country);
+    final hud =
+        widget.hudText ??
+        (widget.node != null && resolvedDest != null
+            ? '${widget.originTag} -> $resolvedDest'
+            : widget.originTag);
+    return AspectRatio(
+      aspectRatio: 760 / 320,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final sx = constraints.maxWidth / 760;
+          final sy = constraints.maxHeight / 320;
+          final originPos = Offset(_origin.dx * sx, _origin.dy * sy);
+          final destPos = _destPoint == null
+              ? null
+              : Offset(_destPoint!.dx * sx, _destPoint!.dy * sy);
+          return Stack(
+            clipBehavior: Clip.none,
+            fit: StackFit.expand,
+            children: [
+              RepaintBoundary(child: CustomPaint(painter: _Land(widget.ink))),
+              if (_arc case final arc?)
+                RepaintBoundary(
+                  child: CustomPaint(painter: _Arc(widget.ink, arc, _motion)),
+                ),
+              Positioned(
+                top: 6,
+                right: 6,
+                child: _MapHudChip(text: hud, scheme: scheme),
+              ),
+              if (destPos != null && resolvedDest != null) ...[
+                _MapPinTag(
+                  anchor: originPos,
+                  maxSize: constraints.biggest,
+                  label: widget.originTag,
+                  above: true,
+                ),
+                _MapPinTag(
+                  anchor: destPos,
+                  maxSize: constraints.biggest,
+                  label: resolvedDest,
+                  above: false,
+                  emphasized: true,
+                ),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _MapHudChip extends StatelessWidget {
+  const _MapHudChip({required this.text, required this.scheme});
+
+  final String text;
+  final ColorScheme scheme;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: SurfaceLevel.card.colorOf(scheme).withValues(alpha: 0.9),
+        shape: AppShape.xs.copyWith(
+          side: BorderSide(color: scheme.outlineVariant, width: 1),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Text(
+          text,
+          maxLines: 1,
+          style: AppTextStyle.caption2
+              .of(context, emphasized: true)
+              .toJetBrainsMono
+              .copyWith(color: scheme.onSurface, letterSpacing: 0.4),
+        ),
+      ),
+    );
+  }
+}
+
+class _MapPinTag extends StatelessWidget {
+  const _MapPinTag({
+    required this.anchor,
+    required this.maxSize,
+    required this.label,
+    required this.above,
+    this.emphasized = false,
+  });
+
+  final Offset anchor;
+  final Size maxSize;
+  final String label;
+  final bool above;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    final left = (anchor.dx + 8)
+        .clamp(4.0, math.max(4.0, maxSize.width - 76))
+        .toDouble();
+    final top = (anchor.dy + (above ? -22 : 10))
+        .clamp(4.0, math.max(4.0, maxSize.height - 22))
+        .toDouble();
+    return Positioned(
+      left: left,
+      top: top,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: emphasized
+                ? scheme.primary
+                : SurfaceLevel.card.colorOf(scheme).withValues(alpha: 0.92),
+            shape: AppShape.xs.copyWith(
+              side: BorderSide(
+                color: emphasized ? scheme.primary : scheme.outlineVariant,
+                width: 1,
+              ),
+            ),
           ),
-      ],
-    ),
-  );
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+            child: Text(
+              label,
+              maxLines: 1,
+              style: AppTextStyle.caption2
+                  .of(context, emphasized: true)
+                  .toJetBrainsMono
+                  .copyWith(
+                    color: emphasized ? scheme.onPrimary : scheme.onSurface,
+                  ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _Land extends CustomPainter {
@@ -168,23 +316,23 @@ class _Land extends CustomPainter {
   final Color ink;
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 760, size.height / 300);
-    final paint = Paint()..color = ink.withValues(alpha: .085);
+    canvas.scale(size.width / 760, size.height / 320);
+    final paint = Paint()..color = ink.withValues(alpha: .08);
     for (var x = 20.0; x < 760; x += 60) {
-      canvas.drawLine(Offset(x, 0), Offset(x, 300), paint);
+      canvas.drawLine(Offset(x, 0), Offset(x, 320), paint);
     }
-    for (var y = 30.0; y < 300; y += 60) {
+    for (var y = 30.0; y < 320; y += 60) {
       canvas.drawLine(Offset(0, y), Offset(760, y), paint);
     }
     paint
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = 4
-      ..color = ink.withValues(alpha: .24);
+      ..strokeWidth = 3.8
+      ..color = ink.withValues(alpha: .22);
     canvas.drawPoints(PointMode.points, _dimDots, paint);
     canvas.drawPoints(
       PointMode.points,
       _brightDots,
-      paint..color = ink.withValues(alpha: .44),
+      paint..color = ink.withValues(alpha: .42),
     );
   }
 
@@ -199,19 +347,27 @@ class _Arc extends CustomPainter {
   final Animation<double> motion;
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 760, size.height / 300);
+    canvas.scale(size.width / 760, size.height / 320);
     final length = arc.length * IrisMotion.enter.transform(motion.value);
     final paint = Paint()
       ..color = ink
-      ..strokeWidth = 2.6
+      ..strokeWidth = 2.4
       ..style = PaintingStyle.stroke;
     canvas.drawPath(arc.extractPath(0, length), paint);
     final tip = arc.getTangentForOffset(length)?.position;
     if (tip == null) return;
-    canvas.drawCircle(tip, 10, paint..strokeWidth = 1.5);
+    canvas.drawCircle(
+      tip,
+      14,
+      Paint()
+        ..color = ink.withValues(alpha: .2)
+        ..strokeWidth = 1.2
+        ..style = PaintingStyle.stroke,
+    );
+    canvas.drawCircle(tip, 9, paint..strokeWidth = 1.4);
     paint.style = PaintingStyle.fill;
-    canvas.drawCircle(_origin, 4, paint);
-    canvas.drawCircle(tip, 5, paint);
+    canvas.drawCircle(_origin, 3.8, paint);
+    canvas.drawCircle(tip, 4.5, paint);
   }
 
   @override

@@ -4,13 +4,15 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/outbound_ip.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../iris_motion.dart';
-import '../usage/usage.dart';
 import 'iris_map.dart';
+import 'iris_overview_bands.dart';
+import 'iris_telemetry.dart';
 import 'style.dart';
 import 'widgets/config_warnings_status.dart';
 import 'widgets/current_outbound.dart';
@@ -18,10 +20,17 @@ import 'widgets/current_outbound_toggle.dart';
 import 'widgets/live_status.dart';
 import 'widgets/live_status_builtin.dart';
 import 'widgets/mitm_consent_status.dart';
-import 'widgets/outbound_mode.dart';
-import 'widgets/profile_detail.dart';
+import 'widgets/outbound_mode.dart' show changeOutboundMode;
 import 'widgets/service_faults_status.dart';
-import 'widgets/traffic.dart';
+
+Group? resolveOverviewPrimaryGroup(Mode mode, List<Group> groups) {
+  if (mode == Mode.direct || groups.isEmpty) return null;
+  if (mode == Mode.global) {
+    return groups.where((item) => item.name == 'GLOBAL').firstOrNull ??
+        groups.first;
+  }
+  return groups.first;
+}
 
 class IrisOverview extends ConsumerWidget {
   const IrisOverview({super.key, required this.controller});
@@ -35,30 +44,22 @@ class IrisOverview extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.mode),
     );
     final groups = ref.watch(currentGroupsStateProvider).value;
-    final selected = ref.watch(
-      currentProfileProvider.select((profile) => profile?.currentGroupName),
-    );
-    final group =
-        groups
-            .where(
-              (item) =>
-                  item.name == (mode == Mode.global ? 'GLOBAL' : selected),
-            )
-            .firstOrNull ??
-        groups.firstOrNull;
+    final group = resolveOverviewPrimaryGroup(mode, groups);
     final node = group == null
         ? null
         : ref.watch(realSelectedProxyStateProvider(group.name)).proxyName;
     final strings = context.appLocalizations;
+    final isDirect = mode == Mode.direct;
     final target =
         active &&
             !paused &&
+            !isDirect &&
             node != null &&
             node.isNotEmpty &&
             !isBuiltinOutbound(node)
         ? node
         : null;
-    final delay = node == null || group == null
+    final delay = isDirect || node == null || group == null
         ? null
         : ref.watch(delayProvider(proxyName: node, testUrl: group.testUrl));
     final status = paused
@@ -66,145 +67,184 @@ class IrisOverview extends ConsumerWidget {
         : active
         ? strings.connected
         : strings.disconnected;
-    final exit = mode == Mode.direct ? strings.direct : node ?? strings.proxies;
-    return SingleChildScrollView(
-      controller: controller,
-      padding: EdgeInsets.fromLTRB(
-        20,
-        context.contentTopPadding + 24,
-        20,
-        context.bottomInset + 24,
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1260),
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final wide = box.maxWidth >= 760;
-              final identity = _identity(
-                context,
-                onNodes: () => _openNodes(ref, group?.name),
-                wide: wide,
-                active: active,
-                paused: paused,
-                status: status,
-                groupName: group?.name,
-                exit: exit,
-                delay: delay,
-              );
-              final map = _ExitMap(key: ValueKey(target), node: target);
-              const line = Divider(height: 1);
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const _Anomaly(),
-                  if (wide)
-                    Row(
-                      spacing: 32,
-                      children: [
-                        Expanded(flex: 4, child: identity),
-                        Expanded(flex: 6, child: map),
-                      ],
-                    )
-                  else ...[
-                    identity,
-                    const SizedBox(height: 14),
-                    map,
-                  ],
-                  const SizedBox(height: 28),
-                  line,
-                  const _Telemetry(),
-                  line,
-                  const SizedBox(height: 24),
-                  Row(
+    final exit = isDirect ? strings.direct : node ?? strings.proxies;
+    final isMobile = ViewScope.isMobileOf(context);
+    final topPadding = MediaQuery.paddingOf(context).top + (isMobile ? 16 : 26);
+    final bottomPadding = context.bottomInset + 24;
+    return IrisDotCanvas(
+      child: LayoutBuilder(
+        builder: (context, viewport) {
+          final wide = viewport.maxWidth >= 780;
+          final stageMinHeight = wide
+              ? (viewport.maxHeight * 0.42).clamp(280.0, 390.0)
+              : 0.0;
+          return Scrollbar(
+            controller: controller,
+            thumbVisibility: !isMobile,
+            child: SingleChildScrollView(
+              controller: controller,
+              padding: EdgeInsets.fromLTRB(
+                isMobile ? 16 : 28,
+                topPadding,
+                isMobile ? 16 : 28,
+                bottomPadding,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1220),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Expanded(child: _Subscription()),
-                      if (wide)
-                        const SizedBox(
-                          width: 360,
-                          height: 62,
-                          child: OutboundModeBar(),
+                      const _AnomalyStrip(),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: stageMinHeight),
+                        child: _HeroStage(
+                          wide: wide,
+                          active: active,
+                          paused: paused,
+                          mode: mode,
+                          status: status,
+                          groupName: group?.name,
+                          exit: exit,
+                          delay: delay,
+                          target: target,
+                          onOpenNodes: () => _openNodes(ref, group?.name),
                         ),
+                      ),
+                      const SizedBox(height: 18),
+                      const IrisRulerDivider(),
+                      const IrisTelemetryStrip(),
+                      const IrisRulerDivider(),
+                      const SizedBox(height: 14),
+                      IrisSubscriptionBand(groups: groups),
+                      if (groups.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        IrisGroupQuickStrip(
+                          groups: groups,
+                          wide: wide,
+                          onOpenGroup: (name) => _openNodes(ref, name),
+                        ),
+                      ],
                     ],
                   ),
-                  if (!wide)
-                    const SizedBox(height: 62, child: OutboundModeBar()),
-                  if (groups.isNotEmpty) ...[
-                    line,
-                    _groupStrip(
-                      context,
-                      ref,
-                      groups,
-                      box.maxWidth / (wide ? 5 : 2),
-                    ),
-                  ],
-                ],
-              );
-            },
-          ),
-        ),
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
 
-  Widget _groupStrip(
-    BuildContext context,
-    WidgetRef ref,
-    List<Group> groups,
-    double cellWidth,
-  ) => Wrap(
-    children: [
-      for (final item in groups.take(5))
-        SizedBox(
-          width: cellWidth,
-          child: PressRegion(
-            onTap: () => _openNodes(ref, item.name),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.name,
-                    style: DashboardText.label(context),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    ref
-                        .watch(realSelectedProxyStateProvider(item.name))
-                        .proxyName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-    ],
-  );
+  void _openNodes(WidgetRef ref, String? name) {
+    if (name != null) {
+      ref.read(proxiesActionProvider.notifier).updateCurrentUnfoldSet({name});
+    }
+    ref.read(currentPageLabelProvider.notifier).toPage(PageLabel.proxies);
+  }
+}
 
-  Widget _identity(
-    BuildContext context, {
-    required VoidCallback onNodes,
-    required bool wide,
-    required bool active,
-    required bool paused,
-    required String status,
-    required String? groupName,
-    required String exit,
-    required int? delay,
-  }) {
+class _HeroStage extends ConsumerWidget {
+  const _HeroStage({
+    required this.wide,
+    required this.active,
+    required this.paused,
+    required this.mode,
+    required this.status,
+    required this.groupName,
+    required this.exit,
+    required this.delay,
+    required this.target,
+    required this.onOpenNodes,
+  });
+
+  final bool wide;
+  final bool active;
+  final bool paused;
+  final Mode mode;
+  final String status;
+  final String? groupName;
+  final String exit;
+  final int? delay;
+  final String? target;
+  final VoidCallback onOpenNodes;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final controlAxis = _PrimaryControlAxis(
+      wide: wide,
+      active: active,
+      paused: paused,
+      mode: mode,
+      status: status,
+      groupName: groupName,
+      exit: exit,
+      delay: delay,
+      onOpenNodes: onOpenNodes,
+    );
+    final map = _ExitMap(
+      key: ValueKey((target, mode)),
+      node: target,
+      mode: mode,
+      active: active,
+      paused: paused,
+    );
+    if (wide) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        spacing: 36,
+        children: [
+          Expanded(flex: 5, child: controlAxis),
+          Expanded(flex: 7, child: map),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 18,
+      children: [controlAxis, map],
+    );
+  }
+}
+
+class _PrimaryControlAxis extends ConsumerWidget {
+  const _PrimaryControlAxis({
+    required this.wide,
+    required this.active,
+    required this.paused,
+    required this.mode,
+    required this.status,
+    required this.groupName,
+    required this.exit,
+    required this.delay,
+    required this.onOpenNodes,
+  });
+
+  final bool wide;
+  final bool active;
+  final bool paused;
+  final Mode mode;
+  final String status;
+  final String? groupName;
+  final String exit;
+  final int? delay;
+  final VoidCallback onOpenNodes;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final strings = context.appLocalizations;
     final scheme = context.colorScheme;
-    const display = AppTextStyle.display;
-    final size = wide ? 64.0 : 48.0;
+    final titleSize = wide ? 46.0 : 38.0;
+    final isDirect = mode == Mode.direct;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
+        _StatusMetaBar(active: active, paused: paused, mode: mode),
+        const SizedBox(height: 14),
         Row(
           spacing: 16,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
               child: FittedBox(
@@ -217,10 +257,10 @@ class IrisOverview extends ConsumerWidget {
                     key: ValueKey(status),
                     style: AppTextStyle.custom(
                       context,
-                      size: size,
-                      leading: size * (display.leading / display.size),
-                      weight: display.emphasizedWeight,
-                    ).copyWith(letterSpacing: -1.5),
+                      size: titleSize,
+                      leading: titleSize * 1.12,
+                      weight: AppTextStyle.title1.emphasizedWeight,
+                    ).copyWith(letterSpacing: -1.0, color: scheme.onSurface),
                   ),
                 ),
               ),
@@ -228,72 +268,301 @@ class IrisOverview extends ConsumerWidget {
             IrisPowerSwitch(running: active, suspended: paused),
           ],
         ),
-        const SizedBox(height: 24),
-        PressRegion(
-          onTap: onNodes,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Row(
-              spacing: 12,
-              children: [
-                NeonIcon(
-                  delay == null || delay <= 0
-                      ? AppGlyphs.proxies
-                      : AppGlyphs.signal,
-                  size: 20,
-                  color: scheme.onSurface,
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        groupName ?? strings.outboundExit,
-                        style: DashboardText.label(context),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      AnimatedSwitcher(
-                        duration: context.motionDuration(IrisMotion.fast),
-                        child: Text(
-                          exit,
-                          key: ValueKey(exit),
-                          style: AppTextStyle.headline.of(context),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
+        const SizedBox(height: 20),
+        _HairlineModeSwitcher(mode: mode),
+        const SizedBox(height: 20),
+        DecoratedBox(
+          decoration: ShapeDecoration(
+            color: SurfaceLevel.card.colorOf(scheme),
+            shape: AppShape.sm.copyWith(
+              side: BorderSide(color: scheme.irisHairline, width: 1),
+            ),
+          ),
+          child: PressRegion(
+            onTap: onOpenNodes,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                spacing: 12,
+                children: [
+                  NeonIcon(
+                    isDirect || delay == null || delay! <= 0
+                        ? AppGlyphs.proxies
+                        : AppGlyphs.signal,
+                    size: 18,
+                    color: scheme.onSurface,
                   ),
-                ),
-                Text(
-                  delay == null || delay == 0
-                      ? '—'
-                      : delay < 0
-                      ? delayFailureText(delay, strings)
-                      : '$delay ms',
-                  style: DashboardText.label(context),
-                ),
-              ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 3,
+                      children: [
+                        IrisNameText(
+                          isDirect
+                              ? strings.outboundMode
+                              : groupName ?? strings.outboundExit,
+                          showBadge: false,
+                          style: DashboardText.label(context),
+                        ),
+                        AnimatedSwitcher(
+                          duration: context.motionDuration(IrisMotion.fast),
+                          child: Align(
+                            key: ValueKey(exit),
+                            alignment: AlignmentDirectional.centerStart,
+                            child: IrisNameText(
+                              exit,
+                              style: AppTextStyle.headline
+                                  .of(context, emphasized: true)
+                                  .copyWith(color: scheme.onSurface),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (!isDirect)
+                    Text(
+                      delay == null || delay == 0
+                          ? '—'
+                          : delay! < 0
+                          ? delayFailureText(delay!, strings)
+                          : '$delay ms',
+                      style: AppTextStyle.caption1
+                          .of(
+                            context,
+                            emphasized: scheme.isFastOrErrorDelay(delay),
+                          )
+                          .toJetBrainsMono
+                          .toTabular
+                          .copyWith(
+                            color:
+                                scheme.delayColor(delay) ??
+                                scheme.onSurfaceVariant,
+                          ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
       ],
     );
   }
+}
 
-  void _openNodes(WidgetRef ref, String? name) {
-    if (name != null) {
-      ref.read(proxiesActionProvider.notifier)
-        ..updateCurrentGroupName(name)
-        ..updateCurrentUnfoldSet({name});
-    }
-    ref.read(currentPageLabelProvider.notifier).toPage(PageLabel.proxies);
+class _StatusMetaBar extends ConsumerWidget {
+  const _StatusMetaBar({
+    required this.active,
+    required this.paused,
+    required this.mode,
+  });
+
+  final bool active;
+  final bool paused;
+  final Mode mode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = context.colorScheme;
+    final strings = context.appLocalizations;
+    final runTime = ref.watch(runTimeProvider);
+    final systemProxy = ref.watch(
+      networkSettingProvider.select((state) => state.systemProxy),
+    );
+    final tunEnabled = ref.watch(
+      patchClashConfigProvider.select((state) => state.tun.enable),
+    );
+    final mixedPort = ref.watch(
+      patchClashConfigProvider.select((state) => state.mixedPort),
+    );
+    final vpnEnabled = ref.watch(
+      vpnSettingProvider.select((state) => state.enable),
+    );
+    final takeoverParts = <String>[
+      if (system.isDesktop) ...[
+        if (tunEnabled) strings.tun,
+        if (systemProxy) '${strings.systemProxy} :$mixedPort',
+      ] else if (vpnEnabled)
+        'VPN',
+    ];
+    final dotColor = paused
+        ? scheme.warningFill
+        : active
+        ? scheme.onSurface
+        : scheme.error;
+    return Semantics(
+      button: true,
+      label: strings.liveStatus,
+      child: PressRegion(
+        onTap: () => showLiveStatus(context, watchLiveStatuses),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: active && !paused ? dotColor : Colors.transparent,
+                  shape: AppShape.full.copyWith(
+                    side: BorderSide(color: dotColor, width: 1.5),
+                  ),
+                ),
+                child: const SizedBox.square(dimension: 8),
+              ),
+              Text(
+                getTimeText(runTime),
+                style: AppTextStyle.caption1
+                    .of(context, emphasized: active)
+                    .toJetBrainsMono
+                    .toTabular
+                    .copyWith(color: scheme.onSurface),
+              ),
+              Text('·', style: DashboardText.label(context)),
+              Text(mode.label, style: DashboardText.label(context)),
+              if (takeoverParts.isNotEmpty) ...[
+                Text('·', style: DashboardText.label(context)),
+                Text(
+                  takeoverParts.join(' + '),
+                  style: DashboardText.label(context).toJetBrainsMono,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
-class _Anomaly extends ConsumerWidget {
-  const _Anomaly();
+class _HairlineModeSwitcher extends ConsumerWidget {
+  const _HairlineModeSwitcher({required this.mode});
+
+  final Mode mode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = context.colorScheme;
+    final strings = context.appLocalizations;
+    final noProfile = ref.watch(
+      currentProfileProvider.select((profile) => profile == null),
+    );
+    if (noProfile) {
+      return Text(
+        strings.noProfileDirect,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: DashboardText.label(context),
+      );
+    }
+    return Semantics(
+      label: strings.outboundMode,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: SurfaceLevel.card.colorOf(scheme),
+          shape: AppShape.sm.copyWith(
+            side: BorderSide(color: scheme.irisHairline, width: 1),
+          ),
+        ),
+        child: ClipRSuperellipse(
+          borderRadius: AppRadius.sm,
+          child: Row(
+            children: [
+              for (final (index, item) in Mode.values.indexed) ...[
+                if (index > 0)
+                  SizedBox(
+                    width: 1,
+                    height: 36,
+                    child: ColoredBox(color: scheme.irisHairline),
+                  ),
+                Expanded(
+                  child: _ModeSegmentButton(
+                    label: item.label,
+                    selected: item == mode,
+                    onTap: () => changeOutboundMode(ref, item),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ModeSegmentButton extends StatefulWidget {
+  const _ModeSegmentButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  State<_ModeSegmentButton> createState() => _ModeSegmentButtonState();
+}
+
+class _ModeSegmentButtonState extends State<_ModeSegmentButton> {
+  bool _focused = false;
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    final bg = widget.selected
+        ? scheme.irisSelectedBg
+        : _hovered
+        ? scheme.surfaceContainerHigh
+        : Colors.transparent;
+    final fg = widget.selected
+        ? scheme.irisSelectedFg
+        : scheme.onSurfaceVariant;
+    return Semantics(
+      button: true,
+      selected: widget.selected,
+      label: widget.label,
+      child: PressRegion(
+        onTap: widget.onTap,
+        onHover: (value) => setState(() => _hovered = value),
+        onFocusChange: (value) => setState(() => _focused = value),
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: bg,
+            shape: AppShape.none.copyWith(
+              side: _focused
+                  ? focusRingSide(
+                      scheme,
+                      fill: widget.selected ? scheme.irisSelectedBg : null,
+                    )
+                  : BorderSide.none,
+            ),
+          ),
+          child: SizedBox(
+            height: 36,
+            child: Center(
+              child: Text(
+                widget.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyle.subheadline
+                    .of(context, emphasized: widget.selected)
+                    .copyWith(color: fg),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AnomalyStrip extends ConsumerWidget {
+  const _AnomalyStrip();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -307,99 +576,67 @@ class _Anomaly extends ConsumerWidget {
         )
         .firstOrNull;
     if (issue == null) return const SizedBox.shrink();
-    return PressRegion(
-      onTap: () => showLiveStatus(context, watchLiveStatuses),
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: Text(
-          issue.pillOf(context).label,
-          style: AppTextStyle.callout
-              .of(context)
-              .copyWith(color: context.colorScheme.error),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+    final scheme = context.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: scheme.errorContainer,
+          shape: AppShape.xs.copyWith(
+            side: BorderSide(
+              color: scheme.error.withValues(alpha: 0.4),
+              width: 1,
+            ),
+          ),
+        ),
+        child: PressRegion(
+          onTap: () => showLiveStatus(context, watchLiveStatuses),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            child: Row(
+              spacing: 8,
+              children: [
+                NeonIcon(AppGlyphs.warning, size: 16, color: scheme.error),
+                Expanded(
+                  child: Text(
+                    issue.pillOf(context).label,
+                    style: AppTextStyle.footnote
+                        .of(context, emphasized: true)
+                        .copyWith(color: scheme.error),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-class _Subscription extends ConsumerStatefulWidget {
-  const _Subscription();
-
-  @override
-  ConsumerState<_Subscription> createState() => _SubscriptionState();
-}
-
-class _SubscriptionState extends ConsumerState<_Subscription>
-    with ProfileSyncFeedback<_Subscription> {
-  @override
-  Widget build(BuildContext context) {
-    final profile = ref.watch(currentProfileProvider);
-    final strings = context.appLocalizations;
-    final quota = profile?.subscriptionInfo;
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              PressRegion(
-                onTap: () => profile == null
-                    ? showProfilesSheet(context)
-                    : showProfileDetailSheet(context),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        profile?.realLabel ?? strings.profiles,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyle.body.of(context),
-                      ),
-                      if (profile?.lastUpdateDate != null)
-                        LastUpdateTimeText(
-                          lastUpdateDate: profile?.lastUpdateDate,
-                          compact: true,
-                          style: DashboardText.label(context),
-                        ),
-                      if (quota != null && quota.total > 0)
-                        Text(
-                          '${dashboardTraffic(quota.upload + quota.download)} / ${dashboardTraffic(quota.total)}',
-                          style: DashboardText.label(context),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              ?retryRow(profile),
-            ],
-          ),
-        ),
-        if (profile != null && profile.type == ProfileType.url)
-          IconButton(
-            tooltip: strings.sync,
-            onPressed: ref.watch(isUpdatingProvider(profile.updatingKey))
-                ? null
-                : () => sync(profile),
-            icon: const NeonIcon(AppGlyphs.refresh),
-          ),
-      ],
-    );
-  }
-}
-
 class _ExitMap extends ConsumerStatefulWidget {
-  const _ExitMap({super.key, required this.node});
+  const _ExitMap({
+    super.key,
+    required this.node,
+    required this.mode,
+    required this.active,
+    required this.paused,
+  });
+
   final String? node;
+  final Mode mode;
+  final bool active;
+  final bool paused;
+
   @override
   ConsumerState<_ExitMap> createState() => _ExitMapState();
 }
 
 class _ExitMapState extends ConsumerState<_ExitMap> {
   late final OutboundIpProbe _probe;
+
   @override
   void initState() {
     super.initState();
@@ -416,127 +653,27 @@ class _ExitMapState extends ConsumerState<_ExitMap> {
   @override
   Widget build(BuildContext context) {
     final name = widget.node;
-    final code = name == null
+    final probedCode = name == null
         ? null
         : ref.watch(
             outboundIpProbeProvider.select(
               (state) => state.entryOf(name).value?.countryCode,
             ),
           );
+    final upperProbed = probedCode?.toUpperCase();
+    final hudText = switch ((widget.active, widget.paused, widget.mode)) {
+      (false, _, _) => 'STANDBY',
+      (true, true, _) => 'SUSPENDED',
+      (true, false, Mode.direct) => 'DIRECT · LOCAL',
+      _ when upperProbed != null && upperProbed.isNotEmpty =>
+        'LOCAL -> ${irisCityCodeOf(upperProbed)}',
+      _ => 'LOCAL · PROBING',
+    };
     return IrisMap(
       ink: context.colorScheme.onSurface,
       node: name,
-      country: code?.toUpperCase(),
+      country: upperProbed,
+      hudText: hudText,
     );
-  }
-}
-
-class _Telemetry extends ConsumerWidget {
-  const _Telemetry();
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final samples = ref.watch(trafficsProvider);
-    final traffic = samples.list.safeLast(const Traffic());
-    final total = ref.watch(totalTrafficProvider);
-    final strings = context.appLocalizations;
-    final active = ref.watch(requestsProvider.select((log) => log.activeCount));
-    final data = [
-      (
-        strings.download,
-        '${dashboardTraffic(traffic.down)}/s',
-        TrafficDirection.download,
-      ),
-      (
-        strings.upload,
-        '${dashboardTraffic(traffic.up)}/s',
-        TrafficDirection.upload,
-      ),
-      (strings.captureLive, '$active', null),
-      (strings.totalTraffic, dashboardTraffic(total.up + total.down), null),
-    ];
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 20),
-      child: Row(
-        children: [
-          for (final (index, (label, value, direction)) in data.indexed) ...[
-            if (index > 0)
-              Container(
-                width: 1,
-                height: 56,
-                color: context.colorScheme.outlineVariant,
-              ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: _metric(
-                  context,
-                  label,
-                  value,
-                  onTap: switch (index) {
-                    2 =>
-                      () => ref
-                          .read(currentPageLabelProvider.notifier)
-                          .toPage(PageLabel.requests),
-                    3 => () => showUsageSheet(context),
-                    _ => null,
-                  },
-                  foot: direction != null
-                      ? RepaintBoundary(
-                          child: SpeedChart(
-                            context,
-                            direction,
-                            samples,
-                            ink: direction.glyphColorOf(context),
-                          ),
-                        )
-                      : FittedBox(
-                          alignment: Alignment.centerLeft,
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            index == 2
-                                ? strings.connections
-                                : getTimeText(ref.watch(runTimeProvider)),
-                            style: DashboardText.label(context),
-                          ),
-                        ),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _metric(
-    BuildContext context,
-    String label,
-    String value, {
-    required Widget foot,
-    VoidCallback? onTap,
-  }) {
-    final content = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(label, style: DashboardText.label(context)),
-        ),
-        const SizedBox(height: 6),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: IrisRollingDigits(
-            value,
-            style: AppTextStyle.title2.of(context, emphasized: true),
-            unitStyle: DashboardText.label(context),
-            duration: IrisMotion.expand,
-            curve: IrisMotion.shift,
-          ),
-        ),
-        const SizedBox(height: 4),
-        SizedBox(height: 18, width: double.infinity, child: foot),
-      ],
-    );
-    return onTap == null ? content : PressRegion(onTap: onTap, child: content);
   }
 }

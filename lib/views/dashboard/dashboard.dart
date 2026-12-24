@@ -92,6 +92,9 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
       _editing = null;
     }
     final editing = _editing != null;
+    if (widget.overview && !editing) {
+      return IrisOverview(controller: _controller);
+    }
     final gap = cardSpacingOf(context, ref.watch(viewModeProvider));
     final appLocalizations = context.appLocalizations;
     return Scaffold(
@@ -121,31 +124,29 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
           return DashboardDensityScope(
             density: DashboardDensity.of(room),
             scale: scale,
-            child: widget.overview && !editing
-                ? IrisOverview(controller: _controller)
-                : switch (shown) {
-                    _Layout.phone => _MobileDashboard(
-                      controller: _controller,
-                      platform: platform,
-                      gap: gap,
-                      editing: _editing == shown,
-                      cardKeyOf: _cardKeyOf,
-                      onDone: () => _edit(null),
-                    ),
-                    _Layout.flow => _FlowDashboard(
-                      platform: platform,
-                      gap: gap,
-                      editing: _editing == shown,
-                      cardKeyOf: _cardKeyOf,
-                      onDone: () => _edit(null),
-                    ),
-                    _Layout.grid => _DesktopDashboard(
-                      platform: platform,
-                      gap: gap,
-                      editing: _editing == shown,
-                      onDone: () => _edit(null),
-                    ),
-                  },
+            child: switch (shown) {
+              _Layout.phone => _MobileDashboard(
+                controller: _controller,
+                platform: platform,
+                gap: gap,
+                editing: _editing == shown,
+                cardKeyOf: _cardKeyOf,
+                onDone: () => _edit(null),
+              ),
+              _Layout.flow => _FlowDashboard(
+                platform: platform,
+                gap: gap,
+                editing: _editing == shown,
+                cardKeyOf: _cardKeyOf,
+                onDone: () => _edit(null),
+              ),
+              _Layout.grid => _DesktopDashboard(
+                platform: platform,
+                gap: gap,
+                editing: _editing == shown,
+                onDone: () => _edit(null),
+              ),
+            },
           );
         },
       ),
