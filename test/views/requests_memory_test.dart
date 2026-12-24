@@ -114,7 +114,12 @@ void main() {
   }
 
   Future<void> pickSegment(WidgetTester tester, String segment) async {
-    await tester.tap(find.text(segment));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(SegmentedControl<RequestsSegment>),
+        matching: find.text(segment),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 

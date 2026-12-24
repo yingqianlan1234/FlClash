@@ -112,7 +112,19 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(shownStatusText(tester), status);
+      if (label == 'Live connections') {
+        final tabs = tester.widget<SegmentedControl<ConnectionStatus>>(
+          find.byType(SegmentedControl<ConnectionStatus>),
+        );
+        expect(tabs.value, ConnectionStatus.active);
+        expect(find.text(status), findsOneWidget);
+        expect(
+          tabs.segments.singleWhere((item) => item.$1 == tabs.value).$2,
+          status,
+        );
+      } else {
+        expect(shownStatusText(tester), status);
+      }
       expect(find.text(empty), findsOneWidget);
 
       await tester.tap(find.byGlyph(AppGlyphs.close));

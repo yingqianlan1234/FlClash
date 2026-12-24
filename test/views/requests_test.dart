@@ -1478,7 +1478,7 @@ void main() {
   });
 
   testWidgets('a detail runs its path to the node it left by, shows speeds '
-      'only while open, and copies an address on a press but not a time', (
+      'only while open, and copies the address and creation time on press', (
     tester,
   ) async {
     final open = requestTracker(id: 1, host: 'alpha.test');
@@ -1517,9 +1517,14 @@ void main() {
       matching: find.byType(DetailRow),
     );
     await tester.ensureVisible(created);
+    final stamp = open.start.toLocal().toString().substring(0, 19);
+    expect(
+      find.descendant(of: created, matching: find.text(stamp)),
+      findsOneWidget,
+    );
     await tester.tap(created);
     await tester.pump();
-    expect(copied, ['1.1.1.1:443']);
+    expect(copied, ['1.1.1.1:443', stamp]);
 
     live = [];
     await tester.pump(const Duration(seconds: 1));
