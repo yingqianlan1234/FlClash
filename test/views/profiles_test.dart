@@ -27,7 +27,11 @@ class _PendingDownload extends ProfilesAction {
   @override
   Future<void> updateProfile(Profile profile, {bool ifMissing = false}) {
     started.add(profile.id);
-    return pending.future;
+    final keys = ref.read(updatingKeysProvider.notifier);
+    final operation = keys.start(profile.updatingKey);
+    return pending.future.whenComplete(() {
+      keys.stop(profile.updatingKey, operation);
+    });
   }
 }
 
@@ -231,7 +235,12 @@ void main() {
               .widget<RefreshScrollView>(grid)
               .controller
               .position;
-          final rest = tester.getTopLeft(find.byType(ProfileItem)).dy;
+          double itemOffset() => tester
+              .renderObject<RenderBox>(find.byType(ProfileItem))
+              .localToGlobal(Offset.zero, ancestor: tester.renderObject(grid))
+              .dy;
+          final rest = itemOffset();
+          final screenTop = tester.getTopLeft(find.byType(ProfileItem)).dy;
           final gesture = await tester.startGesture(
             tester.getCenter(find.byType(ProfileItem)),
           );
@@ -249,10 +258,7 @@ void main() {
             for (var i = 0; i < 60; i++) {
               await tester.pump(const Duration(milliseconds: 16));
             }
-            expect(
-              tester.getTopLeft(find.byType(ProfileItem)).dy,
-              greaterThan(rest),
-            );
+            expect(itemOffset(), greaterThan(rest));
           }
           final pages = container.read(currentPageLabelProvider.notifier);
           pages.toPage(PageLabel.tools);
@@ -278,9 +284,10 @@ void main() {
           );
           expect(snapshot.controller.allowSnapshotting, isTrue);
           expect(position.pixels, position.minScrollExtent);
-          expect(tester.getTopLeft(find.byType(ProfileItem)).dy, rest);
+          expect(itemOffset(), rest);
           await tester.pumpAndSettle();
-          expect(tester.getTopLeft(find.byType(ProfileItem)).dy, rest);
+          expect(itemOffset(), rest);
+          expect(tester.getTopLeft(find.byType(ProfileItem)).dy, screenTop);
           expect(download.started, [if (submitted) profile.id]);
           expect(tester.takeException(), isNull);
         },
@@ -347,68 +354,87 @@ void main() {
       expect(find.text('Added rules'), findsOneWidget);
     });
 
-    testWidgets(
-      'a phone shows a pull in the list and reserves the bar for adding',
-      (tester) async {
-        final download = _PendingDownload();
-        await pump(tester, isMobile: true, download: download);
-        final container = ProviderScope.containerOf(
-          tester.element(find.byType(ProfilesView)),
-        );
-        bool barLoading() =>
-            tester.widget<LoadingBar>(find.byType(LoadingBar)).active;
-        final gap = find.descendant(
-          of: find.byType(SliverRefresh),
-          matching: find.byType(ActivityIndicator),
-        );
-        final clicks = countClicks(tester);
-        final gesture = await tester.startGesture(
-          tester.getCenter(find.byType(ProfileItem)),
-        );
-        for (var i = 0; i < 50; i++) {
-          await gesture.moveBy(const Offset(0, 8));
-          await tester.pump(const Duration(milliseconds: 16));
-        }
-        expect(gap, findsOneWidget);
-        final node = tester.getSemantics(gap);
-        expect(node, isSemantics(label: 'Update', isLiveRegion: false));
-        expect(clicks(), 1);
-        await gesture.moveBy(const Offset(0, -200));
-        await tester.pump();
-        await gesture.moveBy(const Offset(0, 200));
-        await tester.pump();
-        await gesture.up();
-        for (var i = 0; i < 20; i++) {
-          await tester.pump(const Duration(milliseconds: 16));
-        }
+    for (final multiple in [false, true]) {
+      testWidgets(
+        'a phone shows a pull in the list and reserves the bar for adding (multiple=$multiple)',
+        (tester) async {
+          final download = _PendingDownload();
+          await pump(
+            tester,
+            isMobile: true,
+            download: download,
+            multiple: multiple,
+          );
+          final container = ProviderScope.containerOf(
+            tester.element(find.byType(ProfilesView)),
+          );
+          bool barLoading() =>
+              tester.widget<LoadingBar>(find.byType(LoadingBar)).active;
+          final gap = find.descendant(
+            of: find.byType(SliverRefresh),
+            matching: find.byType(ActivityIndicator),
+          );
+          final clicks = countClicks(tester);
+          final gesture = await tester.startGesture(
+            tester.getCenter(find.byType(ProfileItem).first),
+          );
+          for (var i = 0; i < 50; i++) {
+            await gesture.moveBy(const Offset(0, 8));
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+          expect(gap, findsOneWidget);
+          final node = tester.getSemantics(gap);
+          expect(node, isSemantics(label: 'Update', isLiveRegion: false));
+          expect(clicks(), 1);
+          await gesture.moveBy(const Offset(0, -200));
+          await tester.pump();
+          await gesture.moveBy(const Offset(0, 200));
+          await tester.pump();
+          await gesture.up();
+          for (var i = 0; i < 20; i++) {
+            await tester.pump(const Duration(milliseconds: 16));
+          }
 
-        expect(
-          container.read(loadingProvider(LoadingTag.profilesRefresh)),
-          isTrue,
-        );
-        expect(download.started, [profile.id]);
-        expect(clicks(), 1);
-        expect(gap, findsOneWidget);
-        expect(tester.getSemantics(gap).id, node.id);
-        expect(
-          node,
-          isSemantics(label: 'Updating profiles', isLiveRegion: true),
-        );
-        expect(barLoading(), isFalse);
-        final adding = container.read(
-          loadingProvider(LoadingTag.profiles).notifier,
-        )..start();
-        await tester.pump();
-        expect(barLoading(), isTrue);
+          expect(
+            container.read(isUpdatingProvider(profile.updatingKey)),
+            isTrue,
+          );
+          expect(download.started, [profile.id, if (multiple) 2]);
+          expect(clicks(), 1);
+          expect(gap, findsOneWidget);
+          expect(tester.getSemantics(gap).id, node.id);
+          expect(
+            node,
+            isSemantics(label: 'Updating profiles', isLiveRegion: true),
+          );
+          expect(
+            container.read(loadingProvider(LoadingTag.profilesRefresh)),
+            multiple,
+          );
+          expect(barLoading(), isFalse);
+          final adding = container.read(
+            loadingProvider(LoadingTag.profiles).notifier,
+          )..start();
+          await tester.pump();
+          expect(barLoading(), isTrue);
 
-        download.pending.complete();
-        unawaited(adding.stop());
-        await tester.pump(const Duration(seconds: 2));
-        await tester.pump(const Duration(seconds: 1));
-        expect(gap, findsNothing);
-        expect(find.bySemanticsLabel('Updating profiles'), findsNothing);
-        expect(barLoading(), isFalse);
-      },
-    );
+          download.pending.complete();
+          unawaited(adding.stop());
+          await tester.pump(const Duration(seconds: 2));
+          await tester.pump(const Duration(seconds: 1));
+          expect(
+            container.read(isUpdatingProvider(profile.updatingKey)),
+            isFalse,
+          );
+          expect(
+            container.read(loadingProvider(LoadingTag.profilesRefresh)),
+            isFalse,
+          );
+          expect(gap, findsNothing);
+          expect(find.bySemanticsLabel('Updating profiles'), findsNothing);
+          expect(barLoading(), isFalse);
+        },
+      );
+    }
   });
 }
