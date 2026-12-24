@@ -115,79 +115,114 @@ class TrackerInfoItem extends StatelessWidget {
     final metadata = trackerInfo.metadata;
     final secondary = colorScheme.onSurfaceVariant;
     final failure = trackerInfo.failure;
-    final rule = trackerRuleLine(context.appLocalizations, trackerInfo);
-    final row = DecorationListItem(
-      isSelected: selected,
-      leading: TrackerAppWell(trackerInfo: trackerInfo, size: 40),
-      title: Row(
-        children: [
-          Expanded(
-            child: Text(
-              metadata.host.isNotEmpty
-                  ? metadata.host
-                  : trackerEndpointText(
-                      metadata.destinationIP,
-                      metadata.destinationPort,
-                    ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyle.subheadline.of(context),
+    final rule =
+        trackerInfo.rulePayload == metadata.host && trackerInfo.rule.isNotEmpty
+        ? trackerInfo.rule
+        : trackerRuleLine(context.appLocalizations, trackerInfo);
+    final target = Text(
+      metadata.host.isNotEmpty
+          ? metadata.host
+          : trackerEndpointText(
+              metadata.destinationIP,
+              metadata.destinationPort,
             ),
-          ),
-          if (metadata.process.isNotEmpty)
-            Flexible(
-              child: Text(
-                metadata.process,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.caption1
-                    .of(context)
-                    .copyWith(color: secondary),
-              ),
-            ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: AppTextStyle.subheadline.of(context, emphasized: true),
+    );
+    final small = AppTextStyle.caption1
+        .of(context)
+        .toTabular
+        .copyWith(color: secondary);
+    final route = DefaultTextStyle.merge(
+      style: small,
+      child: RecordLabelLine(
+        text: rule,
+        labels: [
+          if (failure == null &&
+              trackerInfo.chains.firstOrNull?.isNotEmpty == true)
+            RecordLabel(label: trackerInfo.chains.first),
+          ...trackerLabels(context, trackerInfo),
         ],
       ),
-      subtitle: DefaultTextStyle.merge(
-        style: AppTextStyle.caption1
-            .of(context)
-            .toTabular
-            .copyWith(color: secondary),
-        child: failure != null
-            ? RecordLabelLine(
-                text: rule,
-                labels: trackerLabels(context, trackerInfo),
-                underTitle: true,
-              )
-            : TrackerLifetime(
-                trackerInfo: trackerInfo,
-                builder: (lifetime) => RecordLabelLine(
-                  underTitle: true,
-                  text: rule,
-                  labels: [
-                    if (trackerInfo.chains.firstOrNull case final node?
-                        when node.isNotEmpty)
-                      RecordLabel(label: node),
-                    RecordLabel(label: lifetime),
-                    ...trackerLabels(context, trackerInfo, failure: false),
+    );
+    final age = TrackerLifetime(
+      trackerInfo: trackerInfo,
+      builder: (value) => Text(
+        value,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.end,
+        style: small,
+      ),
+    );
+    final figures = switch ((traffic, latest)) {
+      (final traffic?, final latest?) => ListenableBuilder(
+        listenable: traffic,
+        builder: (context, _) {
+          final trackerInfo = latest();
+          return MemoBuilder(
+            inputs: [trackerInfo],
+            builder: (_) => TrackerTraffic(trackerInfo: trackerInfo),
+          );
+        },
+      ),
+      _ => TrackerTraffic(trackerInfo: trackerInfo),
+    };
+    final row = WidthBuilder(
+      builder: (context, width) {
+        final wide = width >= 620;
+        final totals = SizedBox(
+          width: wide ? 104 : 84,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerEnd,
+            child: figures,
+          ),
+        );
+        return DecorationListItem(
+          isSelected: selected,
+          leading: TrackerAppWell(trackerInfo: trackerInfo, size: 32),
+          title: wide
+              ? Row(
+                  spacing: 12,
+                  children: [
+                    Expanded(flex: 4, child: target),
+                    Expanded(flex: 4, child: route),
+                    totals,
+                    SizedBox(width: 74, child: age),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 4,
+                  children: [
+                    target,
+                    route,
+                    Row(
+                      spacing: 8,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            metadata.process,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: small,
+                          ),
+                        ),
+                        totals,
+                        Flexible(child: age),
+                      ],
+                    ),
                   ],
                 ),
-              ),
-      ),
-      trailing: switch ((traffic, latest)) {
-        (final traffic?, final latest?) => ListenableBuilder(
-          listenable: traffic,
-          builder: (context, _) {
-            final trackerInfo = latest();
-            return MemoBuilder(
-              inputs: [trackerInfo],
-              builder: (_) => TrackerTraffic(trackerInfo: trackerInfo),
-            );
-          },
-        ),
-        _ => TrackerTraffic(trackerInfo: trackerInfo),
+          onPressed: () => openTrackerInfo(
+            context,
+            latest?.call() ?? trackerInfo,
+            detailTitle,
+          ),
+        );
       },
-      onPressed: () =>
-          openTrackerInfo(context, latest?.call() ?? trackerInfo, detailTitle),
     );
     return ContextMenuRegion(
       menuBuilder: (context) => trackerInfoMenuItems(

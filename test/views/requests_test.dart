@@ -1653,8 +1653,13 @@ void main() {
 
     await pumpRequests(tester, size: _listSize, openConnections: () => [open]);
     final revision = container.read(requestsProvider).revision;
-    final before = recordLinesIn(tester).single;
-    expect(before, startsWith('[Proxy] [0:1'));
+    final age = find.descendant(
+      of: find.byType(TrackerInfoItem),
+      matching: find.textContaining(RegExp(r'^0:\d{2}$')),
+    );
+    final before = tester.widget<Text>(age).data!;
+    expect(recordLinesIn(tester), ['DOMAIN [Proxy]']);
+    expect(before, startsWith('0:1'));
 
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 1100)),
@@ -1662,7 +1667,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
 
     expect(container.read(requestsProvider).revision, revision);
-    expect(recordLinesIn(tester).single, isNot(before));
+    expect(tester.widget<Text>(age).data, isNot(before));
 
     await teardownView(tester);
   });
@@ -2011,7 +2016,10 @@ void main() {
     final rows = topDown<TrackerInfoItem>(tester);
     expect(rows.map((row) => row.trackerInfo.id), [15, 22]);
     expect(find.widgetWithText(TonalChip, '×3'), findsOneWidget);
-    expect(recordLinesIn(tester), ['[!Timeout] [×3]', '[!Timeout]']);
+    expect(recordLinesIn(tester), [
+      'DOMAIN [!Timeout] [×3]',
+      'DOMAIN [!Timeout]',
+    ]);
 
     await pickStatus(tester, 'All 5');
     expect(find.byType(TrackerInfoItem), findsNWidgets(5));
@@ -2347,20 +2355,35 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(shownStatusText(tester), 'All 2');
     await openStatusMenu(tester);
-    expect(statusMenuItems(tester), ['All 2 ✓', 'Active 1', 'Closed 1', 'Failed 1']);
+    expect(statusMenuItems(tester), [
+      'All 2 ✓',
+      'Active 1',
+      'Closed 1',
+      'Failed 1',
+    ]);
     addRequest(_failed(id: 3, host: 'gamma.test', second: 3));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(statusMenuItems(tester), ['All 3 ✓', 'Active 1', 'Closed 2', 'Failed 2']);
+    expect(statusMenuItems(tester), [
+      'All 3 ✓',
+      'Active 1',
+      'Closed 2',
+      'Failed 2',
+    ]);
     expect(shownStatusText(tester), 'All 3');
     await closeStatusMenu(tester);
 
     await pickStatus(tester, 'Failed 2');
     expect(shownStatusText(tester), 'Failed 2');
     await openStatusMenu(tester);
-    expect(statusMenuItems(tester), ['All 3', 'Active 1', 'Closed 2', 'Failed 2 ✓']);
+    expect(statusMenuItems(tester), [
+      'All 3',
+      'Active 1',
+      'Closed 2',
+      'Failed 2 ✓',
+    ]);
     await closeStatusMenu(tester);
     expect(targetOf('alpha.test'), findsNothing);
-    expect(recordLinesIn(tester), ['[!Timeout]', '[!Timeout]']);
+    expect(recordLinesIn(tester), ['DOMAIN [!Timeout]', 'DOMAIN [!Timeout]']);
 
     await pickStatus(tester, 'Closed 2');
     expect(shownStatusText(tester), 'Closed 2');

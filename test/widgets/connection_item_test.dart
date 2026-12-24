@@ -254,7 +254,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(recordLinesIn(tester), ['[!Timeout]']);
+    expect(recordLinesIn(tester), ['DOMAIN-SUFFIX [!Timeout]']);
 
     await tester.pumpWidget(
       TestApp(
@@ -311,7 +311,8 @@ void main() {
     );
 
     expect(find.text('example.com'), findsOneWidget);
-    expect(recordLinesIn(tester), ['[Group] [1:15]']);
+    expect(recordLinesIn(tester), ['DOMAIN-SUFFIX [Node]']);
+    expect(find.text('1:15'), findsOneWidget);
     expect(find.text('chrome'), findsNothing);
     expect(find.text('C'), findsOneWidget);
     expect(tester.takeException(), isNull);

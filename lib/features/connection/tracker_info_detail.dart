@@ -150,6 +150,16 @@ class TrackerInfoDetailView extends StatelessWidget {
           TrackerPathSection(trackerInfo: trackerInfo),
           ListHeader(title: appLocalizations.traffic),
           TrackerTrafficSummary(trackerInfo: trackerInfo),
+          generateSection(
+            title: appLocalizations.time,
+            items: _buildRows(copyable: true, [
+              (appLocalizations.creationTime, trackerInfo.start.showFull),
+              (
+                appLocalizations.closingTime,
+                trackerInfo.endedAt?.showFull ?? '',
+              ),
+            ]),
+          ),
           MitmHostSection(metadata: trackerInfo.metadata, last: columns),
         ];
         final address = _buildAddress(context);
@@ -193,7 +203,7 @@ class TrackerInfoDetailView extends StatelessWidget {
   Widget _buildAddress(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     final metadata = trackerInfo.metadata;
-    final endedAt = trackerInfo.endedAt;
+
     return generateSection(
       title: appLocalizations.address,
       items: [
@@ -222,8 +232,6 @@ class TrackerInfoDetailView extends StatelessWidget {
           (appLocalizations.dnsMode, metadata.dnsMode?.name ?? ''),
           (appLocalizations.specialProxy, metadata.specialProxy),
           (appLocalizations.specialRules, metadata.specialRules),
-          (appLocalizations.creationTime, trackerInfo.start.showFull),
-          (appLocalizations.closingTime, endedAt?.showFull ?? ''),
         ]),
       ],
     );
