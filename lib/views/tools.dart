@@ -3,6 +3,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/about.dart';
 import 'package:fl_clash/views/access.dart';
@@ -39,6 +40,26 @@ class _ToolViewState extends ConsumerState<ToolsView> {
   void initState() {
     super.initState();
     _controller = sheetScrollController(context);
+    ref.listenManual(currentPageLabelProvider, (_, next) {
+      if (next != PageLabel.profiles &&
+          next != PageLabel.logs &&
+          next != PageLabel.resources)
+        return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted ||
+            ref.read(currentPageLabelProvider) != next ||
+            ref.read(shownPageLabelProvider) != PageLabel.tools)
+          return;
+        final destination = ref
+            .read(moreToolsSelectorStateProvider)
+            .navigationItems
+            .where((item) => item.label == next)
+            .firstOrNull;
+        if (destination == null) return;
+        ref.read(currentPageLabelProvider.notifier).toPage(PageLabel.tools);
+        pushNestedPage<void>(context, destination.builder(context));
+      });
+    }, fireImmediately: true);
   }
 
   @override
@@ -167,6 +188,10 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       ),
       generateSection(
         title: strings.resourcesAdvanced,
+        footer: ref.watch(initProvider)
+            ? '$appDisplayName · ${installedVersionLabel(globalState.packageInfo.version)}'
+            : null,
+        last: true,
         items: [
           for (final item in navigation)
             if (item.label != PageLabel.profiles &&
@@ -297,14 +322,26 @@ class _HotkeyItem extends StatelessWidget {
   }
 }
 
-class _AccessItem extends StatelessWidget {
+class _AccessItem extends ConsumerWidget {
   const _AccessItem();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = context.appLocalizations;
+    final access = ref.watch(
+      vpnSettingProvider.select((state) => state.accessControlProps),
+    );
+    final mode = access.mode == AccessControlMode.acceptSelected
+        ? strings.whitelistMode
+        : strings.blacklistMode;
     return ListItem.open(
       leading: const GlyphIcon(AppGlyphs.appsList),
       title: Text(context.appLocalizations.accessControl),
+      subtitle: Text(
+        access.enable
+            ? '$mode · ${access.currentList.length}'
+            : strings.accessControlDisabledDesc,
+      ),
       widget: const AccessView(),
     );
   }
