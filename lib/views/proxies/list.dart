@@ -755,7 +755,7 @@ class _SelectedProxyName extends ConsumerWidget {
     if (member == null || member.isEmpty) return const SizedBox.shrink();
     final name = node.isEmpty || node == member ? member : '$member → $node';
     final delay = ref.watch(
-      delayProvider(proxyName: member, testUrl: group.testUrl),
+      delayProvider(proxyName: node, testUrl: group.testUrl),
     );
     final result = delay == null || delay == 0
         ? '—'
@@ -772,13 +772,20 @@ class _SelectedProxyName extends ConsumerWidget {
             style: AppTextStyle.caption1.of(context, emphasized: true).toLight,
           ),
         ),
-        if (member == node)
+        if (node.isNotEmpty)
           Flexible(
             child: Text(
               '  $result',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTextStyle.caption1.of(context).toTabular,
+              style: AppTextStyle.caption1
+                  .of(context)
+                  .toTabular
+                  .copyWith(
+                    color: delay != null && delay < 0
+                        ? context.colorScheme.error
+                        : context.colorScheme.onSurfaceVariant,
+                  ),
             ),
           ),
       ],
@@ -811,6 +818,11 @@ class _GroupActions extends ConsumerWidget {
         ? ref.watch(proxyNameProvider(group.name))
         : null;
     final fixed = preferred != null && preferred.isNotEmpty;
+    final searching = ref.watch(
+      queryProvider(
+        QueryTag.proxies,
+      ).select((value) => SearchQuery(value).isNotEmpty),
+    );
     final strings = context.appLocalizations;
     return TonalButtonTheme(
       size: TonalButtonSize.compact,
@@ -837,7 +849,9 @@ class _GroupActions extends ConsumerWidget {
                   icon: const GlyphIcon(AppGlyphs.locate),
                 ),
                 IconButton(
-                  tooltip: context.appLocalizations.delayTest,
+                  tooltip: searching
+                      ? '${strings.delayTest} (${group.all.length})'
+                      : strings.delayTest,
                   onPressed: isDelayTesting ? null : onDelayTest,
                   icon: isDelayTesting
                       ? const ActivityIndicator(size: 24)

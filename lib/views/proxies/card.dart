@@ -1,13 +1,19 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/ip_quality/ip_quality_sheet.dart';
 import 'package:fl_clash/models/custom_proxy_names.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/outbound_ip.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../dashboard/widgets/current_outbound.dart' show isBuiltinOutbound;
+import '../iris_motion.dart';
 
 void selectGroupProxy(
   WidgetRef ref, {
@@ -141,6 +147,9 @@ class ProxyCard extends ConsumerWidget {
                         title: Text(proxy.name),
                         subtitle: Text(proxy.type),
                       ),
+                      if (!isBuiltinOutbound(proxy.name) &&
+                          GroupTypeExtension.getGroupType(proxy.type) == null)
+                        _NodeProbe(name: proxy.name),
                       if (proxy.providerName case final source?)
                         ListItem(title: Text(source)),
                       ListItem(
@@ -266,6 +275,41 @@ class ProxyCard extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _NodeProbe extends ConsumerWidget {
+  const _NodeProbe({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = context.appLocalizations;
+    final entry = ref.watch(
+      outboundIpProbeProvider.select((state) => state.entryOf(name)),
+    );
+    final address = entry.phase == ProbePhase.fresh ? entry.value?.ip : null;
+    return ListItem(
+      title: Text(strings.outboundIp),
+      subtitle: address != null
+          ? Text(address)
+          : entry.phase == ProbePhase.failed
+          ? Text(strings.serviceFailed)
+          : null,
+      onTap: address == null
+          ? null
+          : () => showIpQualitySheet(context, ip: address),
+      trailing: IconButton(
+        tooltip: strings.healthCheck,
+        onPressed: entry.isLoading
+            ? null
+            : () => ref.read(outboundIpProbeProvider.notifier).refresh([name]),
+        icon: entry.isLoading
+            ? const ActivityIndicator(size: 18)
+            : const NeonIcon(AppGlyphs.refresh),
+      ),
     );
   }
 }
@@ -405,7 +449,7 @@ class _DelayTextState extends ConsumerState<_DelayText> {
                       DelayTestPhase.running =>
                         context.disableAnimations
                             ? NeonIcon(AppGlyphs.speed, size: slot)
-                            : ActivityIndicator(size: slot),
+                            : const _ProbePulse(),
                       DelayTestPhase.queued => GlyphIcon(
                         AppGlyphs.clock,
                         size: slot,
@@ -445,4 +489,62 @@ class _DelayTextState extends ConsumerState<_DelayText> {
       ),
     );
   }
+}
+
+class _ProbePulse extends StatefulWidget {
+  const _ProbePulse();
+
+  @override
+  State<_ProbePulse> createState() => _ProbePulseState();
+}
+
+class _ProbePulseState extends State<_ProbePulse>
+    with SingleTickerProviderStateMixin {
+  late final _motion = AnimationController(
+    vsync: this,
+    duration: IrisMotion.scan,
+  )..repeat();
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: context.appLocalizations.testingDelay,
+      child: RepaintBoundary(
+        child: CustomPaint(
+          painter: _ProbeDots(_motion, context.colorScheme.onSurface),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProbeDots extends CustomPainter {
+  _ProbeDots(this.motion, this.ink) : super(repaint: motion);
+
+  final Animation<double> motion;
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = ink;
+    for (var i = 0; i < 3; i++) {
+      final progress = (motion.value - i / 5) % 1;
+      final pulse = 1 - (progress * 2 - 1).abs();
+      canvas.drawCircle(
+        Offset(size.width * (i + 0.5) / 3, size.height / 2),
+        size.shortestSide * (0.075 + 0.065 * pulse),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ProbeDots oldDelegate) =>
+      oldDelegate.ink != ink || oldDelegate.motion != motion;
 }
