@@ -231,7 +231,12 @@ void main() {
     await tester.pump();
 
     expect(find.byType(AboutView), findsOneWidget);
-    expect(find.text('Telegram'), findsOneWidget);
+    expect(find.text('Telegram'), findsNothing);
+    expect(find.text(currentAppLocalizations.disclaimer), findsOneWidget);
+    expect(
+      find.text(currentAppLocalizations.disclaimerLicenseTitle),
+      findsOneWidget,
+    );
     final neutralPlate = find.ancestor(
       of: find.byGlyph(AppGlyphs.code),
       matching: find.byWidgetPredicate(

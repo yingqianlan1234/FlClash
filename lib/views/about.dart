@@ -7,6 +7,7 @@ import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/widgets/live_status.dart';
 import 'package:fl_clash/views/dashboard/widgets/live_status_builtin.dart';
+import 'package:fl_clash/views/disclaimer.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -79,11 +80,11 @@ class AboutView extends ConsumerWidget {
           url: 'https://github.com/chen08209/prism_ui',
           label: 'github.com/chen08209/prism_ui',
         ),
-        _buildLinkItem(
-          leading: buildLeading(AppGlyphs.send),
-          title: 'Telegram',
-          url: 'https://t.me/FlClash',
-          label: 't.me/FlClash',
+        ListItem.open(
+          leading: buildLeading(AppGlyphs.gavel),
+          title: Text(appLocalizations.disclaimer),
+          subtitle: Text(appLocalizations.disclaimerLicenseTitle),
+          widget: const DisclaimerView(),
         ),
       ],
     );
