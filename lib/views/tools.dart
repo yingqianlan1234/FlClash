@@ -84,6 +84,44 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     );
   }
 
+  Widget _diagnostics(List<NavigationItem> navigation, bool capture) {
+    final strings = context.appLocalizations;
+    return generateSection(
+      title: strings.memoryDiagnostics,
+      items: [
+        for (final item in navigation)
+          if (item.label == PageLabel.logs) _buildNavigationMenuItem(item),
+        logCaptureSwitch(),
+        ListItem(
+          leading: const NeonIcon(AppGlyphs.signal),
+          title: Text(strings.serviceStatus),
+          onTap: () => showServiceStatusSheet(context),
+        ),
+        ListItem(
+          leading: const GlyphIcon(AppGlyphs.memory),
+          title: Text(strings.memoryInfo),
+          onTap: () => showNestedSheet<void>(
+            context,
+            builder: (_) => MemoryDetailSheet(coreInProcess: system.isAndroid),
+          ),
+        ),
+        ListItem.open(
+          leading: const NeonIcon(AppGlyphs.connections),
+          title: Text(strings.dnsQueries),
+          widget: const RequestsView(entry: RequestsEntry.dns),
+        ),
+        ListItem.open(
+          leading: const GlyphIcon(AppGlyphs.eye),
+          title: Text(strings.httpCapture),
+          subtitle: Text(
+            capture ? strings.httpCaptureMemoryOnly : strings.httpCaptureOff,
+          ),
+          widget: const _CaptureSettings(),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = context.appLocalizations;
@@ -138,43 +176,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
               _buildNavigationMenuItem(item),
         ],
       ),
-      generateSection(
-        title: strings.memoryDiagnostics,
-        items: [
-          for (final item in navigation)
-            if (item.label == PageLabel.logs) _buildNavigationMenuItem(item),
-          logCaptureSwitch(),
-          ListItem(
-            leading: const NeonIcon(AppGlyphs.signal),
-            title: Text(strings.serviceStatus),
-            onTap: () => showServiceStatusSheet(context),
-          ),
-          ListItem(
-            leading: const GlyphIcon(AppGlyphs.memory),
-            title: Text(strings.memoryInfo),
-            onTap: () => showNestedSheet<void>(
-              context,
-              builder: (_) =>
-                  MemoryDetailSheet(coreInProcess: system.isAndroid),
-            ),
-          ),
-          ListItem.open(
-            leading: const NeonIcon(AppGlyphs.connections),
-            title: Text(strings.dnsQueries),
-            widget: const RequestsView(entry: RequestsEntry.dns),
-          ),
-          ListItem.open(
-            leading: const GlyphIcon(AppGlyphs.eye),
-            title: Text(strings.httpCapture),
-            subtitle: Text(
-              config.capture
-                  ? strings.httpCaptureMemoryOnly
-                  : strings.httpCaptureOff,
-            ),
-            widget: const _CaptureSettings(),
-          ),
-        ],
-      ),
+      _diagnostics(navigation, config.capture),
       generateSection(
         title: strings.app,
         items: [

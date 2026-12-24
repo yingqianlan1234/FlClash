@@ -149,6 +149,36 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
         .update((state) => state?.copyWith(fileName: value));
   }
 
+  Widget _restoreOptions(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    return generateSection(
+      items: [
+        ListItem(
+          title: Text(appLocalizations.options),
+          trailing: AnimatedRotation(
+            turns: _options ? 0 : -0.25,
+            duration: context.motionDuration(IrisMotion.fast),
+            curve: IrisMotion.enter,
+            child: const GlyphIcon(Glyphs.caretDown),
+          ),
+          onTap: () => setState(() => _options = !_options),
+        ),
+        if (_options)
+          ConfigOptionsItem<RestoreStrategy>(
+            title: (l) => l.restoreStrategy,
+            options: RestoreStrategy.values,
+            textBuilder: (strategy) => strategy.label,
+            selector: appSettingProvider.select(
+              (state) => state.restoreStrategy,
+            ),
+            onChanged: (ref, value) => ref
+                .read(appSettingProvider.notifier)
+                .update((state) => state.copyWith(restoreStrategy: value)),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
@@ -256,34 +286,7 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
               ],
             ],
           ),
-          generateSection(
-            items: [
-              ListItem(
-                title: Text(appLocalizations.options),
-                trailing: AnimatedRotation(
-                  turns: _options ? 0 : -0.25,
-                  duration: context.motionDuration(IrisMotion.fast),
-                  curve: IrisMotion.enter,
-                  child: const GlyphIcon(Glyphs.caretDown),
-                ),
-                onTap: () => setState(() => _options = !_options),
-              ),
-              if (_options)
-                ConfigOptionsItem<RestoreStrategy>(
-                  title: (l) => l.restoreStrategy,
-                  options: RestoreStrategy.values,
-                  textBuilder: (strategy) => strategy.label,
-                  selector: appSettingProvider.select(
-                    (state) => state.restoreStrategy,
-                  ),
-                  onChanged: (ref, value) => ref
-                      .read(appSettingProvider.notifier)
-                      .update(
-                        (state) => state.copyWith(restoreStrategy: value),
-                      ),
-                ),
-            ],
-          ),
+          _restoreOptions(context),
         ],
       ),
     );
