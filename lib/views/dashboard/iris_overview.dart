@@ -9,7 +9,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../iris_motion.dart';
-import '../profiles/profiles.dart';
 import 'iris_map.dart';
 import 'style.dart';
 import 'widgets/config_warnings_status.dart';
@@ -323,46 +322,58 @@ class _Anomaly extends ConsumerWidget {
   }
 }
 
-class _Subscription extends ConsumerWidget {
+class _Subscription extends ConsumerStatefulWidget {
   const _Subscription();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Subscription> createState() => _SubscriptionState();
+}
+
+class _SubscriptionState extends ConsumerState<_Subscription>
+    with ProfileSyncFeedback<_Subscription> {
+  @override
+  Widget build(BuildContext context) {
     final profile = ref.watch(currentProfileProvider);
     final strings = context.appLocalizations;
     final quota = profile?.subscriptionInfo;
     return Row(
       children: [
         Expanded(
-          child: PressRegion(
-            onTap: () => profile == null
-                ? showProfilesSheet(context)
-                : showProfileDetailSheet(context),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    profile?.realLabel ?? strings.profiles,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyle.body.of(context),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              PressRegion(
+                onTap: () => profile == null
+                    ? showProfilesSheet(context)
+                    : showProfileDetailSheet(context),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        profile?.realLabel ?? strings.profiles,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyle.body.of(context),
+                      ),
+                      if (profile?.lastUpdateDate != null)
+                        LastUpdateTimeText(
+                          lastUpdateDate: profile?.lastUpdateDate,
+                          compact: true,
+                          style: DashboardText.label(context),
+                        ),
+                      if (quota != null && quota.total > 0)
+                        Text(
+                          '${dashboardTraffic(quota.upload + quota.download)} / ${dashboardTraffic(quota.total)}',
+                          style: DashboardText.label(context),
+                        ),
+                    ],
                   ),
-                  if (profile?.lastUpdateDate != null)
-                    LastUpdateTimeText(
-                      lastUpdateDate: profile?.lastUpdateDate,
-                      compact: true,
-                      style: DashboardText.label(context),
-                    ),
-                  if (quota != null && quota.total > 0)
-                    Text(
-                      '${dashboardTraffic(quota.upload + quota.download)} / ${dashboardTraffic(quota.total)}',
-                      style: DashboardText.label(context),
-                    ),
-                ],
+                ),
               ),
-            ),
+              ?retryRow(profile),
+            ],
           ),
         ),
         if (profile != null && profile.type == ProfileType.url)
@@ -370,7 +381,7 @@ class _Subscription extends ConsumerWidget {
             tooltip: strings.sync,
             onPressed: ref.watch(isUpdatingProvider(profile.updatingKey))
                 ? null
-                : () => syncProfile(ref, profile),
+                : () => sync(profile),
             icon: const NeonIcon(AppGlyphs.refresh),
           ),
       ],

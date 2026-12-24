@@ -19,11 +19,16 @@ import 'edit.dart';
 import 'preview.dart';
 import 'resources.dart';
 
-Future<void> syncProfile(WidgetRef ref, Profile profile) async {
-  await globalState.safeRun(
-    () => ref.read(profilesActionProvider.notifier).updateProfile(profile),
-    silence: false,
-  );
+Future<void> syncProfile(
+  WidgetRef ref,
+  Profile profile, {
+  VoidCallback? onFailure,
+}) async {
+  final updated = await globalState.safeRun<bool>(() async {
+    await ref.read(profilesActionProvider.notifier).updateProfile(profile);
+    return true;
+  }, silence: false);
+  if (updated != true) onFailure?.call();
 }
 
 double get _profileItemHeight {

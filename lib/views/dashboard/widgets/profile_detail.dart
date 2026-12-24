@@ -56,6 +56,46 @@ mixin ConfigCountsWatch<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 }
 
+mixin ProfileSyncFeedback<T extends ConsumerStatefulWidget>
+    on ConsumerState<T> {
+  (int, DateTime?)? _failure;
+
+  Future<void> sync(Profile profile) {
+    if (_failure != null) setState(() => _failure = null);
+    return syncProfile(
+      ref,
+      profile,
+      onFailure: () {
+        if (mounted)
+          setState(() => _failure = (profile.id, profile.lastUpdateDate));
+      },
+    );
+  }
+
+  Widget? retryRow(Profile? profile) {
+    if (profile == null ||
+        profile.type != ProfileType.url ||
+        _failure != (profile.id, profile.lastUpdateDate) ||
+        ref.watch(isUpdatingProvider(profile.updatingKey)))
+      return null;
+    final strings = context.appLocalizations;
+    return PressRegion(
+      onTap: () => sync(profile),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Text(
+          '${strings.updateFailed} · ${strings.retry}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTextStyle.footnote
+              .of(context)
+              .copyWith(color: context.colorScheme.error),
+        ),
+      ),
+    );
+  }
+}
+
 class ProfileDetailSheet extends ConsumerStatefulWidget {
   const ProfileDetailSheet({super.key});
 
@@ -64,7 +104,9 @@ class ProfileDetailSheet extends ConsumerStatefulWidget {
 }
 
 class _ProfileDetailSheetState extends ConsumerState<ProfileDetailSheet>
-    with ConfigCountsWatch<ProfileDetailSheet> {
+    with
+        ConfigCountsWatch<ProfileDetailSheet>,
+        ProfileSyncFeedback<ProfileDetailSheet> {
   void _handlePreview(Profile profile) {
     unawaited(
       pushNestedPage<void>(context, PreviewProfileView(profile: profile)),
@@ -102,7 +144,7 @@ class _ProfileDetailSheetState extends ConsumerState<ProfileDetailSheet>
             glyph: AppGlyphs.sync,
             tooltip: appLocalizations.sync,
             isLoading: isUpdating,
-            onPressed: () => syncProfile(ref, profile),
+            onPressed: () => sync(profile),
           ),
         IconButtonData(
           glyph: AppGlyphs.eye,
@@ -121,6 +163,7 @@ class _ProfileDetailSheetState extends ConsumerState<ProfileDetailSheet>
               slivers: [
                 SliverList.list(
                   children: [
+                    ?retryRow(profile),
                     if (subscriptionInfo != null && subscriptionInfo.total > 0)
                       generateSection(
                         title: appLocalizations.subscriptionInfo,
