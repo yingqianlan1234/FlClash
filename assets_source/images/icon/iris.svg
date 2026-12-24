@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 960" width="960" height="960" fill="#fafafa" stroke-linecap="round" stroke-linejoin="round">
+  <title>IrisClash · 开口虹膜</title>
+  <path fill="#161616" stroke="#808080" stroke-width="8" d="M290 6 H670 Q954 6 954 290 V670 Q954 954 670 954 H290 Q6 954 6 670 V290 Q6 6 290 6 Z"/>
+  <path fill="#393939" d="M480 236 A244 244 0 1 0 724 480 Q562 490 480 236 Z"/>
+  <path d="M480 192 A288 288 0 1 0 768 480 A44 44 0 0 0 680 480 A200 200 0 1 1 480 280 A44 44 0 0 0 480 192 Z"/>
+  <path fill="#ababab" d="M480 326 A154 154 0 1 0 634 480 A22 22 0 0 0 590 480 A110 110 0 1 1 480 370 A22 22 0 0 0 480 326 Z"/>
+  <path d="M480 410 A70 70 0 1 1 480 550 A70 70 0 1 1 480 410 Z"/>
+  <path d="M582 221 A36 36 0 1 1 582 293 A36 36 0 1 1 582 221 Z"/>
+  <path fill="#d0d0d0" d="M660 285 A30 30 0 1 1 660 345 A30 30 0 1 1 660 285 Z"/>
+  <path fill="#ababab" d="M708 369 A24 24 0 1 1 708 417 A24 24 0 1 1 708 369 Z"/>
+</svg>
