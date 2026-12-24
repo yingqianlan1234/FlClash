@@ -145,6 +145,7 @@ class _GroupListState extends ConsumerState<_GroupList> {
   int _columns = 1;
   int _groupColumns = 1;
   double _gap = 0;
+  double _selectionTarget = 0;
 
   @override
   void initState() {
@@ -167,7 +168,7 @@ class _GroupListState extends ConsumerState<_GroupList> {
   }
 
   double _getGroupOffset(String groupName) {
-    if (!_controller.hasClients || _controller.position.maxScrollExtent == 0) {
+    if (!_controller.hasClients) {
       return 0;
     }
     final state = ref.read(proxiesListStateProvider);
@@ -212,11 +213,40 @@ class _GroupListState extends ConsumerState<_GroupList> {
     if (rowOffset == null) {
       return;
     }
-    animateScrollTo(_controller, _getGroupOffset(group.name) + rowOffset);
+    final target = _getGroupOffset(group.name) + rowOffset;
+    if (target <= _controller.position.maxScrollExtent) {
+      animateScrollTo(_controller, target);
+      return;
+    }
+    setState(() => _selectionTarget = target);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _selectionTarget == target) {
+        animateScrollTo(_controller, target);
+      }
+    });
+  }
+
+  Widget _footer(BuildContext context) {
+    final minimum = 16 + context.bottomInset;
+    final target = _selectionTarget;
+    if (target == 0)
+      return SliverToBoxAdapter(child: SizedBox(height: minimum));
+    return SliverLayoutBuilder(
+      builder: (_, constraints) {
+        final space =
+            target +
+            constraints.viewportMainAxisExtent -
+            constraints.precedingScrollExtent;
+        return SliverToBoxAdapter(child: SizedBox(height: max(minimum, space)));
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(unfoldSetProvider, (_, _) {
+      if (_selectionTarget > 0) setState(() => _selectionTarget = 0);
+    });
     final groups = widget.groups;
     final cardType = ref.watch(
       proxiesListStateProvider.select((state) => state.proxyCardType),
@@ -309,9 +339,7 @@ class _GroupListState extends ConsumerState<_GroupList> {
                         ],
                       ),
               ),
-              SliverToBoxAdapter(
-                child: SizedBox(height: 16 + context.bottomInset),
-              ),
+              _footer(context),
             ],
           ),
         );

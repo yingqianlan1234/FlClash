@@ -100,7 +100,7 @@ class ListHeader extends ConsumerWidget {
         child: SurfaceScope(
           // Card fills one level above its scope.
           level: SurfaceLevel.values[level.index - 1],
-          child: card,
+          child: Semantics(expanded: isExpand, child: card),
         ),
       ),
     );
