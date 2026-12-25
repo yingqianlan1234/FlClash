@@ -9,6 +9,24 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get irisTakeover => '接続と経路制御';
+
+  @override
+  String get irisCoreNetwork => 'コアとネットワーク';
+
+  @override
+  String get irisCurrentProfile => '現在のプロファイル';
+
+  @override
+  String get irisDataPrivacy => 'データとプライバシー';
+
+  @override
+  String get irisInterface => '画面とシステム';
+
+  @override
+  String get irisBoundary => 'セキュリティ · プロキシの動作に影響する設定';
+
+  @override
   String get irisHits => '最近のルール一致';
 
   @override
@@ -409,9 +427,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get themeMode => 'テーマモード';
-
-  @override
-  String get themeColor => 'テーマカラー';
 
   @override
   String get preview => 'プレビュー';
@@ -1924,43 +1939,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pureBlack => 'ピュアブラック';
 
   @override
-  String get customColor => 'カスタムカラー';
-
-  @override
-  String get colorStyle => '配色スタイル';
-
-  @override
   String get grid => 'グリッド';
-
-  @override
-  String get spectrum => 'スペクトル';
-
-  @override
-  String get sliders => 'スライダ';
-
-  @override
-  String get hue => '色相';
-
-  @override
-  String get saturation => '彩度';
 
   @override
   String get brightness => '明度';
 
   @override
   String get hex => '16進数';
-
-  @override
-  String get monochromeScheme => 'モノクローム';
-
-  @override
-  String get vividStyle => 'ビビッド';
-
-  @override
-  String get tintedStyle => 'ティント';
-
-  @override
-  String get softStyle => 'ソフト';
 
   @override
   String get developerMode => '開発者モード';

@@ -9,6 +9,25 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get irisTakeover => 'Connexion et prise en charge';
+
+  @override
+  String get irisCoreNetwork => 'Moteur et réseau';
+
+  @override
+  String get irisCurrentProfile => 'Profil actuel';
+
+  @override
+  String get irisDataPrivacy => 'Données et confidentialité';
+
+  @override
+  String get irisInterface => 'Interface et système';
+
+  @override
+  String get irisBoundary =>
+      'Sécurité · Ces réglages modifient le comportement du proxy';
+
+  @override
   String get irisHits => 'Règles récentes';
 
   @override
@@ -415,9 +434,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get themeMode => 'Mode du thème';
-
-  @override
-  String get themeColor => 'Couleur du thème';
 
   @override
   String get preview => 'Aperçu';
@@ -1986,43 +2002,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pureBlack => 'Noir pur';
 
   @override
-  String get customColor => 'Couleur personnalisée';
-
-  @override
-  String get colorStyle => 'Style de couleur';
-
-  @override
   String get grid => 'Grille';
-
-  @override
-  String get spectrum => 'Spectre';
-
-  @override
-  String get sliders => 'Curseurs';
-
-  @override
-  String get hue => 'Teinte';
-
-  @override
-  String get saturation => 'Saturation';
 
   @override
   String get brightness => 'Luminosité';
 
   @override
   String get hex => 'Hex';
-
-  @override
-  String get monochromeScheme => 'Monochrome';
-
-  @override
-  String get vividStyle => 'Vif';
-
-  @override
-  String get tintedStyle => 'Teinté';
-
-  @override
-  String get softStyle => 'Doux';
 
   @override
   String get developerMode => 'Mode développeur';

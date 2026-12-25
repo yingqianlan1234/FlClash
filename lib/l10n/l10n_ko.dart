@@ -9,6 +9,24 @@ class AppLocalizationsKo extends AppLocalizations {
   AppLocalizationsKo([String locale = 'ko']) : super(locale);
 
   @override
+  String get irisTakeover => '연결 및 제어';
+
+  @override
+  String get irisCoreNetwork => '코어 및 네트워크';
+
+  @override
+  String get irisCurrentProfile => '현재 프로필';
+
+  @override
+  String get irisDataPrivacy => '데이터 및 개인정보';
+
+  @override
+  String get irisInterface => '인터페이스 및 시스템';
+
+  @override
+  String get irisBoundary => '보안 경계 · 프록시 동작에 영향을 주는 설정';
+
+  @override
   String get irisHits => '최근 규칙 일치';
 
   @override
@@ -408,9 +426,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get themeMode => '테마 모드';
-
-  @override
-  String get themeColor => '테마 색상';
 
   @override
   String get preview => '미리보기';
@@ -1925,43 +1940,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pureBlack => '퓨어 블랙';
 
   @override
-  String get customColor => '사용자 지정 색상';
-
-  @override
-  String get colorStyle => '색상 스타일';
-
-  @override
   String get grid => '격자';
-
-  @override
-  String get spectrum => '스펙트럼';
-
-  @override
-  String get sliders => '슬라이더';
-
-  @override
-  String get hue => '색조';
-
-  @override
-  String get saturation => '채도';
 
   @override
   String get brightness => '밝기';
 
   @override
   String get hex => '16진수';
-
-  @override
-  String get monochromeScheme => '모노크롬';
-
-  @override
-  String get vividStyle => '선명';
-
-  @override
-  String get tintedStyle => '틴트';
-
-  @override
-  String get softStyle => '부드러움';
 
   @override
   String get developerMode => '개발자 모드';

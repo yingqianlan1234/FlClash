@@ -83,8 +83,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -92,9 +91,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -107,6 +104,42 @@ abstract class AppLocalizations {
     Locale('ru'),
     Locale('zh'),
   ];
+
+  /// No description provided for @irisTakeover.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection & takeover'**
+  String get irisTakeover;
+
+  /// No description provided for @irisCoreNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Core & network'**
+  String get irisCoreNetwork;
+
+  /// No description provided for @irisCurrentProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Current profile'**
+  String get irisCurrentProfile;
+
+  /// No description provided for @irisDataPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Data & privacy'**
+  String get irisDataPrivacy;
+
+  /// No description provided for @irisInterface.
+  ///
+  /// In en, this message translates to:
+  /// **'Interface & system'**
+  String get irisInterface;
+
+  /// No description provided for @irisBoundary.
+  ///
+  /// In en, this message translates to:
+  /// **'Security boundary · These settings affect proxy behavior'**
+  String get irisBoundary;
 
   /// No description provided for @irisHits.
   ///
@@ -893,12 +926,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Theme mode'**
   String get themeMode;
-
-  /// No description provided for @themeColor.
-  ///
-  /// In en, this message translates to:
-  /// **'Theme color'**
-  String get themeColor;
 
   /// No description provided for @preview.
   ///
@@ -3810,47 +3837,11 @@ abstract class AppLocalizations {
   /// **'Pure black'**
   String get pureBlack;
 
-  /// No description provided for @customColor.
-  ///
-  /// In en, this message translates to:
-  /// **'Custom color'**
-  String get customColor;
-
-  /// No description provided for @colorStyle.
-  ///
-  /// In en, this message translates to:
-  /// **'Color style'**
-  String get colorStyle;
-
   /// No description provided for @grid.
   ///
   /// In en, this message translates to:
   /// **'Grid'**
   String get grid;
-
-  /// No description provided for @spectrum.
-  ///
-  /// In en, this message translates to:
-  /// **'Spectrum'**
-  String get spectrum;
-
-  /// No description provided for @sliders.
-  ///
-  /// In en, this message translates to:
-  /// **'Sliders'**
-  String get sliders;
-
-  /// No description provided for @hue.
-  ///
-  /// In en, this message translates to:
-  /// **'Hue'**
-  String get hue;
-
-  /// No description provided for @saturation.
-  ///
-  /// In en, this message translates to:
-  /// **'Saturation'**
-  String get saturation;
 
   /// No description provided for @brightness.
   ///
@@ -3863,30 +3854,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hex'**
   String get hex;
-
-  /// No description provided for @monochromeScheme.
-  ///
-  /// In en, this message translates to:
-  /// **'Monochrome'**
-  String get monochromeScheme;
-
-  /// No description provided for @vividStyle.
-  ///
-  /// In en, this message translates to:
-  /// **'Vivid'**
-  String get vividStyle;
-
-  /// No description provided for @tintedStyle.
-  ///
-  /// In en, this message translates to:
-  /// **'Tinted'**
-  String get tintedStyle;
-
-  /// No description provided for @softStyle.
-  ///
-  /// In en, this message translates to:
-  /// **'Soft'**
-  String get softStyle;
 
   /// No description provided for @developerMode.
   ///

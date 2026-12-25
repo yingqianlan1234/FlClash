@@ -9,6 +9,24 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get irisTakeover => '连接与接管';
+
+  @override
+  String get irisCoreNetwork => '核心与网络';
+
+  @override
+  String get irisCurrentProfile => '当前配置';
+
+  @override
+  String get irisDataPrivacy => '数据与隐私';
+
+  @override
+  String get irisInterface => '界面与系统';
+
+  @override
+  String get irisBoundary => '安全边界 · 以下设置会改变代理行为';
+
+  @override
   String get irisHits => '近期规则命中';
 
   @override
@@ -408,9 +426,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get themeMode => '主题模式';
-
-  @override
-  String get themeColor => '主题色彩';
 
   @override
   String get preview => '预览';
@@ -1917,43 +1932,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pureBlack => '纯黑';
 
   @override
-  String get customColor => '自定义颜色';
-
-  @override
-  String get colorStyle => '配色风格';
-
-  @override
   String get grid => '网格';
-
-  @override
-  String get spectrum => '光谱';
-
-  @override
-  String get sliders => '滑块';
-
-  @override
-  String get hue => '色相';
-
-  @override
-  String get saturation => '饱和度';
 
   @override
   String get brightness => '亮度';
 
   @override
   String get hex => '十六进制';
-
-  @override
-  String get monochromeScheme => '单色';
-
-  @override
-  String get vividStyle => '鲜明';
-
-  @override
-  String get tintedStyle => '氛围';
-
-  @override
-  String get softStyle => '柔和';
 
   @override
   String get developerMode => '开发者模式';

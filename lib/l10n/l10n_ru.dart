@@ -9,6 +9,25 @@ class AppLocalizationsRu extends AppLocalizations {
   AppLocalizationsRu([String locale = 'ru']) : super(locale);
 
   @override
+  String get irisTakeover => 'Подключение и перехват';
+
+  @override
+  String get irisCoreNetwork => 'Ядро и сеть';
+
+  @override
+  String get irisCurrentProfile => 'Текущий профиль';
+
+  @override
+  String get irisDataPrivacy => 'Данные и конфиденциальность';
+
+  @override
+  String get irisInterface => 'Интерфейс и система';
+
+  @override
+  String get irisBoundary =>
+      'Безопасность · Эти настройки влияют на работу прокси';
+
+  @override
   String get irisHits => 'Недавние совпадения правил';
 
   @override
@@ -415,9 +434,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get themeMode => 'Режим темы';
-
-  @override
-  String get themeColor => 'Цвет темы';
 
   @override
   String get preview => 'Предпросмотр';
@@ -1966,43 +1982,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get pureBlack => 'Чисто чёрный';
 
   @override
-  String get customColor => 'Свой цвет';
-
-  @override
-  String get colorStyle => 'Стиль палитры';
-
-  @override
   String get grid => 'Сетка';
-
-  @override
-  String get spectrum => 'Спектр';
-
-  @override
-  String get sliders => 'Ползунки';
-
-  @override
-  String get hue => 'Оттенок';
-
-  @override
-  String get saturation => 'Насыщенность';
 
   @override
   String get brightness => 'Яркость';
 
   @override
   String get hex => 'Hex';
-
-  @override
-  String get monochromeScheme => 'Монохром';
-
-  @override
-  String get vividStyle => 'Яркий';
-
-  @override
-  String get tintedStyle => 'Тонированный';
-
-  @override
-  String get softStyle => 'Мягкий';
 
   @override
   String get developerMode => 'Режим разработчика';
