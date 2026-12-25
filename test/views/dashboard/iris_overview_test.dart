@@ -6,7 +6,11 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/iris_theme.dart';
+import 'package:fl_clash/manager/app_manager.dart';
 import 'package:fl_clash/views/dashboard/dashboard.dart';
+import 'package:fl_clash/views/dashboard/iris_blueprint.dart';
+import 'package:fl_clash/views/dashboard/iris_modules.dart';
+import 'package:fl_clash/views/dashboard/iris_overview_bands.dart';
 import 'package:fl_clash/views/dashboard/iris_map.dart';
 import 'package:fl_clash/views/dashboard/iris_overview.dart';
 import 'package:fl_clash/views/dashboard/iris_telemetry.dart';
@@ -101,6 +105,7 @@ void main() {
     Size size = const Size(1280, 900),
     Mode mode = Mode.rule,
     bool running = true,
+    double? inset,
     String? currentGroupName = '📨 Telegram',
     String? probedCountry = 'SG',
     List<Group>? groups,
@@ -169,7 +174,14 @@ void main() {
               ),
             ),
           ),
-          child: const DashboardView(overview: true),
+          child: inset == null
+              ? const DashboardView(overview: true)
+              : AppSidebarContainer(
+                  child: BottomInsetScope(
+                    inset: inset,
+                    child: const DashboardView(overview: true),
+                  ),
+                ),
         ),
       ),
     );
@@ -418,4 +430,147 @@ void main() {
       expect(setupAction.changedModes, [Mode.global, Mode.direct, Mode.rule]);
     },
   );
+
+  for (final (size, inset) in [
+    (const Size(390, 844), 174.0),
+    (const Size(360, 640), 96.0),
+  ]) {
+    testWidgets('phone shell fits default modules above navigation at $size', (
+      tester,
+    ) async {
+      await pumpOverview(tester, size: size, inset: inset);
+      final frames = find.byType(IrisFrame);
+      expect(frames, findsNWidgets(6));
+      final last = tester.getRect(find.byType(IrisGroupQuickStrip));
+      expect(last.bottom, lessThanOrEqualTo(size.height - inset));
+      final first = tester.getRect(frames.first);
+      expect(first.height, 248);
+      expect(last.bottom - first.top, lessThanOrEqualTo(670));
+      expect(
+        tester
+            .state<ScrollableState>(
+              find
+                  .descendant(
+                    of: find.byType(IrisOverview),
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            )
+            .position
+            .maxScrollExtent,
+        0,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+  testWidgets(
+    'stopped overview stays readable and edit cancellation is local',
+    (tester) async {
+      final (container, _) = await pumpOverview(tester, running: false);
+      final s = currentAppLocalizations;
+      expect(find.text(s.disconnected), findsOneWidget);
+      expect(find.byKey(const ValueKey('iris-muted')), findsNWidgets(6));
+      await tester.tap(find.byTooltip(s.edit));
+      await tester.pumpAndSettle();
+      expect(find.text('M01'), findsOneWidget);
+      expect(find.byType(IrisHandle), findsNWidgets(5));
+      await tester.tap(find.byTooltip(s.remove).first);
+      await tester.pumpAndSettle();
+      expect(find.byType(IrisSpeed), findsNothing);
+      await tester.tap(find.byTooltip(s.cancel));
+      await tester.pumpAndSettle();
+      expect(container.read(appSettingProvider).irisOverviewModules, isNull);
+      expect(find.byType(IrisSpeed), findsOneWidget);
+    },
+  );
+  testWidgets('handle menu reorders, resizes and saves a draft once', (
+    tester,
+  ) async {
+    final (container, _) = await pumpOverview(
+      tester,
+      size: const Size(390, 670),
+    );
+    final s = currentAppLocalizations;
+    Future<void> tap(Finder target) async {
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.byTooltip(s.edit));
+    await tap(find.textContaining('M02 ·'));
+    await tap(find.text(s.irisDown));
+    await tap(find.textContaining('M02 ·'));
+    await tap(find.text('184 px'));
+    expect(find.textContaining(s.irisOverflow), findsOneWidget);
+    expect(container.read(appSettingProvider).irisOverviewModules, isNull);
+    await tap(find.text(s.done));
+    final saved = readSlots(
+      container.read(appSettingProvider).irisOverviewModules,
+    );
+    expect(saved.first.module, IrisModule.connections);
+    expect(saved[1], (module: IrisModule.speed, tier: IrisTier.large));
+    await tap(find.byTooltip(s.edit));
+    expect(find.byTooltip(s.irisImport), findsNothing);
+    await tap(find.byTooltip(s.reset));
+    await tap(find.text(s.done));
+    expect(
+      readSlots(container.read(appSettingProvider).irisOverviewModules),
+      readSlots(null),
+    );
+  });
+
+  testWidgets('remove all, reopen and add a module with reduced motion', (
+    tester,
+  ) async {
+    tester.binding.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(
+      tester.binding.platformDispatcher.clearAccessibilityFeaturesTestValue,
+    );
+    final (container, _) = await pumpOverview(tester);
+    final s = currentAppLocalizations;
+    Future<void> tap(Finder target) async {
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.byTooltip(s.edit));
+    for (var i = 0; i < 5; i++) {
+      await tap(find.byTooltip(s.remove).first);
+    }
+    expect(find.byTooltip(s.remove), findsNothing);
+    await tap(find.text(s.done));
+    expect(container.read(appSettingProvider).irisOverviewModules, isEmpty);
+    expect(find.byType(IrisPrimaryExitCard), findsOneWidget);
+    await tap(find.byTooltip(s.edit));
+    await tap(find.byTooltip(s.add));
+    await tap(find.textContaining('M02  ·'));
+    await tap(find.text(s.done));
+    expect(container.read(appSettingProvider).irisOverviewModules, [
+      'M02:medium',
+    ]);
+    expect(find.byType(IrisHalftoneWave), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('drag a grip to another slot and keep the fixed controls', (
+    tester,
+  ) async {
+    final (container, _) = await pumpOverview(tester);
+    final s = currentAppLocalizations;
+    await tester.longPressAt(tester.getCenter(find.byType(IrisSpeed)));
+    await tester.pumpAndSettle();
+    final from = tester.getCenter(find.textContaining('M02 ·'));
+    final to = tester.getCenter(find.textContaining('M09 ·'));
+    await tester.dragFrom(from, to - from);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(s.done));
+    await tester.pumpAndSettle();
+    expect(
+      readSlots(
+        container.read(appSettingProvider).irisOverviewModules,
+      ).first.module,
+      IrisModule.connections,
+    );
+    expect(find.byType(IrisPrimaryExitCard), findsOneWidget);
+  });
 }
