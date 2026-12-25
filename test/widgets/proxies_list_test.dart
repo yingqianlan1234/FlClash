@@ -12,29 +12,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/proxy_groups.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
 import '../helpers/host_scaffold.dart';
 
 import 'package:prism_ui/prism_ui.dart' hide ListHeader;
-
-class _RecordingProxiesAction extends ProxiesAction {
-  static final List<String> tested = [];
-
-  @override
-  Future<void> delayTestPageGroup(
-    String groupName, {
-    bool matchSearch = true,
-  }) async {
-    tested.add(groupName);
-  }
-}
-
-Group _group(String name, int count) => Group(
-  type: GroupType.Selector,
-  name: name,
-  all: [for (var i = 0; i < count; i++) Proxy(name: '$name-$i', type: 'ss')],
-);
 
 void main() {
   late ProviderContainer container;
@@ -53,12 +36,12 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    groups ??= [_group('G0', 40), _group('G1', 30), _group('G2', 60)];
+    groups ??= [testGroup('G0', 40), testGroup('G1', 30), testGroup('G2', 60)];
     final profile = Profile.normal().copyWith(
       selectedMap: selectedMap,
       unfoldSet: unfoldSet,
     );
-    _RecordingProxiesAction.tested.clear();
+    RecordingProxiesAction.tested.clear();
     container = ProviderContainer(
       overrides: [
         viewModeProvider.overrideWithValue(viewMode),
@@ -71,7 +54,7 @@ void main() {
             : currentGroupsStateProvider.overrideWithValue(
                 GroupsState(value: groups),
               ),
-        proxiesActionProvider.overrideWith(_RecordingProxiesAction.new),
+        proxiesActionProvider.overrideWith(RecordingProxiesAction.new),
       ],
     );
     addTearDown(container.dispose);
@@ -152,7 +135,7 @@ void main() {
           as ShapeDecoration;
 
   testWidgets('folded headers move together', (tester) async {
-    final groups = [for (var i = 0; i < 150; i++) _group('G$i', 1)];
+    final groups = [for (var i = 0; i < 150; i++) testGroup('G$i', 1)];
     await pumpList(tester, groups: groups, unfoldSet: {});
     final before = tester.getRect(headerOf('G6'));
     final gap = cardSpacingOf(tester.element(headerOf('G0')), ViewMode.mobile);
@@ -203,7 +186,7 @@ void main() {
     final element = tester.element(card);
     final top = tester.getTopLeft(card).dy;
 
-    final group = _group('G0', 40);
+    final group = testGroup('G0', 40);
     container.read(groupsProvider.notifier).value = [
       group.copyWith(
         all: [
@@ -211,8 +194,8 @@ void main() {
           ...group.all.where((proxy) => proxy != group.all[5]),
         ],
       ),
-      _group('G1', 30),
-      _group('G2', 60),
+      testGroup('G1', 30),
+      testGroup('G2', 60),
     ];
     await tester.pump();
 
@@ -518,7 +501,7 @@ void main() {
     ) async {
       await pumpList(
         tester,
-        groups: [for (var i = 0; i < 80; i++) _group('G$i', 160)],
+        groups: [for (var i = 0; i < 80; i++) testGroup('G$i', 160)],
         selectedMap: {'G44': 'G44-96'},
         unfoldSet: {'G44'},
         viewMode: mode,
@@ -573,7 +556,9 @@ void main() {
   ) async {
     await pumpList(
       tester,
-      groups: [_group('Streaming Media Very Long Group Name 流媒体服务分组 ' * 3, 4)],
+      groups: [
+        testGroup('Streaming Media Very Long Group Name 流媒体服务分组 ' * 3, 4),
+      ],
     );
 
     expect(tester.takeException(), isNull);
@@ -585,7 +570,7 @@ void main() {
     await tester.tap(actionOf('G0', 'Delay test'));
     await tester.pump();
 
-    expect(_RecordingProxiesAction.tested, ['G0']);
+    expect(RecordingProxiesAction.tested, ['G0']);
   });
 
   testWidgets('a group under test spins its button and ignores taps', (
@@ -605,7 +590,7 @@ void main() {
     );
     await tester.tap(actionOf('G0', 'Delay test'), warnIfMissed: false);
     await tester.pump();
-    expect(_RecordingProxiesAction.tested, isEmpty);
+    expect(RecordingProxiesAction.tested, isEmpty);
 
     container.read(delayTestingGroupsProvider.notifier).stop('G0');
     await tester.pump();

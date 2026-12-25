@@ -1512,18 +1512,13 @@ void main() {
     await tester.tap(find.text('1.1.1.1:443').last);
     await tester.pump();
     expect(copied, ['1.1.1.1:443']);
-    final created = find.ancestor(
-      of: find.text('Creation time'),
-      matching: find.byType(DetailRow),
-    );
-    await tester.ensureVisible(created);
+
     final stamp = open.start.toLocal().toString().substring(0, 19);
-    expect(
-      find.descendant(of: created, matching: find.text(stamp)),
-      findsOneWidget,
+    await tapDetailRowWithValue(
+      tester,
+      label: 'Creation time',
+      expectedValue: stamp,
     );
-    await tester.tap(created);
-    await tester.pump();
     expect(copied, ['1.1.1.1:443', stamp]);
 
     live = [];

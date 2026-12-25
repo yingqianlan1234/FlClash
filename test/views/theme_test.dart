@@ -21,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
+import '../helpers/text_scale.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -671,13 +672,7 @@ void main() {
 
       expect(percent('120%'), findsOneWidget);
 
-      final reset = find.descendant(
-        of: find.byType(ThemeTextScaleItem),
-        matching: find.byTooltip('Reset'),
-      );
-      expect(reset.hitTestable(), findsOneWidget);
-      await tester.tap(reset);
-      await tester.pumpAndSettle();
+      await resetTextScale(tester);
 
       expect(readTheme().textScale.scale, 1);
       expect(percent('100%'), findsOneWidget);
