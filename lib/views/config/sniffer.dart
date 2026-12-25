@@ -4,6 +4,7 @@ import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/pages/editor.dart';
+import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/views/config/override.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
@@ -244,7 +245,7 @@ class _SniffView extends ConsumerWidget {
     final ports = ref.watch(_sniffSelector((sniff) => sniff.ports));
     return BaseScaffold(
       title: overrideKey.label(appLocalizations),
-      body: SectionsView(
+      body: IrisConfigCanvas(
         children: [
           generateSection(
             items: [

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/access.dart';
@@ -19,7 +20,13 @@ import 'package:fl_clash/views/config/tailscale.dart';
 import 'package:fl_clash/views/config/tun.dart';
 import 'package:fl_clash/views/config/user_agents.dart';
 import 'package:fl_clash/views/developer.dart';
+import 'package:fl_clash/views/navigation.dart';
+import 'package:fl_clash/views/profiles/custom/custom_proxies.dart';
+import 'package:fl_clash/views/profiles/custom/custom_proxy_edit.dart';
 import 'package:fl_clash/views/profiles/custom/group_options.dart';
+import 'package:fl_clash/views/profiles/profiles.dart';
+import 'package:fl_clash/views/profiles/resources.dart';
+import 'package:fl_clash/views/resources.dart';
 import 'package:fl_clash/views/tools.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
@@ -46,7 +53,7 @@ void main() {
       expect(row[4], isNotEmpty);
       expect(row[5], isIn(['A', 'U', 'R', 'F', 'A*', 'A/R', 'U/R', '移除']));
       expect(row[6], row[2] == '05' ? '三' : '四');
-      expect(row[7], isIn(['已迁', '已移除', '保留旧入口', '待迁']));
+      expect(row[7], isIn(['已迁', '已移除', '保留旧入口']));
       if (row[2] == '02') {
         expect(row[7], '已迁');
       }
@@ -57,6 +64,14 @@ void main() {
         expect(
           row[7],
           row[3] == '请求 / 用量 / 概览' || row[3] == '请求 → 筛选' ? '保留旧入口' : '已迁',
+        );
+      }
+      if (row[2] == '03') {
+        expect(
+          row[7],
+          const {'概览 / 节点 → 显示与编辑', '节点 / 桌面托盘', '概览 → 布局编辑'}.contains(row[3])
+              ? '保留旧入口'
+              : '已迁',
         );
       }
     }
@@ -441,5 +456,134 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('domain 03 current profile entries are reachable in the shell', (
+    tester,
+  ) async {
+    const size = Size(1200, 2800);
+    tester.view
+      ..physicalSize = size
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final container = ProviderContainer(
+      overrides: [
+        noMitmCertificate,
+        profilesProvider.overrideWith(TestProfiles.new),
+        navigationItemsStateProvider.overrideWithValue(
+          NavigationItemsState(value: navigation.getItems()),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    globalState.container = container;
+    container.read(viewSizeProvider.notifier).value = size;
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(child: ToolsView()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final l = currentAppLocalizations;
+    expect(find.text(l.profiles), findsWidgets);
+    expect(find.text(l.resources), findsWidgets);
+
+    await tester.tap(find.text(l.profiles).first);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(ProfilesView),
+        matching: find.byType(IrisDotCanvas),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(
+          includeNavigatorKey: false,
+          child: ProfileResourcesView(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(ProfileResourcesView),
+        matching: find.byType(IrisConfigCanvas),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(
+          includeNavigatorKey: false,
+          child: ResourcesView(),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: find.byType(ResourcesView),
+        matching: find.byType(IrisDotCanvas),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(
+          includeNavigatorKey: false,
+          child: CustomProxiesView(),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: find.byType(CustomProxiesView),
+        matching: find.byType(IrisDotCanvas),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: ProviderScope(
+          overrides: [
+            customProxyProvider.overrideWithBuild(
+              (_, _) => const CustomProxy(
+                id: -1,
+                definition: {'name': '', 'type': 'ss'},
+              ),
+            ),
+          ],
+          child: const TestApp(
+            includeNavigatorKey: false,
+            child: EditCustomProxyView(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: find.byType(EditCustomProxyView),
+        matching: find.byType(IrisDotCanvas),
+      ),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
   });
 }

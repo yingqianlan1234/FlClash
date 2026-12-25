@@ -191,83 +191,87 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
           onPressed: _updateAll,
         ),
       ],
-      body: NullStatusSwitcher(
-        isLoading: resources == null,
-        child: CustomScrollView(
-          slivers: [
-            SliverSections(
-              bottom: 16,
-              slivers: [
-                SliverToBoxAdapter(
-                  child: generateSection(
-                    title: appLocalizations.app,
-                    items: [
-                      ListItem.open(
-                        leading: const NeonIcon(AppGlyphs.rules),
-                        title: Text(appLocalizations.profileResources),
-                        subtitle: Text(
-                          '${appLocalizations.addedRules} · ${appLocalizations.script} · ${appLocalizations.localProxies}',
-                        ),
-                        widget: const ProfileResourcesView(),
-                      ),
-                      ListItem.toggle(
-                        title: Text(appLocalizations.autoUpdate),
-                        value: autoUpdate,
-                        onChanged: _updateAutoUpdate,
-                      ),
-                      if (autoUpdate)
-                        ListItem(
-                          title: Text(appLocalizations.resourceUpdateInterval),
+      body: IrisDotCanvas(
+        child: NullStatusSwitcher(
+          isLoading: resources == null,
+          child: CustomScrollView(
+            slivers: [
+              SliverSections(
+                bottom: 16,
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: generateSection(
+                      title: appLocalizations.app,
+                      items: [
+                        ListItem.open(
+                          leading: const NeonIcon(AppGlyphs.rules),
+                          title: Text(appLocalizations.profileResources),
                           subtitle: Text(
-                            '$updateInterval ${appLocalizations.hours}',
+                            '${appLocalizations.addedRules} · ${appLocalizations.script} · ${appLocalizations.localProxies}',
                           ),
-                          onTap: _updateInterval,
+                          widget: const ProfileResourcesView(),
                         ),
-                    ],
+                        ListItem.toggle(
+                          title: Text(appLocalizations.autoUpdate),
+                          value: autoUpdate,
+                          onChanged: _updateAutoUpdate,
+                        ),
+                        if (autoUpdate)
+                          ListItem(
+                            title: Text(
+                              appLocalizations.resourceUpdateInterval,
+                            ),
+                            subtitle: Text(
+                              '$updateInterval ${appLocalizations.hours}',
+                            ),
+                            onTap: _updateInterval,
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-                SliverToBoxAdapter(
-                  child: generateSection(
-                    title: appLocalizations.geoResources,
-                    items: [
-                      for (final geoResource in GeoResource.values)
-                        _GeoResourceItem(geoResource, preloaded: _fileInfos),
-                    ],
+                  SliverToBoxAdapter(
+                    child: generateSection(
+                      title: appLocalizations.geoResources,
+                      items: [
+                        for (final geoResource in GeoResource.values)
+                          _GeoResourceItem(geoResource, preloaded: _fileInfos),
+                      ],
+                    ),
                   ),
-                ),
-                generateSliverSection(
-                  title: appLocalizations.iconSets,
-                  items: iconSets,
-                  itemBuilder: (iconSet) =>
-                      _IconSetItem(iconSet, key: ValueKey(iconSet.id)),
-                ),
-                generateSliverSection(
-                  title: appLocalizations.ruleProviders,
-                  items: ruleProviders,
-                  itemBuilder: (provider) => _RuleProviderItem(
-                    provider,
-                    preloaded: _fileInfos,
-                    key: ValueKey(provider.id),
+                  generateSliverSection(
+                    title: appLocalizations.iconSets,
+                    items: iconSets,
+                    itemBuilder: (iconSet) =>
+                        _IconSetItem(iconSet, key: ValueKey(iconSet.id)),
                   ),
-                ),
-                generateSliverSection(
-                  title: appLocalizations.script,
-                  items: scripts,
-                  itemBuilder: (script) => _ScriptItem(
-                    script,
-                    preloaded: _fileInfos,
-                    key: ValueKey(script.id),
+                  generateSliverSection(
+                    title: appLocalizations.ruleProviders,
+                    items: ruleProviders,
+                    itemBuilder: (provider) => _RuleProviderItem(
+                      provider,
+                      preloaded: _fileInfos,
+                      key: ValueKey(provider.id),
+                    ),
                   ),
-                ),
-                generateSliverSection(
-                  title: appLocalizations.mitmModules,
-                  items: modules,
-                  itemBuilder: (module) =>
-                      _ModuleItem(module, key: ValueKey(module.id)),
-                ),
-              ],
-            ),
-          ],
+                  generateSliverSection(
+                    title: appLocalizations.script,
+                    items: scripts,
+                    itemBuilder: (script) => _ScriptItem(
+                      script,
+                      preloaded: _fileInfos,
+                      key: ValueKey(script.id),
+                    ),
+                  ),
+                  generateSliverSection(
+                    title: appLocalizations.mitmModules,
+                    items: modules,
+                    itemBuilder: (module) =>
+                        _ModuleItem(module, key: ValueKey(module.id)),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

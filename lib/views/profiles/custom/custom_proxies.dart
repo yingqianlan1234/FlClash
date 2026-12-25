@@ -346,42 +346,44 @@ class _CustomProxiesViewState extends ConsumerState<CustomProxiesView> {
           visibleIds: visibleIds,
           visibleSelected: visibleSelected,
         ),
-        body: NullStatusSwitcher(
-          isLoading: proxies == null,
-          isEmpty: visible.isEmpty,
-          isSearching: _query.isNotEmpty,
-          nullStatus: NullStatus(
-            label: appLocalizations.nullTip(appLocalizations.proxies),
-            illustration: NullStatusIllustration.proxies,
-            action: TonalButton(
-              size: TonalButtonSize.bar,
-              glyph: AppGlyphs.addCircle,
-              label: appLocalizations.add,
-              onPressed: _handleAddOrUpdate,
+        body: IrisDotCanvas(
+          child: NullStatusSwitcher(
+            isLoading: proxies == null,
+            isEmpty: visible.isEmpty,
+            isSearching: _query.isNotEmpty,
+            nullStatus: NullStatus(
+              label: appLocalizations.nullTip(appLocalizations.proxies),
+              illustration: NullStatusIllustration.proxies,
+              action: TonalButton(
+                size: TonalButtonSize.bar,
+                glyph: AppGlyphs.addCircle,
+                label: appLocalizations.add,
+                onPressed: _handleAddOrUpdate,
+              ),
             ),
-          ),
-          child: Builder(
-            builder: (context) => ArrivalCacheExtentBuilder(
-              builder: (cacheExtent) => CustomScrollView(
-                scrollCacheExtent: cacheExtent,
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: SizedBox(height: context.contentTopPadding),
-                  ),
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      16,
-                      0,
-                      16,
-                      16 + context.bottomInset,
+            child: Builder(
+              builder: (context) => ArrivalCacheExtentBuilder(
+                builder: (cacheExtent) => CustomScrollView(
+                  scrollCacheExtent: cacheExtent,
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: SizedBox(height: context.contentTopPadding),
                     ),
-                    sliver: _buildProxySliver(
-                      visible: visible,
-                      selected: selected,
-                      reorderable: reorderable,
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        0,
+                        16,
+                        16 + context.bottomInset,
+                      ),
+                      sliver: _buildProxySliver(
+                        visible: visible,
+                        selected: selected,
+                        reorderable: reorderable,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

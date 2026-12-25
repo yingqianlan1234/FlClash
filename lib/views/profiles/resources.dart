@@ -3,6 +3,7 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/views/config/filters.dart';
 import 'package:fl_clash/views/config/icon_sets.dart';
+import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/views/config/providers.dart';
 import 'package:fl_clash/views/config/rules.dart';
 import 'package:fl_clash/views/config/scripts.dart';
@@ -17,7 +18,7 @@ class ProfileResourcesView extends StatelessWidget {
     final appLocalizations = context.appLocalizations;
     return Scaffold(
       title: appLocalizations.profileResources,
-      body: SectionsView(
+      body: IrisConfigCanvas(
         children: [
           generateSection(
             title: appLocalizations.resourcesBasic,

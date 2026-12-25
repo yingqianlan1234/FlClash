@@ -10,6 +10,7 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/config/dns.dart';
+import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/views/config/ntp.dart';
 import 'package:fl_clash/views/config/sniffer.dart';
 import 'package:fl_clash/views/config/tun.dart';
@@ -301,22 +302,24 @@ class _CustomProfileViewState extends ConsumerState<CustomProfileView> {
               ),
             ),
           ],
-          body: NullStatusSwitcher(
-            isLoading: !_loaded,
-            child: ScrollConfiguration(
-              behavior: const ShowBarScrollBehavior(),
-              child: ArrivalCacheExtentBuilder(
-                builder: (cacheExtent) => CustomScrollView(
-                  scrollCacheExtent: cacheExtent,
-                  slivers: [
-                    SliverSections(
-                      bottom: 24,
-                      slivers: [
-                        SliverToBoxAdapter(child: _overview),
-                        NextFrame.sliver(child: _groups),
-                      ],
-                    ),
-                  ],
+          body: IrisDotCanvas(
+            child: NullStatusSwitcher(
+              isLoading: !_loaded,
+              child: ScrollConfiguration(
+                behavior: const ShowBarScrollBehavior(),
+                child: ArrivalCacheExtentBuilder(
+                  builder: (cacheExtent) => CustomScrollView(
+                    scrollCacheExtent: cacheExtent,
+                    slivers: [
+                      SliverSections(
+                        bottom: 24,
+                        slivers: [
+                          SliverToBoxAdapter(child: _overview),
+                          NextFrame.sliver(child: _groups),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -509,7 +512,7 @@ class _MoreSectionsView extends ConsumerWidget {
     );
     return Scaffold(
       title: appLocalizations.more,
-      body: SectionsView(
+      body: IrisConfigCanvas(
         children: [
           generateSection(
             items: [

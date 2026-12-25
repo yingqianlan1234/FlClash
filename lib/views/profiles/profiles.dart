@@ -144,22 +144,24 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
               ? const []
               : _buildActions(state.profiles, isMobile),
           actions: state.profiles.isEmpty || picker ? null : [_addButton()],
-          body: NullStatusSwitcher(
-            isEmpty: state.profiles.isEmpty,
-            nullStatus: NullStatus(
-              label: appLocalizations.nullTip(appLocalizations.profiles),
-              description: appLocalizations.nullProfileDesc,
-              illustration: NullStatusIllustration.profile,
-              action: AddProfileMenu(
-                builder: (open) => TonalButton(
-                  size: TonalButtonSize.bar,
-                  glyph: AppGlyphs.addCircle,
-                  label: appLocalizations.addProfile,
-                  onPressed: open,
+          body: IrisDotCanvas(
+            child: NullStatusSwitcher(
+              isEmpty: state.profiles.isEmpty,
+              nullStatus: NullStatus(
+                label: appLocalizations.nullTip(appLocalizations.profiles),
+                description: appLocalizations.nullProfileDesc,
+                illustration: NullStatusIllustration.profile,
+                action: AddProfileMenu(
+                  builder: (open) => TonalButton(
+                    size: TonalButtonSize.bar,
+                    glyph: AppGlyphs.addCircle,
+                    label: appLocalizations.addProfile,
+                    onPressed: open,
+                  ),
                 ),
               ),
+              child: grid,
             ),
-            child: grid,
           ),
         );
       },

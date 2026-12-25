@@ -10,6 +10,7 @@ import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -389,7 +390,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
               tooltip: appLocalizations.save,
             ),
             body: Builder(
-              builder: (context) => SectionsView(
+              builder: (context) => IrisConfigCanvas(
                 banner: ErrorBanner(message: issue?.message),
                 children: sections,
               ),

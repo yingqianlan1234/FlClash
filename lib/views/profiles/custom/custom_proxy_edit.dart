@@ -678,86 +678,88 @@ class _EditCustomProxyViewState extends ConsumerState<EditCustomProxyView> {
         customQuickEditAction(context, onPressed: _handleQuickEdit),
       ],
       confirmationAction: customSaveAction(context, onPressed: _handleSave),
-      body: CustomScrollView(
-        slivers: [
-          SliverSections(
-            banner: CustomIssuesBanner(issues: issues),
-            bottom: 20,
-            slivers: [
-              SliverToBoxAdapter(
-                child: generateSection(
-                  title: appLocalizations.basicInfo,
-                  items: [
-                    _buildTextItem(
-                      title: appLocalizations.name,
-                      key: 'name',
-                      value: proxy.name,
-                      maxLength: TextInputLimits.proxyName,
-                      hintText: appLocalizations.name,
-                      policyName: true,
-                      invalid: nameInvalid,
-                    ),
-                    ProxyPickerFieldRow(
-                      title: appLocalizations.proxyType,
-                      value: proxy.type,
-                      onPressed: _handleSelectType,
-                    ),
-                    if (!easyTier) ...[
+      body: IrisDotCanvas(
+        child: CustomScrollView(
+          slivers: [
+            SliverSections(
+              banner: CustomIssuesBanner(issues: issues),
+              bottom: 20,
+              slivers: [
+                SliverToBoxAdapter(
+                  child: generateSection(
+                    title: appLocalizations.basicInfo,
+                    items: [
                       _buildTextItem(
-                        title: appLocalizations.server,
-                        key: 'server',
-                        value: proxy.server,
-                        maxLength: TextInputLimits.domain,
-                        hintText: _requiredHint(proxy, 'server'),
+                        title: appLocalizations.name,
+                        key: 'name',
+                        value: proxy.name,
+                        maxLength: TextInputLimits.proxyName,
+                        hintText: appLocalizations.name,
+                        policyName: true,
+                        invalid: nameInvalid,
                       ),
-                      _buildTextItem(
-                        title: appLocalizations.port,
-                        key: 'port',
-                        value: proxy.port?.toString(),
-                        maxLength: TextInputLimits.port,
-                        hintText: _requiredHint(proxy, 'port'),
-                        digitsOnly: true,
+                      ProxyPickerFieldRow(
+                        title: appLocalizations.proxyType,
+                        value: proxy.type,
+                        onPressed: _handleSelectType,
+                      ),
+                      if (!easyTier) ...[
+                        _buildTextItem(
+                          title: appLocalizations.server,
+                          key: 'server',
+                          value: proxy.server,
+                          maxLength: TextInputLimits.domain,
+                          hintText: _requiredHint(proxy, 'server'),
+                        ),
+                        _buildTextItem(
+                          title: appLocalizations.port,
+                          key: 'port',
+                          value: proxy.port?.toString(),
+                          maxLength: TextInputLimits.port,
+                          hintText: _requiredHint(proxy, 'port'),
+                          digitsOnly: true,
+                        ),
+                      ],
+                      for (final field in fields)
+                        if (!field.isCredential) _buildField(proxy, field),
+                      ProxySwitchFieldRow(
+                        title: 'UDP',
+                        value: proxy.definition['udp'] == true,
+                        onChanged: (value) => _update('udp', value),
                       ),
                     ],
-                    for (final field in fields)
-                      if (!field.isCredential) _buildField(proxy, field),
-                    ProxySwitchFieldRow(
-                      title: 'UDP',
-                      value: proxy.definition['udp'] == true,
-                      onChanged: (value) => _update('udp', value),
+                  ),
+                ),
+                SliverList.list(
+                  children: [
+                    if (easyTier) _buildEasyTierSection(proxy),
+                    generateSection(
+                      title: appLocalizations.authentication,
+                      items: [
+                        for (final field in fields)
+                          if (field.isCredential) _buildField(proxy, field),
+                      ],
+                    ),
+                    _buildOptions(proxy),
+                    generateSection(
+                      title: appLocalizations.action,
+                      items: [
+                        if (!_isNew)
+                          FormRow(
+                            title: appLocalizations.delete,
+                            titleStyle: TextStyle(
+                              color: context.colorScheme.error,
+                            ),
+                            onPressed: _handleDelete,
+                          ),
+                      ],
                     ),
                   ],
                 ),
-              ),
-              SliverList.list(
-                children: [
-                  if (easyTier) _buildEasyTierSection(proxy),
-                  generateSection(
-                    title: appLocalizations.authentication,
-                    items: [
-                      for (final field in fields)
-                        if (field.isCredential) _buildField(proxy, field),
-                    ],
-                  ),
-                  _buildOptions(proxy),
-                  generateSection(
-                    title: appLocalizations.action,
-                    items: [
-                      if (!_isNew)
-                        FormRow(
-                          title: appLocalizations.delete,
-                          titleStyle: TextStyle(
-                            color: context.colorScheme.error,
-                          ),
-                          onPressed: _handleDelete,
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
       title: _isNew
           ? appLocalizations.addCustomProxy

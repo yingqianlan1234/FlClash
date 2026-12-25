@@ -6,6 +6,7 @@ import 'package:fl_clash/models/custom_profile_issues.dart';
 import 'package:fl_clash/pages/editor.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -539,9 +540,7 @@ class _AddOrEditRuleViewState extends ConsumerState<_AddOrEditRuleView> {
     final rule = ref.watch(ruleProvider);
     return Scaffold(
       confirmationAction: customSaveAction(context, onPressed: _handleSave),
-      body: SectionsView(
-        shrinkWrap: true,
-        bottom: 20,
+      body: IrisConfigCanvas(
         children: [
           generateSection(
             title: appLocalizations.basicInfo,
