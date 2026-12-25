@@ -85,7 +85,6 @@ file-lines test/widgets/fit_sheet_test.dart 741
 file-lines test/widgets/input_test.dart 1018
 file-lines test/widgets/memory_info_test.dart 5241
 file-lines test/widgets/mitm_exchanges_test.dart 996
-file-lines test/widgets/navigation_dock_test.dart 1444
 file-lines test/widgets/proxies_tab_test.dart 934
 file-lines test/widgets/route_motion_hold_test.dart 646
 file-lines test/widgets/snap_sheet_test.dart 1098

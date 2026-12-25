@@ -533,7 +533,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
 
-    final bar = tester.getRect(find.byType(FloatingNavigationBar));
+    final bar = tester.getRect(find.byType(NavigationDock));
     final gesture = await tester.startGesture(
       Offset(bar.left + bar.width / 4, bar.center.dy),
     );
