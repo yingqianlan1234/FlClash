@@ -62,3 +62,34 @@ git diff --cached --exit-code "$base" &&
 git commit -m 'revert(settings): restore the pre-R1 tree' &&
 git diff --exit-code "$base" HEAD
 ```
+
+## 4. 全量回归清单（留白 VM 回填）
+
+使用本次交付的干净检出，在仓库根目录依次执行。以下均待实测。保留 setup 和 native 两处 build_assets 为 true，准备 Flutter 3.50.x、Rust、Concord 指定的 Go 和 C 编译器。环境阻塞单列，勿将旧 lcov 当成本轮结果。
+
+| 步骤 | 命令 | 预期 | 实测 |
+|---|---|---|---|
+| 版本 | `git rev-parse HEAD`、`git log -1 --format=%H -- PHASE_R5_REPORT.md` | 均为本次收尾 SHA | 待填 |
+| 环境 | `git submodule update --init --recursive && make doctor && flutter pub get` | 子模块就绪、工具链可用、依赖解析成功 | 待填 |
+| 格式 | `dart format --output=none --set-exit-if-changed test/views/dashboard/iris_readings_test.dart` | 0 处变更 | 待填 |
+| 分析 | `flutter analyze --no-fatal-infos` | 无错误、警告 | 待填 |
+| 补测 | `flutter test test/views/dashboard/iris_readings_test.dart` | 6 例通过，无布局异常 | 待填 |
+| 设置 | `flutter test test/views/settings_inventory_test.dart test/views/tools_test.dart test/views/network_config_test.dart test/pages/home_tools_test.dart` | 五域入口、库存、网络分区与首页导航测试通过 | 待填 |
+| 全套含 lint | `dart run tool/test.dart -- --reporter expanded --coverage` | 常规套件通过，生成本轮 coverage/lcov.info，记录首轮计数及隔离重跑文件和结果 | 待填 |
+| 门禁 | `dart run tool/check_coverage.dart coverage/lcov.info 75` | 总计 ≥75%，14 组齐全且逐组达标，记录总计、views 和 pages | 待填 |
+| 慢测 | `flutter test --run-skipped --tags slow test/views/usage_bars_test.dart` | 补跑默认跳过的慢测，全部通过 | 待填 |
+| 收尾 | `git diff --exit-code 4900a7040 HEAD -- lib SETTINGS_INVENTORY.md tool/check_coverage.dart && git status --short` | 生产代码、库存、门禁与五期起点一致，无意外改动 | 待填 |
+
+单文件复算（在成功生成本轮覆盖率后执行），预期比 3.2% 明显提升。记录命中行、总行、百分比和未命中行，不另设门槛。
+
+```bash
+awk -F '[:,]' '
+  /^SF:/ { active = ($0 ~ /lib\/views\/dashboard\/iris_readings\.dart$/) }
+  active && /^DA:/ { total++; if ($3 > 0) hit++; else print "miss", $2 }
+  END { if (!total) exit 1; printf "%d/%d %.2f%%\n", hit, total, 100*hit/total }
+' coverage/lcov.info
+```
+
+单文件实测：待填。门禁地板（%）为 core 76、database 81、ui 97、widgets 82、features 81、models 67、providers 73、common 74、manager 68、views 66、enum 86、pages 71、plugins 67、lib 20。若 VM 缺套件或 pages 仍低于地板，保留失败输出并补记同一提交的 CI 结果。旧 #57 仅作历史参照。
+
+本机仅完成源码与 Git 核查。check_changed 的 generated-files 检查通过，缺 dart、flutter、make，未执行格式化检查、分析、测试和 Make 注释密度检查。真机矩阵与出包不在本期。
