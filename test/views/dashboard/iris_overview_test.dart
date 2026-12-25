@@ -500,7 +500,7 @@ void main() {
     await tap(find.textContaining('M02 ·'));
     await tap(find.text(s.irisDown));
     await tap(find.textContaining('M02 ·'));
-    await tap(find.text('184 px'));
+    await tap(find.text('184 dp'));
     expect(find.textContaining(s.irisOverflow), findsOneWidget);
     expect(container.read(appSettingProvider).irisOverviewModules, isNull);
     await tap(find.text(s.done));

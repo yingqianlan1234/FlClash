@@ -202,7 +202,7 @@ class _Badge extends StatelessWidget {
             ),
           ),
         Text(
-          '${module.id}  ·  ${(tier ?? module.initial).height.toInt()} px\n${module.label(context)}',
+          '${module.id}  ·  ${(tier ?? module.initial).height.toInt()} dp\n${module.label(context)}',
           style: AppTextStyle.footnote.of(context, emphasized: true),
         ),
       ],
@@ -254,7 +254,7 @@ class IrisHandle extends StatelessWidget {
               if (slot.module.legacy == null)
                 for (final tier in IrisTier.values)
                   action(
-                    '${tier.height.toInt()} px${tier == slot.tier ? " ✓" : ""}',
+                    '${tier.height.toInt()} dp${tier == slot.tier ? " ✓" : ""}',
                     () => onResize(tier),
                   ),
               action(s.remove, onRemove),

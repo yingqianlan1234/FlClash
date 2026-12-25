@@ -210,7 +210,7 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
           final strings = context.appLocalizations;
           final message = grid.first == null
               ? strings.irisFits
-              : '${grid.first} · ${strings.irisOverflow} +${grid.excess} px';
+              : '${grid.first} · ${strings.irisOverflow} +${grid.excess} dp';
           return Padding(
             padding: insets,
             child: Column(
