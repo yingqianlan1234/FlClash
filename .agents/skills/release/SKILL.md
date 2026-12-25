@@ -220,9 +220,10 @@ figures against the reference as areas of one shape. The figures are `PERF` in `
 `concord/README.md`; update them together. The page keeps no other copy: `render_site.mjs` writes the first ones into
 it.
 
-Colours are the app's, not tuned for the page. `site/assets/palette.css` is generated: the roles of the app's
-`seededColorScheme` for every `defaultPrimaryColors` seed in every style, light and dark, used as `.agents/surfaces.md`
-uses them. `data-accent` and `data-style` select one on each `.zone`: a section, the bar or the rail. A section wears
+The app uses `ColorStyle.vivid` with the system seed for the current brightness, falling back to the system accent
+and then `defaultPrimaryColor` (#F44847). The site keeps its own eight seeds in `test/tool/site_palette_test.dart`.
+It generates `site/assets/palette.css` with `seededColorScheme` for light and dark across styles, using the roles in
+`.agents/surfaces.md`. `data-accent` and `data-style` select one on each `.zone`: a section, the bar or the rail. A section wears
 the accent of its `data-accent-step`, or the one before it when it names none, from the start, because changing it on
 the way restyles the whole section in the middle of a scroll. Only the theme section changes with the scroll, and its
 parts have transitions of their own; a colour the reader picks in the theme section goes to all of them for the rest of
@@ -230,7 +231,7 @@ the visit. The tokens are registered `@property` colours, so that change eases. 
 section keep them too: the app's steps are small, so the sheets stand on a `primary-container` form, leave a flat print
 where they rest on the level below, and the one the text names wears a primary ring. Wider tones, thick slabs and names
 on the sheets were tried there and looked worse. `test/tool/site_palette_test.dart` fails when the file drifts from the
-app, and `flutter test --update-goldens test/tool/site_palette_test.dart` rewrites it.
+generated palette, and `flutter test --update-goldens test/tool/site_palette_test.dart` rewrites it.
 
 `site/assets/shapes.js` holds the outlines of the `MaterialShapes` the page uses as cubics, which
 `site/assets/forms.js` turns into paths and morphs; `test/tool/site_shapes_test.dart` builds them, with Compose's
