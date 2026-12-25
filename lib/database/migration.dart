@@ -5,15 +5,15 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
-import 'package:prism_ui/color.dart';
 
 import 'backup.dart';
 import 'database.dart';
 
 part 'migration_legacy.dart';
 
-typedef MigrationTransform =
-    Future<MigrationData> Function(Map<String, Object?> configMap);
+typedef MigrationTransform = Future<MigrationData> Function(
+  Map<String, Object?> configMap,
+);
 
 interface class MigrationStore {
   const MigrationStore();
@@ -59,27 +59,39 @@ class Migration {
 
   /// One-off setting changes for upgrades, apart from [currentVersion], which
   /// backups carry and an older app refuses when it is newer than its own.
-  static const upgradeVersion = 9;
+  static const upgradeVersion = 10;
 
   static const Map<int, Config Function(Config config)> _upgrades = {
-    1: _resetThemeColors,
     2: _keepGlassLook,
-    3: _followSystemColors,
     4: _turnOffSidebarBlur,
     5: _fixFormerDefaultHosts,
-    6: _followDefaultColor,
     7: _adoptBloomStatusCard,
-    8: _followIconColor,
-    9: _dropSystemRed,
   };
 
   Future<Config> run() async {
     final configMap = await _store.getConfigMap();
     final config = await _migrate(configMap);
-    return _upgrade(config, installed: configMap != null);
+    final theme = configMap?['themeProps'];
+    final hasPalette =
+        theme is Map &&
+        const [
+          'primaryColor',
+          'primaryColors',
+          'schemeVariant',
+          'colorStyle',
+        ].any(theme.containsKey);
+    return _upgrade(
+      config,
+      installed: configMap != null,
+      hasPalette: hasPalette,
+    );
   }
 
-  Future<Config> _upgrade(Config config, {required bool installed}) async {
+  Future<Config> _upgrade(
+    Config config, {
+    required bool installed,
+    required bool hasPalette,
+  }) async {
     final from = await _store.getUpgradeVersion();
     if (from >= upgradeVersion) {
       return config;
@@ -87,10 +99,11 @@ class Migration {
     var upgraded = config;
     if (installed) {
       for (var version = from + 1; version <= upgradeVersion; version++) {
-        upgraded = _upgrades[version]!(upgraded);
+        upgraded = _upgrades[version]?.call(upgraded) ?? upgraded;
       }
     }
-    if (upgraded != config && !await _store.saveConfig(upgraded)) {
+    if ((hasPalette || upgraded != config) &&
+        !await _store.saveConfig(upgraded)) {
       return config;
     }
     await _store.setUpgradeVersion(upgradeVersion);
@@ -166,14 +179,6 @@ class Migration {
   }
 }
 
-Config _resetThemeColors(Config config) => config.copyWith(
-  themeProps: config.themeProps.copyWith(
-    primaryColor: defaultPrimaryColor,
-    primaryColors: defaultPrimaryColors,
-    colorStyle: ColorStyle.vivid,
-  ),
-);
-
 // The standard glass became the ultra tier when a lighter standard joined it.
 Config _keepGlassLook(Config config) =>
     config.themeProps.liquidGlass == LiquidGlassMode.standard
@@ -183,93 +188,6 @@ Config _keepGlassLook(Config config) =>
         ),
       )
     : config;
-
-const _formerSystemColors = {
-  0xFFAF52DE: 0xFFCB30E0,
-  0xFFFF3B30: 0xFFFF383C,
-  0xFFFF9500: 0xFFFF8D28,
-};
-
-// Every preset but blue moved to iOS 27's system color; one picked before moves.
-Config _followSystemColors(Config config) {
-  final theme = config.themeProps;
-  return config.copyWith(
-    themeProps: theme.copyWith(
-      primaryColor:
-          _formerSystemColors[theme.primaryColor] ?? theme.primaryColor,
-      primaryColors: [
-        ...{
-          for (final color in theme.primaryColors)
-            _formerSystemColors[color] ?? color,
-        },
-      ],
-    ),
-  );
-}
-
-const _formerDefaultColor = 0xFF007AFF;
-const _formerDefaultColors = [
-  _formerDefaultColor,
-  0xFFCB30E0,
-  0xFFFF2D55,
-  0xFFFF383C,
-  0xFFFF8D28,
-  0xFFFFCC00,
-  0xFF34C759,
-  0xFF8E8E93,
-];
-
-// Themes left at the former defaults follow; the others gain the preset.
-Config _followDefaultColor(Config config) {
-  final theme = config.themeProps;
-  final colors = theme.primaryColors;
-  final untouched =
-      theme.primaryColor == _formerDefaultColor &&
-      intListEquality.equals(colors, _formerDefaultColors);
-  return config.copyWith(
-    themeProps: theme.copyWith(
-      primaryColor: untouched ? defaultPrimaryColor : theme.primaryColor,
-      primaryColors: colors.contains(defaultPrimaryColor)
-          ? colors
-          : [defaultPrimaryColor, ...colors],
-    ),
-  );
-}
-
-const _formerIconColor = 0xFFF04D13;
-
-Config _followIconColor(Config config) {
-  final theme = config.themeProps;
-  int follow(int color) =>
-      color == _formerIconColor ? defaultPrimaryColor : color;
-  return config.copyWith(
-    themeProps: theme.copyWith(
-      primaryColor: switch (theme.primaryColor) {
-        final color? => follow(color),
-        null => null,
-      },
-      primaryColors: [...theme.primaryColors.map(follow).toSet()],
-    ),
-  );
-}
-
-const _systemRed = 0xFFFF383C;
-
-Config _dropSystemRed(Config config) {
-  final theme = config.themeProps;
-  final picked = theme.primaryColor == _systemRed;
-  final colors = {...theme.primaryColors}..remove(_systemRed);
-  return config.copyWith(
-    themeProps: theme.copyWith(
-      primaryColor: picked ? defaultPrimaryColor : theme.primaryColor,
-      primaryColors: [
-        if (picked && !colors.contains(defaultPrimaryColor))
-          defaultPrimaryColor,
-        ...colors,
-      ],
-    ),
-  );
-}
 
 // The 0.9.6 pre-releases stored their default, classic, picked or not.
 Config _adoptBloomStatusCard(Config config) =>

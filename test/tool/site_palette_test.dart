@@ -6,7 +6,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/color.dart';
 import 'package:prism_ui/color_scheme.dart';
 
-// The names the page gives the theme colors, in the order of defaultPrimaryColors.
+const _siteSeeds = [
+  defaultPrimaryColor,
+  0xFF007AFF,
+  0xFFCB30E0,
+  0xFFFF2D55,
+  0xFFFF8D28,
+  0xFFFFCC00,
+  0xFF34C759,
+  0xFF8E8E93,
+];
+
 final _accents = RegExp(r"'(\w+)'")
     .allMatches(
       RegExp(
@@ -31,7 +41,7 @@ String _hex(Color color) =>
 
 ColorScheme _scheme(int index, ColorStyle style, Brightness brightness) =>
     seededColorScheme(
-      seedColor: Color(defaultPrimaryColors[index]),
+      seedColor: Color(_siteSeeds[index]),
       brightness: brightness,
       style: style,
     );
@@ -121,7 +131,7 @@ String _palette() {
 
 void main() {
   test('every theme color has a name on the site', () {
-    expect(_accents, hasLength(defaultPrimaryColors.length));
+    expect(_accents, hasLength(_siteSeeds.length));
   });
 
   test('the roles the site writes once hold for every seed and style', () {

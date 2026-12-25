@@ -131,9 +131,8 @@ void main() {
         },
       );
       expect(
-        _patchOf(
-          const PatchClashConfig(externalControllerCors: false),
-        ).toJson()['externalControllerCors'],
+        _patchOf(const PatchClashConfig(externalControllerCors: false))
+            .toJson()['externalControllerCors'],
         {'allowOrigins': <String>[], 'allowPrivateNetwork': false},
       );
     });
@@ -448,9 +447,8 @@ void main() {
 
     test('a legacy custom user agent joins the presets', () {
       expect(
-        AppSettingProps.fromJson({
-          'customUserAgent': ' CustomUA/1.0 ',
-        }).userAgents,
+        AppSettingProps.fromJson({'customUserAgent': ' CustomUA/1.0 '})
+            .userAgents,
         [...defaultUserAgents, 'CustomUA/1.0'],
       );
       expect(
@@ -490,10 +488,8 @@ void main() {
         false,
       );
       expect(
-        AppSettingProps.fromJson({
-          'showLabel': false,
-          'sidebarExpanded': true,
-        }).sidebarExpanded,
+        AppSettingProps.fromJson({'showLabel': false, 'sidebarExpanded': true})
+            .sidebarExpanded,
         true,
       );
       expect(AppSettingProps.fromJson({}).sidebarExpanded, true);
@@ -594,9 +590,9 @@ void main() {
       'the default bypass covers 172.16.0.0/12 and no public 172 address',
       () {
         bool bypassed(String host) => defaultBypassDomain.any(
-          (pattern) => RegExp(
-            '^${RegExp.escape(pattern).replaceAll(r'\*', '.*')}\$',
-          ).hasMatch(host),
+          (pattern) =>
+              RegExp('^${RegExp.escape(pattern).replaceAll(r'\*', '.*')}\$')
+                  .hasMatch(host),
         );
 
         for (var octet = 0; octet < 256; octet++) {
@@ -656,9 +652,8 @@ void main() {
       test('decrypts HTTPS only with the CA this device trusts', () {
         expect(defaultMitm.coreJson(const MitmRules())['decrypt-tls'], isFalse);
 
-        final trusted = const Mitm(
-          trustedFingerprint: 'AB:CD',
-        ).coreJson(const MitmRules());
+        final trusted = const Mitm(trustedFingerprint: 'AB:CD')
+            .coreJson(const MitmRules());
 
         expect(trusted['decrypt-tls'], isTrue);
         expect(trusted['ca-fingerprint'], 'AB:CD');
@@ -674,9 +669,8 @@ void main() {
       });
 
       test('sends the capture limit the user picked, and no other', () {
-        final json = const Mitm(
-          captureEntries: 5000,
-        ).coreJson(const MitmRules());
+        final json = const Mitm(captureEntries: 5000)
+            .coreJson(const MitmRules());
 
         expect(json, isNot(contains('capture-entries')));
         expect(json['limits'], {'capture-entries': 5000});
@@ -1201,8 +1195,6 @@ void main() {
   group('ThemeProps JSON round-trip', () {
     test('default values', () {
       const props = ThemeProps();
-      expect(props.primaryColor, null);
-      expect(props.primaryColors, defaultPrimaryColors);
       expect(props.themeMode, ThemeMode.system);
       expect(props.pureBlack, false);
       expect(props.textScale.scale, 1.0);
@@ -1215,36 +1207,35 @@ void main() {
 
     test('round-trip with custom values', () {
       const props = ThemeProps(
-        primaryColor: 0xFF123456,
         themeMode: ThemeMode.light,
         pureBlack: true,
         textScale: TextScale(enable: true, scale: 1.5),
       );
       final restored = roundTrip(() => props.toJson(), ThemeProps.fromJson);
-      expect(restored.primaryColor, 0xFF123456);
       expect(restored.themeMode, ThemeMode.light);
       expect(restored.pureBlack, true);
       expect(restored.textScale.scale, 1.5);
     });
 
-    test('reads an old scheme variant as the nearest color style', () {
-      ColorStyle styleOf(String variant) =>
-          ThemeProps.fromJson({'schemeVariant': variant}).colorStyle;
-
-      expect(styleOf('content'), ColorStyle.vivid);
-      expect(styleOf('fidelity'), ColorStyle.vivid);
-      expect(styleOf('vibrant'), ColorStyle.vivid);
-      expect(styleOf('tonalSpot'), ColorStyle.soft);
-      expect(styleOf('neutral'), ColorStyle.soft);
-      expect(styleOf('monochrome'), ColorStyle.monochrome);
-      expect(
-        ThemeProps.fromJson({
-          'schemeVariant': 'monochrome',
-          'colorStyle': 'tinted',
-        }).colorStyle,
-        ColorStyle.tinted,
-      );
-      expect(const ThemeProps().toJson(), isNot(contains('schemeVariant')));
+    test('discards even damaged legacy colors without losing preferences', () {
+      final props = ThemeProps.fromJson({
+        'primaryColor': 'broken',
+        'primaryColors': [null, {}],
+        'colorStyle': 99,
+        'schemeVariant': 'neutral',
+        'pureBlack': true,
+        'themeMode': 'dark',
+      });
+      expect(props.pureBlack, isTrue);
+      expect(props.themeMode, ThemeMode.dark);
+      for (final key in [
+        'primaryColor',
+        'primaryColors',
+        'colorStyle',
+        'schemeVariant',
+      ]) {
+        expect(props.toJson(), isNot(contains(key)));
+      }
     });
 
     test('reads the old liquid glass switch as the standard tier', () {
@@ -1553,10 +1544,7 @@ void main() {
         appSettingProps: AppSettingProps(locale: 'en', autoLaunch: true),
         networkProps: NetworkProps(systemProxy: false),
         vpnProps: VpnProps(enable: false),
-        themeProps: ThemeProps(
-          primaryColor: 0xFF00FF00,
-          themeMode: ThemeMode.system,
-        ),
+        themeProps: ThemeProps(themeMode: ThemeMode.system),
         windowProps: WindowProps(width: 1280, height: 720),
       );
       final restored = roundTrip(() => config.toJson(), Config.fromJson);

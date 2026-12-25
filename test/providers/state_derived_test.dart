@@ -1388,7 +1388,7 @@ void main() {
 
     container
         .read(themeSettingProvider.notifier)
-        .update((state) => state.copyWith(colorStyle: ColorStyle.soft));
+        .update((state) => state.copyWith(pureBlack: !state.pureBlack));
     expect(container.read(provider), isNot(same(first)));
   });
 

@@ -32,7 +32,7 @@ void main() {
           accentColor: const Color(defaultPrimaryColor),
         );
 
-    final style = container.read(themeSettingProvider).colorStyle;
+    const style = ColorStyle.vivid;
 
     expect(
       container.read(genColorSchemeProvider(Brightness.light)),
@@ -90,7 +90,7 @@ void main() {
       seededColorScheme(
         seedColor: accent,
         brightness: Brightness.light,
-        style: container.read(themeSettingProvider).colorStyle,
+        style: ColorStyle.vivid,
       ),
     );
   });

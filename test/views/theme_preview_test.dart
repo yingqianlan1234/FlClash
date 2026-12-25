@@ -115,7 +115,7 @@ void main() {
         closeTo(195, 0.1),
       );
       final settings = container.read(themeSettingProvider);
-      for (final text in ['Default', 'Vivid', 'Floating', '100%']) {
+      for (final text in ['Default', 'Floating', '100%']) {
         expect(inside(find.text(text)), findsOneWidget);
         await tester.tap(inside(find.text(text)), warnIfMissed: false);
       }

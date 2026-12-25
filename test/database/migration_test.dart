@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/database/migration.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -199,7 +198,7 @@ void main() {
               'systemFontFamily': 'Beta Serif',
             };
 
-      test('starts theme colors over once and keeps the rest', () async {
+      test('drops legacy colors once and keeps the rest', () async {
         final store = _FakeMigrationStore(
           configMap: customized(),
           version: Migration.currentVersion,
@@ -209,9 +208,7 @@ void main() {
         final config = await Migration(store: store).run();
 
         final theme = config.themeProps;
-        expect(theme.primaryColor, defaultPrimaryColor);
-        expect(theme.primaryColors, defaultPrimaryColors);
-        expect(theme.colorStyle, ColorStyle.vivid);
+        expect(theme.toJson(), isNot(contains('primaryColor')));
         expect(theme.themeMode, ThemeMode.dark);
         expect(theme.pureBlack, isTrue);
         expect(theme.liquidGlass, LiquidGlassMode.ultra);
@@ -227,17 +224,31 @@ void main() {
         ]);
 
         final later = _FakeMigrationStore(
-          configMap: jsonDecode(
-            jsonEncode(config.copyWith.themeProps(primaryColor: 0xFF123456)),
-          ),
+          configMap: jsonDecode(jsonEncode(config)),
           version: store.version,
           upgradeVersion: store.upgradeVersion,
         );
         final kept = await Migration(store: later).run();
 
-        expect(kept.themeProps.primaryColor, 0xFF123456);
+        expect(kept.themeProps, theme);
         expect(later.events, ['getConfigMap', 'getVersion']);
       });
+
+      test(
+        'cleans the last palette version even without other upgrades',
+        () async {
+          final store = _FakeMigrationStore(
+            configMap: customized(),
+            version: Migration.currentVersion,
+            upgradeVersion: 9,
+          );
+          await Migration(store: store).run();
+          final saved = store.savedConfig!.themeProps;
+          expect(saved.fontFamily, 'Beta Serif');
+          expect(saved.toJson(), isNot(contains('primaryColors')));
+          expect(store.upgradeVersion, Migration.upgradeVersion);
+        },
+      );
 
       test('keeps standard glass on the ultra tier it became, once', () async {
         Future<LiquidGlassMode> upgrade(String mode, int from) async {
@@ -255,168 +266,6 @@ void main() {
         expect(await upgrade('standard', 1), LiquidGlassMode.ultra);
         expect(await upgrade('none', 1), LiquidGlassMode.none);
         expect(await upgrade('standard', 2), LiquidGlassMode.standard);
-      });
-
-      test('moves presets picked before to the current system colors, '
-          'once', () async {
-        Future<ThemeProps> upgrade(int from) async {
-          final configMap = _createConfigMap();
-          (configMap['themeProps']! as Map<String, Object?>)
-            ..['primaryColor'] = 0xFFFF9500
-            ..['primaryColors'] = [
-              0xFF007AFF,
-              0xFFAF52DE,
-              0xFFCB30E0,
-              0xFFFF9500,
-              0xFF123456,
-            ];
-          final store = _FakeMigrationStore(
-            configMap: configMap,
-            version: Migration.currentVersion,
-            upgradeVersion: from,
-          );
-          return (await Migration(store: store).run()).themeProps;
-        }
-
-        final moved = await upgrade(2);
-        expect(moved.primaryColor, 0xFFFF8D28);
-        expect(moved.primaryColors, [
-          defaultPrimaryColor,
-          0xFF007AFF,
-          0xFFCB30E0,
-          0xFFFF8D28,
-          0xFF123456,
-        ]);
-        expect((await upgrade(3)).primaryColor, 0xFFFF9500);
-      });
-
-      test('follows the default color from the former blue, and gives a '
-          'theme of its own the new preset, once', () async {
-        const formerColors = [
-          0xFF007AFF,
-          0xFFCB30E0,
-          0xFFFF2D55,
-          0xFFFF383C,
-          0xFFFF8D28,
-          0xFFFFCC00,
-          0xFF34C759,
-          0xFF8E8E93,
-        ];
-        Future<ThemeProps> upgrade(
-          int from, {
-          int? color = 0xFF007AFF,
-          List<int> colors = formerColors,
-        }) async {
-          final configMap = _createConfigMap();
-          (configMap['themeProps']! as Map<String, Object?>)
-            ..['primaryColor'] = color
-            ..['primaryColors'] = colors;
-          final store = _FakeMigrationStore(
-            configMap: configMap,
-            version: Migration.currentVersion,
-            upgradeVersion: from,
-          );
-          return (await Migration(store: store).run()).themeProps;
-        }
-
-        final followed = await upgrade(5);
-        expect(followed.primaryColor, defaultPrimaryColor);
-        expect(followed.primaryColors, defaultPrimaryColors);
-
-        final picked = await upgrade(5, color: 0xFF34C759);
-        expect(picked.primaryColor, 0xFF34C759);
-        expect(picked.primaryColors, defaultPrimaryColors);
-
-        final own = await upgrade(5, colors: const [0xFF007AFF, 0xFF123456]);
-        expect(own.primaryColor, 0xFF007AFF);
-        expect(own.primaryColors, [
-          defaultPrimaryColor,
-          0xFF007AFF,
-          0xFF123456,
-        ]);
-
-        final system = await upgrade(5, color: null);
-        expect(system.primaryColor, isNull);
-
-        expect((await upgrade(6)).primaryColor, 0xFF007AFF);
-      });
-
-      test('moves the vermilion default to the icon color once, and keeps '
-          'every other color', () async {
-        Future<ThemeProps> upgrade(int from, int? color) async {
-          final configMap = _createConfigMap();
-          (configMap['themeProps']! as Map<String, Object?>)
-            ..['primaryColor'] = color
-            ..['primaryColors'] = [0xFFF04D13, 0xFF007AFF, 0xFF123456];
-          final store = _FakeMigrationStore(
-            configMap: configMap,
-            version: Migration.currentVersion,
-            upgradeVersion: from,
-          );
-          return (await Migration(store: store).run()).themeProps;
-        }
-
-        final followed = await upgrade(7, 0xFFF04D13);
-        expect(followed.primaryColor, defaultPrimaryColor);
-        expect(followed.primaryColors, [
-          defaultPrimaryColor,
-          0xFF007AFF,
-          0xFF123456,
-        ]);
-        expect((await upgrade(7, 0xFF123456)).primaryColor, 0xFF123456);
-        expect((await upgrade(7, null)).primaryColor, isNull);
-        expect((await upgrade(8, 0xFFF04D13)).primaryColor, 0xFFF04D13);
-      });
-
-      group('the dropped system red', () {
-        Future<ThemeProps> upgrade(
-          int color,
-          List<int> colors, {
-          int from = 8,
-        }) async {
-          final configMap = _createConfigMap();
-          (configMap['themeProps']! as Map<String, Object?>)
-            ..['primaryColor'] = color
-            ..['primaryColors'] = colors;
-          final store = _FakeMigrationStore(
-            configMap: configMap,
-            version: Migration.currentVersion,
-            upgradeVersion: from,
-          );
-          return (await Migration(store: store).run()).themeProps;
-        }
-
-        test('leaves the presets', () async {
-          final theme = await upgrade(0xFF007AFF, const [
-            defaultPrimaryColor,
-            0xFF007AFF,
-            0xFFFF383C,
-            0xFF007AFF,
-          ]);
-          expect(theme.primaryColor, 0xFF007AFF);
-          expect(theme.primaryColors, [defaultPrimaryColor, 0xFF007AFF]);
-        });
-
-        test('gives way to the default when picked', () async {
-          final theme = await upgrade(0xFFFF383C, const [
-            0xFF007AFF,
-            0xFFFF383C,
-          ]);
-          expect(theme.primaryColor, defaultPrimaryColor);
-          expect(theme.primaryColors, [defaultPrimaryColor, 0xFF007AFF]);
-        });
-
-        test('leaves a theme without it alone, as does a later '
-            'launch', () async {
-          const colors = [0xFF007AFF, 0xFF123456];
-          final theme = await upgrade(0xFF123456, colors);
-          expect(theme.primaryColor, 0xFF123456);
-          expect(theme.primaryColors, colors);
-
-          final later = await upgrade(0xFFFF383C, const [0xFFFF383C], from: 9);
-          expect(later.primaryColor, 0xFFFF383C);
-          expect(later.primaryColors, [0xFFFF383C]);
-        });
       });
 
       test('moves a stored classic status card to the bloom style, and '
@@ -587,7 +436,7 @@ void main() {
 
         final config = await Migration(store: store).run();
 
-        expect(config.themeProps.primaryColor, 0xFF123456);
+        expect(config.themeProps.themeMode, ThemeMode.dark);
         expect(store.upgradeVersion, 0);
       });
     });
@@ -633,9 +482,8 @@ void main() {
 
 Map<String, Object?> _createConfigMap({DAVProps? davProps}) {
   return jsonDecode(
-        jsonEncode(Config(themeProps: defaultThemeProps, davProps: davProps)),
-      )
-      as Map<String, Object?>;
+    jsonEncode(Config(themeProps: defaultThemeProps, davProps: davProps)),
+  ) as Map<String, Object?>;
 }
 
 Map<String, Object?> _createClashConfigMap({required int mixedPort}) {

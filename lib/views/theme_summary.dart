@@ -124,10 +124,6 @@ class ThemeSummary extends ConsumerWidget {
                 runSpacing: 8,
                 children: [
                   capsule(
-                    _dot(16, colorScheme.primary),
-                    theme.colorStyle.label,
-                  ),
-                  capsule(
                     _bar(colors),
                     floating ? strings.floating : strings.docked,
                   ),

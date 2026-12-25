@@ -9,7 +9,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'font_family.dart';
-import 'theme_color.dart';
 import 'theme_preview.dart';
 import 'theme_text_scale.dart';
 
@@ -36,8 +35,6 @@ class ThemeView extends StatelessWidget {
           const ThemeTextScaleItem(),
           const SizedBox(height: infoSectionSpacing),
           const _PureBlackItem(),
-          const SizedBox(height: infoSectionSpacing),
-          const ThemePrimaryColorItem(),
           const SizedBox(height: infoSectionSpacing),
           const _NavigationBarItem(),
           const SizedBox(height: infoSectionSpacing),

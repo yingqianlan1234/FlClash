@@ -43,28 +43,13 @@ ColorScheme genColorScheme(
   bool ignoreConfig = false,
   bool? pureBlack,
 }) {
-  final themeSetting = ref.watch(
-    themeSettingProvider.select(
-      (state) => (
-        primaryColor: state.primaryColor,
-        colorStyle: state.colorStyle,
-        pureBlack: state.pureBlack,
-      ),
-    ),
-  );
-  final dynamicColor = ref.watch(dynamicColorProvider);
-  final Color seedColor;
-  if (color == null &&
-      (ignoreConfig == true || themeSetting.primaryColor == null)) {
-    seedColor = dynamicColor.seedOf(brightness);
-  } else {
-    seedColor = color ?? Color(themeSetting.primaryColor!);
-  }
+  final black = ref.watch(themeSettingProvider.select((s) => s.pureBlack));
+  final seedColor = color ?? ref.watch(dynamicColorProvider).seedOf(brightness);
   return _cachedColorScheme(
     seedColor,
     brightness,
-    themeSetting.colorStyle,
-    pureBlack ?? themeSetting.pureBlack,
+    ColorStyle.vivid,
+    pureBlack ?? black,
   );
 }
 

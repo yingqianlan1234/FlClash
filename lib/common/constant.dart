@@ -200,20 +200,6 @@ const pausedMaxDnsQueriesLength = maxDnsQueriesLength * 2;
 
 const trafficSampleLength = 30;
 
-// The app's own red, then iOS 27's system colors but the deeper blue of
-// earlier iOS, in the order of the macOS accent colors, without the system red
-// that looks the same as the app's.
-const defaultPrimaryColors = [
-  defaultPrimaryColor,
-  0xFF007AFF,
-  0xFFCB30E0,
-  0xFFFF2D55,
-  0xFFFF8D28,
-  0xFFFFCC00,
-  0xFF34C759,
-  0xFF8E8E93,
-];
-
 const scriptTemplate = '''
 const main = (config) => {
   return config;
