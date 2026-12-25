@@ -486,12 +486,14 @@ class _NodesToolbarStrip extends StatelessWidget {
                   .copyWith(color: scheme.onSurface),
             ),
             const SizedBox(width: 12),
-            Text(
-              strings.nodesSummary(groupCount, nodeCount),
-              style: AppTextStyle.caption1
-                  .of(context)
-                  .toTabular
-                  .copyWith(color: scheme.onSurfaceVariant),
+            Flexible(
+              child: Text(
+                strings.nodesSummary(groupCount, nodeCount),
+                style: AppTextStyle.caption1
+                    .of(context)
+                    .toTabular
+                    .copyWith(color: scheme.onSurfaceVariant),
+              ),
             ),
             const SizedBox(width: 8),
             DecoratedBox(
@@ -553,8 +555,7 @@ class _SortSegment extends StatelessWidget {
           side: BorderSide(color: scheme.irisHairline, width: 1),
         ),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      child: Wrap(
         children: [
           for (final type in ProxiesSortType.values)
             Semantics(
