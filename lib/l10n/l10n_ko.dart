@@ -1028,6 +1028,33 @@ class AppLocalizationsKo extends AppLocalizations {
   String get columns => '열';
 
   @override
+  String get relayGroups => '전달 그룹';
+
+  @override
+  String get useGroup => '그룹 사용';
+
+  @override
+  String get pinGroup => '그룹 고정';
+
+  @override
+  String get enterGroup => '그룹 열기';
+
+  @override
+  String get useAsExit => '출구로 사용';
+
+  @override
+  String get pinnedGroup => '고정';
+
+  @override
+  String get manualGroup => '수동';
+
+  @override
+  String get noNodeMatch => '일치 항목 없음';
+
+  @override
+  String get allMembersHidden => '모든 항목 숨김';
+
+  @override
   String get proxyGroup => '프록시 그룹';
 
   @override

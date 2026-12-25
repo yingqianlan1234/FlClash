@@ -1057,6 +1057,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get columns => 'Columns';
 
   @override
+  String get relayGroups => 'Relay groups';
+
+  @override
+  String get useGroup => 'Use group';
+
+  @override
+  String get pinGroup => 'Pin group';
+
+  @override
+  String get enterGroup => 'Open group';
+
+  @override
+  String get useAsExit => 'Use as exit';
+
+  @override
+  String get pinnedGroup => 'Pinned';
+
+  @override
+  String get manualGroup => 'Manual';
+
+  @override
+  String get noNodeMatch => 'No matches';
+
+  @override
+  String get allMembersHidden => 'All members hidden';
+
+  @override
   String get proxyGroup => 'Proxy group';
 
   @override

@@ -1068,6 +1068,33 @@ class AppLocalizationsFr extends AppLocalizations {
   String get columns => 'Colonnes';
 
   @override
+  String get relayGroups => 'Groupes relais';
+
+  @override
+  String get useGroup => 'Utiliser';
+
+  @override
+  String get pinGroup => 'Épingler';
+
+  @override
+  String get enterGroup => 'Ouvrir le groupe';
+
+  @override
+  String get useAsExit => 'Utiliser comme sortie';
+
+  @override
+  String get pinnedGroup => 'Épinglé';
+
+  @override
+  String get manualGroup => 'Manuel';
+
+  @override
+  String get noNodeMatch => 'Aucun résultat';
+
+  @override
+  String get allMembersHidden => 'Tous les membres sont masqués';
+
+  @override
   String get proxyGroup => 'Groupe de proxys';
 
   @override

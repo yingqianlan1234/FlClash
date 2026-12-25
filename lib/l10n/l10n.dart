@@ -2064,6 +2064,60 @@ abstract class AppLocalizations {
   /// **'Columns'**
   String get columns;
 
+  /// No description provided for @relayGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay groups'**
+  String get relayGroups;
+
+  /// No description provided for @useGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Use group'**
+  String get useGroup;
+
+  /// No description provided for @pinGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin group'**
+  String get pinGroup;
+
+  /// No description provided for @enterGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Open group'**
+  String get enterGroup;
+
+  /// No description provided for @useAsExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Use as exit'**
+  String get useAsExit;
+
+  /// No description provided for @pinnedGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get pinnedGroup;
+
+  /// No description provided for @manualGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get manualGroup;
+
+  /// No description provided for @noNodeMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches'**
+  String get noNodeMatch;
+
+  /// No description provided for @allMembersHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'All members hidden'**
+  String get allMembersHidden;
+
   /// No description provided for @proxyGroup.
   ///
   /// In en, this message translates to:

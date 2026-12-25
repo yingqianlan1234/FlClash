@@ -1025,6 +1025,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String get columns => '列数';
 
   @override
+  String get relayGroups => '转交策略组';
+
+  @override
+  String get useGroup => '选用此组';
+
+  @override
+  String get pinGroup => '固定此组';
+
+  @override
+  String get enterGroup => '进入组';
+
+  @override
+  String get useAsExit => '选作出口';
+
+  @override
+  String get pinnedGroup => '固定';
+
+  @override
+  String get manualGroup => '手选';
+
+  @override
+  String get noNodeMatch => '无匹配项';
+
+  @override
+  String get allMembersHidden => '全部成员已隐藏';
+
+  @override
   String get proxyGroup => '策略组';
 
   @override

@@ -1028,6 +1028,33 @@ class AppLocalizationsJa extends AppLocalizations {
   String get columns => '列数';
 
   @override
+  String get relayGroups => '転送先グループ';
+
+  @override
+  String get useGroup => 'この組を使用';
+
+  @override
+  String get pinGroup => 'この組に固定';
+
+  @override
+  String get enterGroup => 'グループを開く';
+
+  @override
+  String get useAsExit => '出口にする';
+
+  @override
+  String get pinnedGroup => '固定';
+
+  @override
+  String get manualGroup => '手動';
+
+  @override
+  String get noNodeMatch => '一致なし';
+
+  @override
+  String get allMembersHidden => '全メンバー非表示';
+
+  @override
   String get proxyGroup => 'プロキシグループ';
 
   @override

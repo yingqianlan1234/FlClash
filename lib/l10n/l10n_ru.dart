@@ -1057,6 +1057,33 @@ class AppLocalizationsRu extends AppLocalizations {
   String get columns => 'Столбцы';
 
   @override
+  String get relayGroups => 'Группы переадресации';
+
+  @override
+  String get useGroup => 'Выбрать';
+
+  @override
+  String get pinGroup => 'Закрепить';
+
+  @override
+  String get enterGroup => 'Открыть группу';
+
+  @override
+  String get useAsExit => 'Выбрать выход';
+
+  @override
+  String get pinnedGroup => 'Закреплено';
+
+  @override
+  String get manualGroup => 'Вручную';
+
+  @override
+  String get noNodeMatch => 'Нет совпадений';
+
+  @override
+  String get allMembersHidden => 'Все участники скрыты';
+
+  @override
   String get proxyGroup => 'Группа прокси';
 
   @override
