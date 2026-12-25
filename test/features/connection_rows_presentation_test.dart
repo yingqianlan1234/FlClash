@@ -59,7 +59,7 @@ class _List {
           child: Align(
             alignment: Alignment.topCenter,
             child: SizedBox(
-              height: 400,
+              height: 460,
               child: ListenableBuilder(
                 listenable: rows,
                 builder: (_, _) => RecordMinuteList<int>(
