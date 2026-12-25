@@ -476,11 +476,6 @@ class GeneralView extends ConsumerWidget {
             spec: _generalOverrideSpec,
             items: _coreItems(),
           ),
-          generateSection(
-            title: appLocalizations.logsAndDiagnostics,
-            items: [logCaptureSwitch()],
-            last: true,
-          ),
         ],
       ),
     );

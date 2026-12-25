@@ -17,6 +17,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'config/iris_config_canvas.dart';
 import 'iris_motion.dart';
 
 class BackupAndRestore extends ConsumerStatefulWidget {
@@ -187,7 +188,7 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
     return Scaffold(
       isLoading: isLoading,
       title: appLocalizations.backupAndRestore,
-      body: SectionsView(
+      body: IrisConfigCanvas(
         children: [
           generateSection(
             title: appLocalizations.local,

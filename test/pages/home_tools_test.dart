@@ -5,7 +5,6 @@ import 'package:fl_clash/pages/home.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/views/config/general.dart';
 import 'package:fl_clash/views/navigation.dart';
 import 'package:fl_clash/views/tools.dart';
 import 'package:fl_clash/widgets/iris_bottom_bar.dart';
@@ -187,35 +186,24 @@ void main() {
       );
       await tester.pump();
 
-      final generalItem = find.text('General');
-      await tester.scrollUntilVisible(
-        generalItem,
-        500,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.ensureVisible(generalItem);
-      await tester.pump();
-      await tester.tap(generalItem);
-      await tester.pumpAndSettle();
-      expect(find.byType(GeneralView), findsOneWidget);
-
       final logItem = find.text('Logcat');
       await tester.scrollUntilVisible(
         logItem,
         500,
         scrollable: find
             .descendant(
-              of: find.byType(GeneralView),
+              of: find.byType(ToolsView),
               matching: find.byType(Scrollable),
             )
             .first,
       );
+      await tester.ensureVisible(logItem);
       await tester.pump();
       await tester.tap(logItem);
       await tester.pumpAndSettle();
 
       expect(container.read(appSettingProvider).openLogs, isTrue);
-      expect(find.byType(GeneralView), findsOneWidget);
+      expect(find.byType(ToolsView), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

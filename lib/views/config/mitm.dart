@@ -7,6 +7,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/mitm.dart';
+import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/views/config/mitm_hosts.dart';
 import 'package:fl_clash/views/config/mitm_certificate.dart';
 import 'package:fl_clash/views/config/mitm_modules.dart';
@@ -32,7 +33,7 @@ class MitmOptionsView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       title: context.appLocalizations.options,
-      body: SectionsView(
+      body: IrisConfigCanvas(
         children: [
           generateSection(
             items: [

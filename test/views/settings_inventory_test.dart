@@ -5,9 +5,12 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/access.dart';
+import 'package:fl_clash/views/backup_and_restore.dart';
 import 'package:fl_clash/views/config/dns.dart';
 import 'package:fl_clash/views/config/general.dart';
 import 'package:fl_clash/views/config/iris_config_canvas.dart';
+import 'package:fl_clash/views/config/mitm.dart';
+import 'package:fl_clash/views/config/mitm_modules.dart';
 import 'package:fl_clash/views/config/network.dart';
 import 'package:fl_clash/views/config/ntp.dart';
 import 'package:fl_clash/views/config/on_demand.dart';
@@ -15,6 +18,7 @@ import 'package:fl_clash/views/config/sniffer.dart';
 import 'package:fl_clash/views/config/tailscale.dart';
 import 'package:fl_clash/views/config/tun.dart';
 import 'package:fl_clash/views/config/user_agents.dart';
+import 'package:fl_clash/views/developer.dart';
 import 'package:fl_clash/views/profiles/custom/group_options.dart';
 import 'package:fl_clash/views/tools.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -48,6 +52,12 @@ void main() {
       }
       if (row[2] == '01') {
         expect(row[7], row[3] == '桌面托盘' ? '保留旧入口' : '已迁');
+      }
+      if (row[2] == '04') {
+        expect(
+          row[7],
+          row[3] == '请求 / 用量 / 概览' || row[3] == '请求 → 筛选' ? '保留旧入口' : '已迁',
+        );
       }
     }
   });
@@ -163,6 +173,7 @@ void main() {
     );
     addTearDown(container.dispose);
     globalState.container = container;
+    globalState.appEnv = 'dev';
     container.read(viewSizeProvider.notifier).value = size;
 
     await tester.pumpWidget(
@@ -260,6 +271,7 @@ void main() {
     );
     addTearDown(container.dispose);
     globalState.container = container;
+    globalState.appEnv = 'dev';
     container.read(viewSizeProvider.notifier).value = size;
 
     await tester.pumpWidget(
@@ -330,6 +342,102 @@ void main() {
       find.descendant(
         of: find.byType(AccessView),
         matching: find.byType(IrisDotCanvas),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('domain 04 data and privacy entries are reachable in the shell', (
+    tester,
+  ) async {
+    const size = Size(1200, 2800);
+    tester.view
+      ..physicalSize = size
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final container = ProviderContainer(
+      overrides: [
+        noMitmCertificate,
+        profilesProvider.overrideWith(TestProfiles.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    globalState.container = container;
+    globalState.appEnv = 'dev';
+    container.read(viewSizeProvider.notifier).value = size;
+    container
+        .read(appSettingProvider.notifier)
+        .update((s) => s.copyWith(developerMode: true));
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(child: ToolsView()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final l = currentAppLocalizations;
+    for (final label in [
+      l.backupAndRestore,
+      l.logcat,
+      l.serviceStatus,
+      l.httpCapture,
+      l.developerMode,
+    ]) {
+      expect(find.text(label), findsWidgets, reason: label);
+    }
+
+    await tester.tap(find.text(l.backupAndRestore));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(BackupAndRestore),
+        matching: find.byType(IrisConfigCanvas),
+      ),
+      findsOneWidget,
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(l.httpCapture));
+    await tester.pumpAndSettle();
+    expect(find.byType(MitmSection), findsOneWidget);
+    expect(find.byType(IrisConfigCanvas), findsWidgets);
+    await tester.tap(find.text(l.options));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(MitmOptionsView),
+        matching: find.byType(IrisConfigCanvas),
+      ),
+      findsOneWidget,
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l.mitmModules));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(
+      find.descendant(
+        of: find.byType(MitmModulesView),
+        matching: find.byType(IrisDotCanvas),
+      ),
+      findsOneWidget,
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(l.developerMode));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(DeveloperView),
+        matching: find.byType(IrisConfigCanvas),
       ),
       findsOneWidget,
     );

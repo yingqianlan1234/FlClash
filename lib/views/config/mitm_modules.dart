@@ -132,37 +132,39 @@ class MitmModulesView extends ConsumerWidget {
           ),
         ),
       ],
-      body: NullStatusSwitcher(
-        isLoading: state.isLoading && !state.hasValue,
-        isEmpty: modules.isEmpty,
-        nullStatus: NullStatus(
-          illustration: NullStatusIllustration.scripts,
-          label: appLocalizations.nullTip(appLocalizations.mitmModule),
-        ),
-        child: PrismReorderableListView(
-          padding: context.listInsets
-              .page(top: 16, bottom: 16)
-              .copyWith(
-                top: context.contentTopPadding,
-                bottom: 16 + context.bottomInset,
-              ),
-          itemCount: modules.length,
-          itemBuilder: (_, index) => _MitmModuleRow(
-            key: ValueKey(modules[index].id),
-            module: modules[index],
-            index: index,
-            total: modules.length,
+      body: IrisDotCanvas(
+        child: NullStatusSwitcher(
+          isLoading: state.isLoading && !state.hasValue,
+          isEmpty: modules.isEmpty,
+          nullStatus: NullStatus(
+            illustration: NullStatusIllustration.scripts,
+            label: appLocalizations.nullTip(appLocalizations.mitmModule),
           ),
-          proxyDecorator: (_, index, animation) => commonProxyDecorator(
-            _MitmModuleRow(
+          child: PrismReorderableListView(
+            padding: context.listInsets
+                .page(top: 16, bottom: 16)
+                .copyWith(
+                  top: context.contentTopPadding,
+                  bottom: 16 + context.bottomInset,
+                ),
+            itemCount: modules.length,
+            itemBuilder: (_, index) => _MitmModuleRow(
+              key: ValueKey(modules[index].id),
               module: modules[index],
               index: index,
               total: modules.length,
             ),
-            index,
-            animation,
+            proxyDecorator: (_, index, animation) => commonProxyDecorator(
+              _MitmModuleRow(
+                module: modules[index],
+                index: index,
+                total: modules.length,
+              ),
+              index,
+              animation,
+            ),
+            onReorderItem: ref.read(mitmModulesProvider.notifier).order,
           ),
-          onReorderItem: ref.read(mitmModulesProvider.notifier).order,
         ),
       ),
     );

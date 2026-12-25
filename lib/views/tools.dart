@@ -391,7 +391,7 @@ class _CaptureSettings extends ConsumerWidget {
       menuItems: mitm.enable
           ? httpCaptureMenuItems(ref, strings, mitm: mitm)
           : const [],
-      body: SectionsView(
+      body: IrisConfigCanvas(
         children: [
           const MitmSection(),
           if (mitm.capturesHttp)
