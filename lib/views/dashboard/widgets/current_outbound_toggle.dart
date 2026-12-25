@@ -475,7 +475,9 @@ class IrisPowerSwitch extends StatelessWidget {
               ),
             ),
             TweenAnimationBuilder<double>(
-              duration: context.motionDuration(IrisMotion.power),
+              duration: context.motionDuration(
+                const Duration(milliseconds: 320),
+              ),
               curve: IrisMotion.spring,
               tween: Tween(end: running ? 1 : 0),
               builder: (_, value, child) =>

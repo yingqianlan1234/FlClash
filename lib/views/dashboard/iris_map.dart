@@ -99,6 +99,8 @@ class IrisMap extends StatefulWidget {
     required this.node,
     required this.country,
     this.city,
+    this.beat = 0,
+    this.embedded = false,
     this.hudText,
     this.originTag = 'LOCAL',
     this.destTag,
@@ -108,6 +110,8 @@ class IrisMap extends StatefulWidget {
   final String? node;
   final String? country;
   final String? city;
+  final int beat;
+  final bool embedded;
   final String? hudText;
   final String originTag;
   final String? destTag;
@@ -116,8 +120,12 @@ class IrisMap extends StatefulWidget {
   State<IrisMap> createState() => _IrisMapState();
 }
 
-class _IrisMapState extends State<IrisMap> with SingleTickerProviderStateMixin {
+class _IrisMapState extends State<IrisMap> with TickerProviderStateMixin {
   late final _motion = AnimationController(vsync: this);
+  late final _flow = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 2),
+  );
   PathMetric? _arc;
   Offset? _destPoint;
   bool _reduce = false;
@@ -125,8 +133,10 @@ class _IrisMapState extends State<IrisMap> with SingleTickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _reduce = context.disableAnimations;
-    _update();
+    if (_reduce != context.disableAnimations || _arc == null) {
+      _reduce = context.disableAnimations;
+      _update();
+    }
   }
 
   @override
@@ -134,11 +144,17 @@ class _IrisMapState extends State<IrisMap> with SingleTickerProviderStateMixin {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.node != widget.node || oldWidget.country != widget.country) {
       _update();
+    } else if (widget.beat != oldWidget.beat &&
+        !_reduce &&
+        _arc != null &&
+        !_flow.isAnimating) {
+      _flow.repeat(count: 2);
     }
   }
 
   void _update() {
     _motion.stop();
+    _flow.reset();
     final key = widget.country?.trim().toUpperCase();
     final end = widget.node == null || key == null
         ? null
@@ -159,13 +175,18 @@ class _IrisMapState extends State<IrisMap> with SingleTickerProviderStateMixin {
     if (_reduce) {
       _motion.value = 1;
     } else {
-      _motion.duration = IrisMotion.arc(arc.length);
-      _motion.forward(from: 0);
+      _motion.duration = Duration(
+        milliseconds: IrisMotion.arc(arc.length).inMilliseconds.clamp(260, 380),
+      );
+      _motion.forward(from: 0).then((_) {
+        if (mounted && !_reduce) _flow.repeat(count: 2);
+      });
     }
   }
 
   @override
   void dispose() {
+    _flow.dispose();
     _motion.dispose();
     super.dispose();
   }
@@ -198,20 +219,25 @@ class _IrisMapState extends State<IrisMap> with SingleTickerProviderStateMixin {
               RepaintBoundary(child: CustomPaint(painter: _Land(widget.ink))),
               if (_arc case final arc?)
                 RepaintBoundary(
-                  child: CustomPaint(painter: _Arc(widget.ink, arc, _motion)),
+                  child: CustomPaint(
+                    painter: _Arc(widget.ink, arc, _motion, _flow),
+                  ),
                 ),
               Positioned(
                 top: 6,
                 right: 6,
                 child: _MapHudChip(text: hud, scheme: scheme),
               ),
-              if (destPos != null && resolvedDest != null) ...[
-                _MapPinTag(
-                  anchor: originPos,
-                  maxSize: constraints.biggest,
-                  label: widget.originTag,
-                  above: true,
-                ),
+              if (destPos != null &&
+                  resolvedDest != null &&
+                  constraints.maxHeight >= 85) ...[
+                if (!widget.embedded)
+                  _MapPinTag(
+                    anchor: originPos,
+                    maxSize: constraints.biggest,
+                    label: widget.originTag,
+                    above: true,
+                  ),
                 _MapPinTag(
                   anchor: destPos,
                   maxSize: constraints.biggest,
@@ -347,7 +373,9 @@ class _Land extends CustomPainter {
 }
 
 class _Arc extends CustomPainter {
-  _Arc(this.ink, this.arc, this.motion) : super(repaint: motion);
+  _Arc(this.ink, this.arc, this.motion, this.flow)
+    : super(repaint: Listenable.merge([motion, flow]));
+  final Animation<double> flow;
   final Color ink;
   final PathMetric arc;
   final Animation<double> motion;
@@ -359,24 +387,30 @@ class _Arc extends CustomPainter {
       ..color = ink
       ..strokeWidth = 2.4
       ..style = PaintingStyle.stroke;
-    canvas.drawPath(arc.extractPath(0, length), paint);
+    paint.strokeCap = StrokeCap.round;
+    for (var start = flow.value * 48 - 48; start < length; start += 16) {
+      if (start + 9 > 0) {
+        canvas.drawPath(
+          arc.extractPath(math.max(0, start), math.min(length, start + 9)),
+          paint,
+        );
+      }
+    }
     final tip = arc.getTangentForOffset(length)?.position;
     if (tip == null) return;
-    canvas.drawCircle(
-      tip,
-      16,
-      Paint()
-        ..color = ink.withValues(alpha: .10)
-        ..style = PaintingStyle.fill,
-    );
-    canvas.drawCircle(
-      tip,
-      16,
-      Paint()
-        ..color = ink.withValues(alpha: .28)
-        ..strokeWidth = 1.0
-        ..style = PaintingStyle.stroke,
-    );
+    if (motion.isCompleted) {
+      for (final offset in [0.0, .5]) {
+        final phase = (flow.value + offset) % 1;
+        canvas.drawCircle(
+          tip,
+          7 + phase * 24,
+          Paint()
+            ..color = ink.withValues(alpha: .55 * (1 - phase))
+            ..strokeWidth = 2
+            ..style = PaintingStyle.stroke,
+        );
+      }
+    }
     paint.style = PaintingStyle.fill;
     canvas.drawCircle(_origin, 3.2, paint);
     canvas.drawCircle(tip, 3.6, paint);
