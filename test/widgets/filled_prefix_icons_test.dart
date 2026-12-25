@@ -421,7 +421,7 @@ void main() {
         .read(appSettingProvider.notifier)
         .update((s) => s.copyWith(developerMode: true));
     await show(tester, const ToolsView());
-    expectVariedGlyphSections([5, system.isDesktop ? 6 : 5]);
+    expectVariedGlyphSections([3, 3, 5, system.isDesktop ? 6 : 5]);
     final badges = tester.widgetList<GlyphBadge>(find.byType(GlyphBadge));
     for (final (glyph, tone) in [
       (AppGlyphs.key, GlyphTone.settings),
@@ -432,14 +432,14 @@ void main() {
       (AppGlyphs.eye, GlyphTone.settings),
       (AppGlyphs.language, GlyphTone.settings),
       (AppGlyphs.resources, GlyphTone.data),
-      (AppGlyphs.computer, GlyphTone.connection),
+      (AppGlyphs.devices, GlyphTone.system),
       (AppGlyphs.cpu, GlyphTone.settings),
     ]) {
       expect(badges.singleWhere((badge) => badge.glyph == glyph).tone, tone);
     }
     for (final hidden in [AppGlyphs.logs, AppGlyphs.requests]) {
       expectVariedGlyphSections(
-        hidden == AppGlyphs.logs ? [4, 5] : [5, 5],
+        hidden == AppGlyphs.logs ? [3, 3, 4, 5] : [3, 3, 5, 5],
         hidden: {hidden, AppGlyphs.keyboard, AppGlyphs.appsList},
       );
     }
@@ -447,7 +447,7 @@ void main() {
         .read(appSettingProvider.notifier)
         .update((s) => s.copyWith(developerMode: false));
     await tester.pumpAndSettle();
-    expectVariedGlyphSections([4, system.isDesktop ? 6 : 5]);
+    expectVariedGlyphSections([3, 3, 4, system.isDesktop ? 6 : 5]);
     expect(glyphToneOf(AppGlyphs.appsList), GlyphTone.connection);
   });
 

@@ -95,7 +95,7 @@ class TailscaleEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListItem.open(
       title: Text(context.appLocalizations.tailscale),
-      leading: const GlyphIcon(AppGlyphs.computer),
+      leading: const GlyphIcon(AppGlyphs.devices),
       widget: const TailscaleView(),
     );
   }
@@ -124,7 +124,7 @@ class TailscaleView extends StatelessWidget {
                 footer: tun ? null : l.meshTunOffNote,
                 items: [
                   _tailscaleToggle(
-                    leading: const GlyphIcon(AppGlyphs.computer),
+                    leading: const GlyphIcon(AppGlyphs.devices),
                     title: (l) => l.enableTailscale,
                     select: (s) => s.enable,
                     update: (s, value) => s.copyWith(enable: value),
