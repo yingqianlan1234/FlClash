@@ -1,12 +1,26 @@
 import 'dart:io';
 
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/config/dns.dart';
+import 'package:fl_clash/views/config/general.dart';
+import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/views/config/ntp.dart';
 import 'package:fl_clash/views/config/sniffer.dart';
 import 'package:fl_clash/views/config/tun.dart';
+import 'package:fl_clash/views/config/user_agents.dart';
 import 'package:fl_clash/views/profiles/custom/group_options.dart';
+import 'package:fl_clash/views/tools.dart';
+import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/mitm_fakes.dart';
+import '../helpers/test_app.dart';
+import '../helpers/test_profiles.dart';
 
 void main() {
   final rows = File('SETTINGS_INVENTORY.md')
@@ -24,6 +38,10 @@ void main() {
       expect(row[4], isNotEmpty);
       expect(row[5], isIn(['A', 'U', 'R', 'F', 'A*', 'A/R', 'U/R', '移除']));
       expect(row[6], row[2] == '05' ? '三' : '四');
+      expect(row[7], isIn(['已迁', '已移除', '保留旧入口', '待迁']));
+      if (row[2] == '02') {
+        expect(row[7], '已迁');
+      }
     }
   });
 
@@ -119,5 +137,102 @@ void main() {
       MitmList.values.map((item) => item.key),
     );
     covers('应用 → 更多 → 热键', HotAction.values.map((key) => key.name));
+  });
+
+  testWidgets('domain 02 core and network entries are reachable in the shell', (
+    tester,
+  ) async {
+    const size = Size(1200, 2600);
+    tester.view
+      ..physicalSize = size
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final container = ProviderContainer(
+      overrides: [
+        noMitmCertificate,
+        profilesProvider.overrideWith(TestProfiles.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    globalState.container = container;
+    container.read(viewSizeProvider.notifier).value = size;
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(child: ToolsView()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final l = currentAppLocalizations;
+    expect(find.text(l.outboundMode), findsOneWidget);
+    expect(find.text('DNS'), findsOneWidget);
+    expect(find.text(l.general), findsOneWidget);
+
+    await tester.tap(find.text('DNS'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DnsView), findsOneWidget);
+    expect(find.byType(IrisDotCanvas), findsWidgets);
+    container
+        .read(patchClashConfigProvider.notifier)
+        .update((s) => s.copyWith(dnsOverrideKeys: {DnsOverrideKey.ipv6}));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(DnsView),
+        matching: find.byType(IrisConfigCanvas),
+      ),
+      findsOneWidget,
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(l.general));
+    await tester.pumpAndSettle();
+    expect(find.byType(GeneralView), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(GeneralView),
+        matching: find.byType(IrisConfigCanvas),
+      ),
+      findsOneWidget,
+    );
+    for (final label in [
+      l.userAgent,
+      l.checkCertificate,
+      l.port,
+      l.allowLan,
+      l.externalController,
+      l.authentication,
+      l.delayTestTimeout,
+      l.trafficUsage,
+      l.alwaysFindProcess,
+      l.autoCloseConnections,
+      l.onlyStatisticsProxy,
+      'Hosts',
+      l.appendSystemDns,
+      if (system.isDesktop) ...[
+        l.interfaceNameMode,
+        l.disableKeepAlive,
+        l.keepAliveIdle,
+        l.keepAliveIntervalDesc,
+      ],
+      if (system.isLinux) l.routingMark,
+    ]) {
+      expect(find.text(label), findsWidgets, reason: label);
+    }
+
+    await tester.tap(find.text(l.userAgent));
+    await tester.pumpAndSettle();
+    expect(find.byType(UserAgentsView), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(UserAgentsView),
+        matching: find.byType(IrisDotCanvas),
+      ),
+      findsOneWidget,
+    );
   });
 }

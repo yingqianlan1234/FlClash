@@ -22,6 +22,7 @@ import 'config/tailscale.dart';
 import 'connection/http_capture.dart';
 import 'connection/requests.dart';
 import 'dashboard/widgets/memory_info.dart';
+import 'dashboard/widgets/outbound_mode.dart';
 import 'dashboard/widgets/service_status_sheet.dart';
 import 'developer.dart';
 import 'iris_motion.dart';
@@ -295,6 +296,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       const TailscaleEntry(),
     ]);
     final core = _domain('02', strings.irisCoreNetwork, [
+      const _OutboundModeItem(),
       _DnsItem(overrides: config.dns),
       if (config.general > 0)
         ListItem.open(
@@ -524,6 +526,22 @@ class _NetworkItem extends StatelessWidget {
           ? null
           : Text('${context.appLocalizations.overrideEntries} · $overrides'),
       widget: BaseScaffold(title: title, body: const NetworkListView()),
+    );
+  }
+}
+
+class _OutboundModeItem extends StatelessWidget {
+  const _OutboundModeItem();
+
+  @override
+  Widget build(BuildContext context) {
+    return ConfigOptionsItem<Mode>(
+      leading: const NeonIcon(AppGlyphs.split),
+      title: (l) => l.outboundMode,
+      options: Mode.values,
+      textBuilder: (mode) => mode.label,
+      selector: patchClashConfigProvider.select((state) => state.mode),
+      onChanged: changeOutboundMode,
     );
   }
 }

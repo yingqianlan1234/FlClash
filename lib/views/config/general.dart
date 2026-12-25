@@ -5,6 +5,8 @@ import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/views/config/iris_config_canvas.dart';
+import 'package:fl_clash/views/config/network.dart';
 import 'package:fl_clash/views/config/on_demand.dart';
 import 'package:fl_clash/views/config/override.dart';
 import 'package:fl_clash/views/config/user_agents.dart';
@@ -438,9 +440,14 @@ class GeneralView extends ConsumerWidget {
         (state) => state.externalController == ExternalControllerStatus.open,
       ),
     );
+    final isCustomInterfaceName = ref.watch(
+      patchClashConfigProvider.select(
+        (state) => state.interfaceNameMode == InterfaceNameMode.custom,
+      ),
+    );
     return BaseScaffold(
       title: appLocalizations.general,
-      body: SectionsView(
+      body: IrisConfigCanvas(
         children: [
           generateSection(
             title: appLocalizations.startupAndBackground,
@@ -464,6 +471,18 @@ class GeneralView extends ConsumerWidget {
                 appLocalizations.externalControllerCorsDesc,
             ].join('\n'),
           ),
+          if (system.isDesktop)
+            generateSection(
+              title: appLocalizations.outbound,
+              items: [
+                const InterfaceNameModeItem(),
+                if (isCustomInterfaceName) const InterfaceNameItem(),
+                ...outboundItems(
+                  isDesktop: system.isDesktop,
+                  isLinux: system.isLinux,
+                ),
+              ],
+            ),
           generateSection(
             title: appLocalizations.connection,
             items: _connectionItems(),

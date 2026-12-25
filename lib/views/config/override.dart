@@ -8,6 +8,7 @@ import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -570,20 +571,22 @@ class OverrideView<K extends OverrideKey, M> extends ConsumerWidget {
             tooltip: appLocalizations.quickEdit,
           ),
       ],
-      body: NullStatusSwitcher(
-        isEmpty: isEmpty,
-        nullStatus: NullStatus(
-          label: appLocalizations.nullTip(target.entries(appLocalizations)),
-          description: target.description(appLocalizations),
-          illustration: spec.illustration,
-          action: TonalButton(
-            size: TonalButtonSize.bar,
-            glyph: AppGlyphs.addCircle,
-            label: addEntry,
-            onPressed: () => _handleAdd(context, ref),
+      body: IrisDotCanvas(
+        child: NullStatusSwitcher(
+          isEmpty: isEmpty,
+          nullStatus: NullStatus(
+            label: appLocalizations.nullTip(target.entries(appLocalizations)),
+            description: target.description(appLocalizations),
+            illustration: spec.illustration,
+            action: TonalButton(
+              size: TonalButtonSize.bar,
+              glyph: AppGlyphs.addCircle,
+              label: addEntry,
+              onPressed: () => _handleAdd(context, ref),
+            ),
           ),
+          child: _OverrideList(spec: spec),
         ),
-        child: _OverrideList(spec: spec),
       ),
     );
   }
@@ -599,7 +602,7 @@ class _OverrideList<K extends OverrideKey, M> extends ConsumerWidget {
     final appLocalizations = context.appLocalizations;
     final keys = ref.watch(spec.target.select((state) => state.keys));
     final entries = spec.values.where(keys.contains);
-    return SectionsView(
+    return IrisConfigCanvas(
       banner: switch (spec.target.issues) {
         final issues? => CustomIssuesBanner(issues: ref.watch(issues)),
         null => null,
