@@ -27,3 +27,38 @@
 | `optionMenuItems`、`extractIrisRegionCode` | 基线已存在的记录筛选与标签工具，非迁移遗留设置拼装，留在原处。 |
 
 逐行统计 SETTINGS_INVENTORY.md，710 项中已迁 664、已移除 4、待迁 0。保留的 42 项为 065–068、513–530、573–575、624–633、661–667，原托盘与业务页代码全部保持原样。
+
+## 3. 回退演练（只读）
+
+- BASELINE_R1.md 记录的开工前基线与 `git rev-parse e1b37b81^` 一致，为 `9dadd35ee4c30fc767d2018d6a76860d24cb14e8`。五期开工时本地与 origin/iris-ui 均为 `4900a70404b401f83ff3f8b9f6b0e702d9f8f090`。
+- 演练时本地 iris-ui HEAD 为 `7fc00694fffb992d4536c12d60d88ebea9062c9f`，含补测 `619169ac`。基线是其祖先，区间 35 个提交，0 个合并。随后还有本节及清单两个文档提交。收尾后在该交付版本用 `git rev-parse iris-ui` 读取最终 SHA，预期区间 37 个提交。
+- 仅检查历史和范围，未切分支、未执行 revert，未验证运行时数据兼容性。下列方案二选一，限干净的独立检出，先确保 tip 是本次交付，避免带入后续工作。整个区间包括期间的文档与非设置改动。
+
+共同核对（在 iris-ui 上）：
+
+```bash
+base=9dadd35ee4c30fc767d2018d6a76860d24cb14e8
+tip=$(git rev-parse iris-ui)
+git status --short
+git merge-base --is-ancestor "$base" "$tip"
+git rev-list --count "$base..$tip"
+git rev-list --count --merges "$base..$tip"
+```
+
+预期状态为空、祖先检查成功、计数 37 和 0。任一不符先停。仅查看旧版时从基线建临时分支，原分支不动：
+
+```bash
+git switch -c inspect-before-r1 "$base"
+git diff --exit-code "$base" HEAD
+git switch iris-ui
+```
+
+如需保留历史并生成回退提交，从交付点另建分支。范围排除基线、包括交付提交，逆序撤销。冲突时用 `git revert --abort` 中止。暂存树须与基线一致才提交：
+
+```bash
+git switch -c revert-r1-r5 "$tip" &&
+git revert --no-commit "$base..$tip" &&
+git diff --cached --exit-code "$base" &&
+git commit -m 'revert(settings): restore the pre-R1 tree' &&
+git diff --exit-code "$base" HEAD
+```
