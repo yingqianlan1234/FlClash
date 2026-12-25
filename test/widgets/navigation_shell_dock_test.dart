@@ -14,6 +14,50 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/test_app.dart';
 
 void main() {
+  testWidgets(
+    'reduced motion puts the marker on the selected route immediately',
+    (tester) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      globalState.container = container;
+      final items = [
+        for (final label in [PageLabel.dashboard, PageLabel.tools])
+          NavigationItem(
+            label: label,
+            glyph: AppGlyphs.dashboard,
+            builder: (_) => const SizedBox(),
+          ),
+      ];
+      Future<void> show(int index) => tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: TestApp(
+            child: MediaQuery(
+              data: const MediaQueryData(disableAnimations: true),
+              child: Center(
+                child: SizedBox(
+                  width: 320,
+                  child: IrisBottomBar(
+                    items: items,
+                    selectedIndex: index,
+                    onSelected: (_) {},
+                    floating: false,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await show(0);
+      final ink = find.byKey(const ValueKey('iris-navigation-ink'));
+      final first = tester.getCenter(ink).dx;
+      await show(1);
+      await tester.pump();
+      expect(tester.getCenter(ink).dx - first, closeTo(160, .1));
+    },
+  );
+
   testWidgets('mobile lists keep their insets and share one floating dock', (
     tester,
   ) async {
