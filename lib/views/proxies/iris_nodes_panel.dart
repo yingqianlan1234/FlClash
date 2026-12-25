@@ -13,7 +13,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../dashboard/widgets/current_outbound.dart' show isBuiltinOutbound;
-import 'card.dart' show ProbePulse;
+import '../iris_motion.dart';
+import 'card.dart' show ProbePulse, selectGroupProxy;
+import 'iris_node_members.dart';
+import 'iris_node_frame.dart';
 import 'iris_nodes_matrix.dart';
 
 bool _matchesGroupQuery(Proxy proxy, IrisLabelData? label, String rawQuery) {
@@ -36,6 +39,8 @@ class IrisNodesExpandedPanel extends ConsumerStatefulWidget {
   const IrisNodesExpandedPanel({
     super.key,
     required this.group,
+    required this.targets,
+    required this.onEnter,
     required this.visibleGroup,
     required this.labelCatalog,
     required this.query,
@@ -46,6 +51,8 @@ class IrisNodesExpandedPanel extends ConsumerStatefulWidget {
   });
 
   final Group group;
+  final Set<String> targets;
+  final ValueChanged<String> onEnter;
   final Group visibleGroup;
   final IrisLabelCatalog labelCatalog;
   final String query;
@@ -61,6 +68,7 @@ class IrisNodesExpandedPanel extends ConsumerStatefulWidget {
 
 class _IrisNodesExpandedPanelState
     extends ConsumerState<IrisNodesExpandedPanel> {
+  bool _search = false;
   late final TextEditingController _searchController;
 
   @override
@@ -159,6 +167,11 @@ class _IrisNodesExpandedPanelState
       catalog,
       hasQuery,
     );
+    final parts = classifyNodeMembers(
+      matched,
+      catalog.groups.keys.toSet(),
+      isBuiltinOutbound,
+    );
     final isTesting = ref.watch(
       delayTestingGroupsProvider.select((state) => state.contains(group.name)),
     );
@@ -179,6 +192,12 @@ class _IrisNodesExpandedPanelState
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
             child: _PanelActionRow(
+              compact: group.all.length <= 6,
+              opened: _search || hasQuery,
+              toggle: () {
+                if (hasQuery) widget.onQueryChanged('');
+                setState(() => _search = !(_search || hasQuery));
+              },
               controller: _searchController,
               hasQuery: hasQuery,
               matchedCount: matched.length,
@@ -225,34 +244,175 @@ class _IrisNodesExpandedPanelState
               ),
             ),
           SizedBox(height: 1, child: ColoredBox(color: scheme.irisHairline)),
-          if (matched.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 10,
-                children: [
-                  Text(
-                    strings.noData,
-                    style: AppTextStyle.subheadline
-                        .of(context)
-                        .copyWith(color: scheme.onSurfaceVariant),
-                  ),
-                  if (hasQuery)
-                    _PanelButton(
-                      label: strings.clearFilter,
-                      onPressed: () => widget.onQueryChanged(''),
-                    ),
-                ],
-              ),
-            )
-          else
-            IrisNodesHairlineMatrix(
-              group: group,
-              proxies: matched,
-              labelCatalog: catalog,
-            ),
+          ..._sections(context, parts, matched.isEmpty, hasQuery),
         ],
+      ),
+    );
+  }
+
+  List<Widget> _sections(
+    BuildContext context,
+    NodeMembers parts,
+    bool empty,
+    bool hasQuery,
+  ) {
+    final strings = context.appLocalizations;
+    final group = widget.group;
+    final catalog = widget.labelCatalog;
+    final scheme = context.colorScheme;
+    return [
+      if (empty)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 10,
+            children: [
+              Text(
+                hasQuery
+                    ? strings.noNodeMatch
+                    : group.all.isEmpty
+                    ? strings.proxyGroupEmpty
+                    : strings.allMembersHidden,
+                style: AppTextStyle.subheadline
+                    .of(context)
+                    .copyWith(color: scheme.onSurfaceVariant),
+              ),
+              if (hasQuery)
+                _PanelButton(
+                  label: strings.clearFilter,
+                  onPressed: () => widget.onQueryChanged(''),
+                ),
+            ],
+          ),
+        )
+      else ...[
+        for (final section in [
+          (strings.relayGroups, parts.relays),
+          (strings.strategy, parts.policies),
+          (strings.nodes, parts.nodes),
+        ])
+          if (section.$2.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+              child: Text(
+                '${section.$1}  /  ${section.$2.length}',
+                style: AppTextStyle.caption1.of(context, emphasized: true),
+              ),
+            ),
+            if (section.$2 == parts.nodes)
+              IrisNodesHairlineMatrix(
+                group: group,
+                proxies: parts.nodes,
+                labelCatalog: catalog,
+              )
+            else
+              for (final proxy in section.$2)
+                _targetRow(context, proxy, section.$2 == parts.relays),
+          ],
+      ],
+    ];
+  }
+
+  Widget _targetRow(BuildContext context, Proxy proxy, bool relay) {
+    final s = context.appLocalizations;
+    final name = proxy.name;
+    final available = relay && widget.targets.contains(name);
+    final exit = available
+        ? ref.watch(realSelectedProxyStateProvider(name)).proxyName
+        : null;
+    final title = relay ? widget.labelCatalog.groupOf(name).text : name;
+    final selected = widget.memberName == name;
+    final computed = widget.group.type.isComputedSelected;
+    final pinned =
+        computed && ref.watch(proxyNameProvider(widget.group.name)) == name;
+    void choose() => selectGroupProxy(
+      ref,
+      groupName: widget.group.name,
+      groupType: widget.group.type,
+      proxyName: name,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: NodeFrame(
+        key: ValueKey('target-$name'),
+        active: selected,
+        bridge: relay,
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                button: true,
+                enabled: !relay || available,
+                label: '${relay ? s.enterGroup : s.useAsExit} $title',
+                child: PressRegion(
+                  onTap: !relay
+                      ? choose
+                      : available
+                      ? () => widget.onEnter(name)
+                      : null,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyle.subheadline.of(
+                            context,
+                            emphasized: true,
+                          ),
+                        ),
+                        if (relay)
+                          Row(
+                            spacing: 5,
+                            children: [
+                              const GlyphIcon(AppGlyphs.split, size: 14),
+                              Expanded(
+                                child: Text(
+                                  available
+                                      ? exit == null || exit.isEmpty
+                                            ? '—'
+                                            : widget.labelCatalog
+                                                  .nodeOf(exit)
+                                                  .text
+                                      : s.serviceUnavailable,
+                                  style: AppTextStyle.footnote.of(context),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (available)
+                                const GlyphIcon(
+                                  AppGlyphs.chevronForward,
+                                  size: 12,
+                                ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Semantics(
+                label: '${s.useAsExit} $title',
+                selected: selected,
+                child: _PanelButton(
+                  label: relay
+                      ? (computed ? s.pinGroup : s.useGroup)
+                      : s.select,
+                  glyph: pinned ? AppGlyphs.pin : null,
+                  onPressed: choose,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -260,6 +420,9 @@ class _IrisNodesExpandedPanelState
 
 class _PanelActionRow extends StatelessWidget {
   const _PanelActionRow({
+    required this.opened,
+    required this.compact,
+    required this.toggle,
     required this.controller,
     required this.hasQuery,
     required this.matchedCount,
@@ -271,6 +434,8 @@ class _PanelActionRow extends StatelessWidget {
     required this.onRestoreAuto,
   });
 
+  final bool compact, opened;
+  final VoidCallback toggle;
   final TextEditingController controller;
   final bool hasQuery;
   final int matchedCount;
@@ -288,60 +453,87 @@ class _PanelActionRow extends StatelessWidget {
     final testLabel = hasQuery
         ? strings.testMatched(matchedCount)
         : strings.testGroup;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 560;
-        final searchBox = SizedBox(
-          width: wide ? 240 : double.infinity,
-          child: SearchField(
-            controller: controller,
-            height: 34,
-            autocorrect: false,
-            hintText: strings.search,
-            fill: SurfaceLevel.card.colorOf(scheme),
-            onChanged: onQueryChanged,
-          ),
-        );
-        final buttons = Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            _PanelButton(
-              label: testLabel,
-              glyph: AppGlyphs.speed,
-              loading: isTesting,
-              onPressed: isTesting || matchedCount == 0 ? null : onTest,
-            ),
-            if (isAutoGroup)
-              _PanelButton(
-                label: strings.restoreAuto,
-                glyph: AppGlyphs.refresh,
-                emphasized: isPinned,
-                onPressed: isPinned ? onRestoreAuto : null,
-              ),
-          ],
-        );
-        if (wide) {
-          return Row(
-            spacing: 12,
-            children: [
-              searchBox,
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: buttons,
+    final show = !compact || opened;
+    return Row(
+      spacing: 6,
+      children: [
+        if (compact)
+          Semantics(
+            label: strings.search,
+            button: true,
+            child: PressRegion(
+              key: const ValueKey('node-search'),
+              onTap: toggle,
+              child: SizedBox.square(
+                dimension: 36,
+                child: Center(
+                  child: GlyphIcon(
+                    show ? AppGlyphs.chevronBack : Glyphs.search,
+                    size: 18,
+                  ),
                 ),
               ),
-            ],
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8,
-          children: [searchBox, buttons],
-        );
-      },
+            ),
+          ),
+        Expanded(
+          flex: show ? 3 : 1,
+          child: AnimatedSwitcher(
+            duration: context.motionDuration(const Duration(milliseconds: 180)),
+            reverseDuration: context.motionDuration(
+              const Duration(milliseconds: 140),
+            ),
+            switchInCurve: IrisMotion.enter,
+            transitionBuilder: (child, a) => SizeTransition(
+              axis: Axis.horizontal,
+              sizeFactor: a,
+              child: FadeTransition(opacity: a, child: child),
+            ),
+            child: show
+                ? SearchField(
+                    controller: controller,
+                    height: 34,
+                    autofocus: compact,
+                    autocorrect: false,
+                    hintText: strings.search,
+                    fill: SurfaceLevel.card.colorOf(scheme),
+                    onChanged: onQueryChanged,
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ),
+        Flexible(
+          fit: FlexFit.loose,
+          flex: show ? 2 : 5,
+          child: _PanelButton(
+            label: testLabel,
+            glyph: AppGlyphs.speed,
+            loading: isTesting,
+            onPressed: isTesting || matchedCount == 0 ? null : onTest,
+          ),
+        ),
+        if (isAutoGroup && isPinned && show)
+          Semantics(
+            button: true,
+            label: strings.restoreAuto,
+            child: PressRegion(
+              onTap: onRestoreAuto,
+              child: const SizedBox.square(
+                dimension: 36,
+                child: Center(child: GlyphIcon(AppGlyphs.refresh)),
+              ),
+            ),
+          )
+        else if (isAutoGroup && isPinned)
+          Flexible(
+            flex: 5,
+            child: _PanelButton(
+              label: strings.restoreAuto,
+              glyph: AppGlyphs.refresh,
+              emphasized: true,
+              onPressed: onRestoreAuto,
+            ),
+          ),
+      ],
     );
   }
 }

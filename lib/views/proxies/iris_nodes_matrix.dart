@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../iris_motion.dart';
 import 'card.dart';
+import 'iris_node_frame.dart';
 
 bool _isAddableProxy(Proxy proxy, {required bool isCustomProfile}) {
   return (proxy.providerName != null || !isCustomProfile) &&
@@ -19,7 +20,7 @@ bool _isAddableProxy(Proxy proxy, {required bool isCustomProfile}) {
       GroupTypeExtension.getGroupType(proxy.type) == null;
 }
 
-class IrisNodesHairlineMatrix extends StatelessWidget {
+class IrisNodesHairlineMatrix extends StatefulWidget {
   const IrisNodesHairlineMatrix({
     super.key,
     required this.group,
@@ -32,14 +33,53 @@ class IrisNodesHairlineMatrix extends StatelessWidget {
   final IrisLabelCatalog labelCatalog;
 
   @override
+  State<IrisNodesHairlineMatrix> createState() => _MatrixState();
+}
+
+class _MatrixState extends State<IrisNodesHairlineMatrix> {
+  Map<String, int> _before = {};
+  @override
+  void didUpdateWidget(IrisNodesHairlineMatrix oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _before = oldWidget.proxies.length == widget.proxies.length
+        ? {for (final (i, p) in oldWidget.proxies.indexed) p.name: i}
+        : {};
+  }
+
+  Widget _cell(int index, int columns) {
+    final p = widget.proxies[index];
+    final from = _before[p.name] ?? index;
+    return TweenAnimationBuilder<Offset>(
+      key: ValueKey(p.name),
+      duration: context.motionDuration(const Duration(milliseconds: 180)),
+      curve: IrisMotion.shift,
+      tween: Tween(
+        begin: Offset(
+          (from % columns - index % columns).toDouble(),
+          (from ~/ columns - index ~/ columns).toDouble(),
+        ),
+        end: Offset.zero,
+      ),
+      builder: (_, offset, body) =>
+          FractionalTranslation(translation: offset, child: body),
+      child: _NodeMatrixCell(
+        key: ValueKey('${widget.group.name}.${p.name}'),
+        group: widget.group,
+        proxy: p,
+        labelCatalog: widget.labelCatalog,
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
+    final proxies = widget.proxies;
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final columns = width >= 820
             ? 3
-            : width >= 520
+            : width >= 480
             ? 2
             : 1;
         final rowCount = (proxies.length + columns - 1) ~/ columns;
@@ -47,11 +87,7 @@ class IrisNodesHairlineMatrix extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (var row = 0; row < rowCount; row++) ...[
-              if (row > 0)
-                SizedBox(
-                  height: 1,
-                  child: ColoredBox(color: scheme.irisSubtleHairline),
-                ),
+              if (row > 0) const SizedBox(height: 6),
               _RowEntrance(
                 index: row,
                 child: IntrinsicHeight(
@@ -59,21 +95,10 @@ class IrisNodesHairlineMatrix extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (var col = 0; col < columns; col++) ...[
-                        if (col > 0)
-                          SizedBox(
-                            width: 1,
-                            child: ColoredBox(color: scheme.irisSubtleHairline),
-                          ),
+                        if (col > 0) const SizedBox(width: 6),
                         Expanded(
                           child: row * columns + col < proxies.length
-                              ? _NodeMatrixCell(
-                                  key: ValueKey(
-                                    '${group.name}.${proxies[row * columns + col].name}',
-                                  ),
-                                  group: group,
-                                  proxy: proxies[row * columns + col],
-                                  labelCatalog: labelCatalog,
-                                )
+                              ? _cell(row * columns + col, columns)
                               : const SizedBox.shrink(),
                         ),
                       ],
@@ -107,6 +132,7 @@ class _NodeMatrixCell extends ConsumerStatefulWidget {
 
 class _NodeMatrixCellState extends ConsumerState<_NodeMatrixCell> {
   bool _hovered = false;
+  bool _pressed = false;
 
   void _select() {
     selectGroupProxy(
@@ -173,17 +199,11 @@ class _NodeMatrixCellState extends ConsumerState<_NodeMatrixCell> {
     required DelayTestPhase? phase,
   }) {
     final scheme = context.colorScheme;
-    final fg = inUse ? scheme.irisSelectedFg : scheme.onSurface;
-    final subFg = inUse
-        ? scheme.irisSelectedSecondaryFg
-        : scheme.onSurfaceVariant;
-    final bg = inUse
-        ? scheme.irisSelectedBg
-        : _hovered
-        ? scheme.surfaceContainerHigh
-        : SurfaceLevel.card.colorOf(scheme);
-    return ColoredBox(
-      color: bg,
+    final fg = scheme.onSurface;
+    final subFg = scheme.onSurfaceVariant;
+    return NodeFrame(
+      active: inUse,
+      hover: _hovered,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Column(
@@ -202,7 +222,7 @@ class _NodeMatrixCellState extends ConsumerState<_NodeMatrixCell> {
                       widget.proxy.name,
                       groupName: widget.group.name,
                     ),
-                    inverted: inUse,
+                    inverted: false,
                     style: AppTextStyle.subheadline
                         .of(context, emphasized: true)
                         .copyWith(color: fg),
@@ -251,12 +271,19 @@ class _NodeMatrixCellState extends ConsumerState<_NodeMatrixCell> {
                   child: Align(
                     widthFactor: 1,
                     alignment: AlignmentDirectional.centerEnd,
-                    child: _MatrixDelayChip(
-                      delay: delay,
-                      phase: phase,
-                      inverted: inUse,
-                      tooltip: context.appLocalizations.delayTest,
-                      onTap: _testSingle,
+                    child: AnimatedSwitcher(
+                      duration: context.motionDuration(
+                        const Duration(milliseconds: 150),
+                      ),
+                      switchInCurve: IrisMotion.enter,
+                      child: _MatrixDelayChip(
+                        key: ValueKey((delay, phase)),
+                        delay: delay,
+                        phase: phase,
+                        inverted: false,
+                        tooltip: context.appLocalizations.delayTest,
+                        onTap: _testSingle,
+                      ),
                     ),
                   ),
                 ),
@@ -282,14 +309,6 @@ class _NodeMatrixCellState extends ConsumerState<_NodeMatrixCell> {
         ref.watch(
           proxyNameProvider(group.name).select((name) => name == proxy.name),
         );
-    final isGroupProxy = GroupType.values.any((t) => t.name == proxy.type);
-    final resolvedTarget = isGroupProxy
-        ? ref.watch(
-            realSelectedProxyStateProvider(
-              proxy.name,
-            ).select((state) => state.proxyName),
-          )
-        : null;
     final delay = ref.watch(
       delayProvider(proxyName: proxy.name, testUrl: group.testUrl),
     );
@@ -301,12 +320,7 @@ class _NodeMatrixCellState extends ConsumerState<_NodeMatrixCell> {
         (profile) => profile?.type == ProfileType.custom,
       ),
     );
-    final subtitle =
-        resolvedTarget != null &&
-            resolvedTarget.isNotEmpty &&
-            resolvedTarget != proxy.name
-        ? '${proxy.type} · ${widget.labelCatalog.nodeOf(resolvedTarget).text}'
-        : proxy.type;
+    final subtitle = proxy.type;
     final labelData = widget.labelCatalog.nodeOf(
       proxy.name,
       groupName: group.name,
@@ -325,13 +339,19 @@ class _NodeMatrixCellState extends ConsumerState<_NodeMatrixCell> {
         child: PressRegion(
           onTap: _select,
           onHover: (value) => setState(() => _hovered = value),
-          child: _buildBody(
-            context,
-            inUse: inUse,
-            pinned: pinned,
-            subtitle: subtitle,
-            delay: delay,
-            phase: phase,
+          onPressChange: (value) => setState(() => _pressed = value),
+          child: AnimatedScale(
+            scale: _pressed ? 0.985 : 1,
+            duration: context.motionDuration(IrisMotion.press),
+            curve: IrisMotion.enter,
+            child: _buildBody(
+              context,
+              inUse: inUse,
+              pinned: pinned,
+              subtitle: subtitle,
+              delay: delay,
+              phase: phase,
+            ),
           ),
         ),
       ),
@@ -341,6 +361,7 @@ class _NodeMatrixCellState extends ConsumerState<_NodeMatrixCell> {
 
 class _MatrixDelayChip extends StatelessWidget {
   const _MatrixDelayChip({
+    super.key,
     required this.delay,
     required this.phase,
     required this.inverted,
