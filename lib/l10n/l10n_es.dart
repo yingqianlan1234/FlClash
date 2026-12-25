@@ -9,6 +9,30 @@ class AppLocalizationsEs extends AppLocalizations {
   AppLocalizationsEs([String locale = 'es']) : super(locale);
 
   @override
+  String get irisHits => 'Reglas recientes';
+
+  @override
+  String get irisMap => 'Mapa de salida';
+
+  @override
+  String get irisDistribution => 'Distribución de latencia';
+
+  @override
+  String get irisImport => 'Importar diseño anterior';
+
+  @override
+  String get irisUp => 'Subir';
+
+  @override
+  String get irisDown => 'Bajar';
+
+  @override
+  String get irisFits => 'Cabe en pantalla';
+
+  @override
+  String get irisOverflow => 'Inicio del desbordamiento';
+
+  @override
   String get rule => 'Regla';
 
   @override

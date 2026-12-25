@@ -1,4 +1,12 @@
 {
+  "irisHits": "Reglas recientes",
+  "irisMap": "Mapa de salida",
+  "irisDistribution": "Distribución de latencia",
+  "irisImport": "Importar diseño anterior",
+  "irisUp": "Subir",
+  "irisDown": "Bajar",
+  "irisFits": "Cabe en pantalla",
+  "irisOverflow": "Inicio del desbordamiento",
   "rule": "Regla",
   "rules": "Reglas",
   "global": "Global",

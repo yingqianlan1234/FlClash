@@ -1,4 +1,12 @@
 {
+  "irisHits": "近期规则命中",
+  "irisMap": "出口地图",
+  "irisDistribution": "延迟分布",
+  "irisImport": "导入旧布局",
+  "irisUp": "上移",
+  "irisDown": "下移",
+  "irisFits": "一屏内",
+  "irisOverflow": "开始超屏",
   "rule": "规则",
   "rules": "规则",
   "global": "全局",

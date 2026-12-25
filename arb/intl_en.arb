@@ -1,4 +1,12 @@
 {
+  "irisHits": "Recent rule hits",
+  "irisMap": "Exit map",
+  "irisDistribution": "Latency distribution",
+  "irisImport": "Import old layout",
+  "irisUp": "Move up",
+  "irisDown": "Move down",
+  "irisFits": "Fits on screen",
+  "irisOverflow": "Overflow starts here",
   "rule": "Rule",
   "rules": "Rules",
   "global": "Global",

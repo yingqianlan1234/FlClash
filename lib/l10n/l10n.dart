@@ -108,6 +108,54 @@ abstract class AppLocalizations {
     Locale('zh'),
   ];
 
+  /// No description provided for @irisHits.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent rule hits'**
+  String get irisHits;
+
+  /// No description provided for @irisMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit map'**
+  String get irisMap;
+
+  /// No description provided for @irisDistribution.
+  ///
+  /// In en, this message translates to:
+  /// **'Latency distribution'**
+  String get irisDistribution;
+
+  /// No description provided for @irisImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import old layout'**
+  String get irisImport;
+
+  /// No description provided for @irisUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get irisUp;
+
+  /// No description provided for @irisDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get irisDown;
+
+  /// No description provided for @irisFits.
+  ///
+  /// In en, this message translates to:
+  /// **'Fits on screen'**
+  String get irisFits;
+
+  /// No description provided for @irisOverflow.
+  ///
+  /// In en, this message translates to:
+  /// **'Overflow starts here'**
+  String get irisOverflow;
+
   /// No description provided for @rule.
   ///
   /// In en, this message translates to:

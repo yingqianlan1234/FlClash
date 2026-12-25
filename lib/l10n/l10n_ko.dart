@@ -9,6 +9,30 @@ class AppLocalizationsKo extends AppLocalizations {
   AppLocalizationsKo([String locale = 'ko']) : super(locale);
 
   @override
+  String get irisHits => '최근 규칙 일치';
+
+  @override
+  String get irisMap => '출구 지도';
+
+  @override
+  String get irisDistribution => '지연 분포';
+
+  @override
+  String get irisImport => '이전 레이아웃 가져오기';
+
+  @override
+  String get irisUp => '위로';
+
+  @override
+  String get irisDown => '아래로';
+
+  @override
+  String get irisFits => '한 화면에 맞음';
+
+  @override
+  String get irisOverflow => '화면 초과 시작';
+
+  @override
   String get rule => '규칙';
 
   @override

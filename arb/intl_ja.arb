@@ -1,4 +1,12 @@
 {
+  "irisHits": "最近のルール一致",
+  "irisMap": "出口マップ",
+  "irisDistribution": "遅延分布",
+  "irisImport": "旧レイアウトを読み込む",
+  "irisUp": "上へ",
+  "irisDown": "下へ",
+  "irisFits": "画面内",
+  "irisOverflow": "ここから画面外",
   "rule": "ルール",
   "rules": "ルール",
   "global": "グローバル",

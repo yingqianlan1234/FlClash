@@ -1,4 +1,12 @@
 {
+  "irisHits": "최근 규칙 일치",
+  "irisMap": "출구 지도",
+  "irisDistribution": "지연 분포",
+  "irisImport": "이전 레이아웃 가져오기",
+  "irisUp": "위로",
+  "irisDown": "아래로",
+  "irisFits": "한 화면에 맞음",
+  "irisOverflow": "화면 초과 시작",
   "rule": "규칙",
   "rules": "규칙",
   "global": "전역",

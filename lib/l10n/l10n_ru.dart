@@ -9,6 +9,30 @@ class AppLocalizationsRu extends AppLocalizations {
   AppLocalizationsRu([String locale = 'ru']) : super(locale);
 
   @override
+  String get irisHits => 'Недавние совпадения правил';
+
+  @override
+  String get irisMap => 'Карта выхода';
+
+  @override
+  String get irisDistribution => 'Распределение задержек';
+
+  @override
+  String get irisImport => 'Импорт старой раскладки';
+
+  @override
+  String get irisUp => 'Выше';
+
+  @override
+  String get irisDown => 'Ниже';
+
+  @override
+  String get irisFits => 'На одном экране';
+
+  @override
+  String get irisOverflow => 'Начало переполнения';
+
+  @override
   String get rule => 'Правило';
 
   @override

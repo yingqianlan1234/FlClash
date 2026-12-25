@@ -9,6 +9,30 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get irisHits => '最近のルール一致';
+
+  @override
+  String get irisMap => '出口マップ';
+
+  @override
+  String get irisDistribution => '遅延分布';
+
+  @override
+  String get irisImport => '旧レイアウトを読み込む';
+
+  @override
+  String get irisUp => '上へ';
+
+  @override
+  String get irisDown => '下へ';
+
+  @override
+  String get irisFits => '画面内';
+
+  @override
+  String get irisOverflow => 'ここから画面外';
+
+  @override
   String get rule => 'ルール';
 
   @override

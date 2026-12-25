@@ -9,6 +9,30 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get irisHits => '近期规则命中';
+
+  @override
+  String get irisMap => '出口地图';
+
+  @override
+  String get irisDistribution => '延迟分布';
+
+  @override
+  String get irisImport => '导入旧布局';
+
+  @override
+  String get irisUp => '上移';
+
+  @override
+  String get irisDown => '下移';
+
+  @override
+  String get irisFits => '一屏内';
+
+  @override
+  String get irisOverflow => '开始超屏';
+
+  @override
   String get rule => '规则';
 
   @override
