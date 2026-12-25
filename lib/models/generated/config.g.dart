@@ -24,6 +24,9 @@ _AppSettingProps _$AppSettingPropsFromJson(
   dashboardSlots: json['dashboardSlots'] == null
       ? defaultDashboardSlots
       : dashboardSlotsFromJson(json['dashboardSlots'] as List?),
+  irisOverviewModules: (json['irisOverviewModules'] as List<dynamic>?)
+      ?.map((e) => e as String)
+      .toList(),
   statusCardStyle:
       $enumDecodeNullable(_$StatusCardStyleEnumMap, json['statusCardStyle']) ??
       StatusCardStyle.bloom,
@@ -118,6 +121,7 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
       'dashboardSlots': instance.dashboardSlots
           .map((e) => _$DashboardWidgetEnumMap[e]!)
           .toList(),
+      'irisOverviewModules': instance.irisOverviewModules,
       'statusCardStyle': _$StatusCardStyleEnumMap[instance.statusCardStyle]!,
       'statusCardExitAddress': instance.statusCardExitAddress,
       'memoryTrend': instance.memoryTrend,
