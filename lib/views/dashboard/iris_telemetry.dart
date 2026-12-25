@@ -14,135 +14,76 @@ import '../iris_motion.dart';
 import '../usage/usage.dart';
 import 'style.dart';
 
-class IrisTelemetryStrip extends ConsumerWidget {
-  const IrisTelemetryStrip({super.key});
-
-  List<Widget> _buildCells(BuildContext context, WidgetRef ref) {
-    final samples = ref.watch(trafficsProvider);
-    final traffic = samples.list.safeLast(const Traffic());
-    final total = ref.watch(totalTrafficProvider);
-    final runTime = ref.watch(runTimeProvider);
-    final strings = context.appLocalizations;
-    final active = ref.watch(requestsProvider.select((log) => log.activeCount));
-    final scheme = context.colorScheme;
-    final downSamples = [for (final item in samples.list) item.down.toDouble()];
-    final upSamples = [for (final item in samples.list) item.up.toDouble()];
-    return [
-      _TelemetryCell(
-        label: strings.download,
-        value: '${dashboardTraffic(traffic.down)}/s',
-        foot: IrisHalftoneWave(
-          values: downSamples,
-          stroke: scheme.onSurface,
-          dotInk: scheme.onSurface.withValues(alpha: 0.24),
-          dashed: false,
-        ),
-      ),
-      _TelemetryCell(
-        label: strings.upload,
-        value: '${dashboardTraffic(traffic.up)}/s',
-        foot: IrisHalftoneWave(
-          values: upSamples,
-          stroke: scheme.irisSlate,
-          dotInk: scheme.irisSlate.withValues(alpha: 0.22),
-          dashed: true,
-        ),
-      ),
-      _TelemetryCell(
-        label: strings.captureLive,
-        value: '$active',
-        onTap: () => ref
-            .read(currentPageLabelProvider.notifier)
-            .toPage(PageLabel.requests),
-        foot: Align(
-          alignment: AlignmentDirectional.bottomStart,
-          child: Text(
-            strings.connections,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: DashboardText.label(context),
-          ),
-        ),
-      ),
-      _TelemetryCell(
-        label: strings.totalTraffic,
-        value: dashboardTraffic(total.up + total.down),
-        onTap: () => showUsageSheet(context),
-        foot: Align(
-          alignment: AlignmentDirectional.bottomStart,
-          child: Text(
-            '${strings.runTime} · ${getTimeText(runTime)}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: DashboardText.label(context).toJetBrainsMono,
-          ),
-        ),
-      ),
-    ];
-  }
-
+class IrisSpeed extends ConsumerWidget {
+  const IrisSpeed({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final samples = ref.watch(trafficsProvider).list;
+    final latest = samples.safeLast(const Traffic());
     final scheme = context.colorScheme;
-    final cells = _buildCells(context, ref);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 680;
-        if (wide) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 22),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (index, cell) in cells.indexed) ...[
-                    if (index > 0)
-                      SizedBox(
-                        width: 1,
-                        child: ColoredBox(color: scheme.irisHairline),
-                      ),
-                    Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(
-                          left: index == 0 ? 0 : 18,
-                          right: index == cells.length - 1 ? 0 : 18,
-                        ),
-                        child: cell,
-                      ),
-                    ),
-                  ],
+    final strings = context.appLocalizations;
+    return Row(
+      children: [
+        for (final down in [true, false]) ...[
+          if (!down)
+            SizedBox(width: 1, child: ColoredBox(color: scheme.irisHairline)),
+          Expanded(
+            child: _TelemetryCell(
+              label: down ? strings.download : strings.upload,
+              value: '${dashboardTraffic(down ? latest.down : latest.up)}/s',
+              foot: IrisHalftoneWave(
+                values: [
+                  for (final sample in samples)
+                    (down ? sample.down : sample.up).toDouble(),
                 ],
+                stroke: down ? scheme.onSurface : scheme.irisSlate,
+                dotInk: scheme.irisSlate.withValues(alpha: .24),
+                dashed: !down,
               ),
             ),
-          );
-        }
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          child: Column(
-            spacing: 14,
-            children: [
-              Row(
-                spacing: 16,
-                children: [
-                  Expanded(child: cells[0]),
-                  Expanded(child: cells[1]),
-                ],
-              ),
-              SizedBox(
-                height: 1,
-                child: ColoredBox(color: scheme.irisSubtleHairline),
-              ),
-              Row(
-                spacing: 16,
-                children: [
-                  Expanded(child: cells[2]),
-                  Expanded(child: cells[3]),
-                ],
-              ),
-            ],
           ),
-        );
-      },
+        ],
+      ],
+    );
+  }
+}
+
+class IrisConnections extends ConsumerWidget {
+  const IrisConnections({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final count = ref.watch(requestsProvider.select((log) => log.activeCount));
+    return _TelemetryCell(
+      label: context.appLocalizations.connections,
+      value: '$count',
+      foot: Text(
+        context.appLocalizations.captureLive,
+        style: DashboardText.label(context),
+      ),
+      onTap: () => ref
+          .read(currentPageLabelProvider.notifier)
+          .toPage(PageLabel.requests),
+    );
+  }
+}
+
+class IrisTraffic extends ConsumerWidget {
+  const IrisTraffic({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final total = ref.watch(totalTrafficProvider);
+    final bytes = total.up + total.down;
+    return _TelemetryCell(
+      label: context.appLocalizations.totalTraffic,
+      value: dashboardTraffic(bytes),
+      onTap: () => showUsageSheet(context),
+      compactFoot: true,
+      foot: Center(
+        child: _GrowingTrack(
+          ratio: bytes == 0 ? 0 : total.down / bytes,
+          active: context.colorScheme.onSurface,
+        ),
+      ),
     );
   }
 }
@@ -153,40 +94,58 @@ class _TelemetryCell extends StatelessWidget {
     required this.value,
     required this.foot,
     this.onTap,
+    this.compactFoot = false,
   });
 
   final String label;
   final String value;
   final Widget foot;
   final VoidCallback? onTap;
+  final bool compactFoot;
 
   @override
   Widget build(BuildContext context) {
-    final content = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: DashboardText.label(context),
-        ),
-        const SizedBox(height: 8),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: AlignmentDirectional.centerStart,
-          child: IrisRollingDigits(
-            value,
-            style: AppTextStyle.title2.of(context, emphasized: true),
-            unitStyle: DashboardText.label(context),
-            duration: IrisMotion.expand,
-            curve: IrisMotion.shift,
+    final content = LayoutBuilder(
+      builder: (context, box) {
+        final compact = box.maxHeight < 90;
+        return Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: compact ? 3 : 10,
           ),
-        ),
-        const SizedBox(height: 10),
-        SizedBox(height: 32, width: double.infinity, child: foot),
-      ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: DashboardText.label(context),
+              ),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: IrisRollingDigits(
+                    value,
+                    style: AppTextStyle.title2.of(context, emphasized: true),
+                    unitStyle: DashboardText.label(context),
+                    duration: IrisMotion.expand,
+                    curve: IrisMotion.shift,
+                  ),
+                ),
+              ),
+              if (!compact || compactFoot)
+                SizedBox(
+                  height: compact ? 5 : box.maxHeight * .28,
+                  width: double.infinity,
+                  child: foot,
+                ),
+            ],
+          ),
+        );
+      },
     );
     return onTap == null ? content : PressRegion(onTap: onTap, child: content);
   }
@@ -360,14 +319,9 @@ class IrisQuotaRuler extends StatelessWidget {
         SizedBox(
           width: 112,
           height: 10,
-          child: RepaintBoundary(
-            child: CustomPaint(
-              painter: _QuotaTrackPainter(
-                ratio: clamped,
-                active: warn ? scheme.error : scheme.onSurface,
-                track: scheme.irisHairline,
-              ),
-            ),
+          child: _GrowingTrack(
+            ratio: clamped,
+            active: warn ? scheme.error : scheme.onSurface,
           ),
         ),
         Text(
@@ -381,6 +335,31 @@ class IrisQuotaRuler extends StatelessWidget {
       ],
     );
   }
+}
+
+class _GrowingTrack extends StatelessWidget {
+  const _GrowingTrack({required this.ratio, required this.active});
+  final double ratio;
+  final Color active;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 10,
+    width: double.infinity,
+    child: RepaintBoundary(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: ratio),
+        duration: context.motionDuration(IrisMotion.scan),
+        curve: IrisMotion.enter,
+        builder: (context, value, _) => CustomPaint(
+          painter: _QuotaTrackPainter(
+            ratio: value,
+            active: active,
+            track: context.colorScheme.outline,
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _QuotaTrackPainter extends CustomPainter {
