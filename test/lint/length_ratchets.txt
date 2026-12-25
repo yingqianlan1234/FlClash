@@ -6,12 +6,11 @@ file-exempt lib/core/api/dto.dart
 file-exempt lib/enum/enum.dart
 file-exempt lib/features/editor/clash_schema.dart
 file-exempt lib/models/clash_config.dart
-file-exempt lib/models/config.dart
 file-exempt lib/ui/icons/app_glyphs.dart
 file-lines lib/models/common.dart 1057
 file-lines lib/providers/database.dart 1109
 file-lines lib/views/dashboard/widgets/connections_table.dart 902
-file-lines lib/views/theme_preview.dart 876
+file-lines lib/views/theme_preview.dart 857
 file-lines plugins/prism_ui/test/widgets/drag_back_test.dart 1142
 file-lines plugins/prism_ui/test/widgets/liquid_glass_host_test.dart 1319
 file-lines plugins/prism_ui/test/widgets/open_container_test.dart 984
@@ -29,7 +28,6 @@ file-lines test/core/desktop/lifecycle_test.dart 1206
 file-lines test/core/desktop/transport_test.dart 714
 file-lines test/database/backup_task_test.dart 850
 file-lines test/database/dao_coverage_test.dart 1174
-file-lines test/database/migration_test.dart 725
 file-lines test/database/migration_v1_to_v2_test.dart 1242
 file-lines test/features/connection_rows_test.dart 895
 file-lines test/features/custom_profile_views_test.dart 2094
@@ -39,10 +37,10 @@ file-lines test/features/profile_views_test.dart 1060
 file-lines test/manager/core_manager_test.dart 3097
 file-lines test/manager/window_header_test.dart 791
 file-lines test/manager/window_manager_test.dart 792
-file-lines test/models/config_test.dart 1786
+file-lines test/models/config_test.dart 1780
 file-lines test/pages/editor_keyboard_test.dart 710
 file-lines test/pages/editor_load_test.dart 836
-file-lines test/pages/home_test.dart 2833
+file-lines test/pages/home_test.dart 2832
 file-lines test/pages/scan_test.dart 850
 file-lines test/plugins/code_forge/editing_test.dart 1697
 file-lines test/plugins/code_forge/folding_test.dart 855
@@ -76,7 +74,6 @@ file-lines test/views/requests_dns_test.dart 1135
 file-lines test/views/requests_http_test.dart 827
 file-lines test/views/requests_test.dart 2843
 file-lines test/views/resources_view_test.dart 682
-file-lines test/views/theme_test.dart 740
 file-lines test/views/usage_view_test.dart 862
 file-lines test/widgets/appbar_actions_test.dart 638
 file-lines test/widgets/bar_item_presence_test.dart 1172
