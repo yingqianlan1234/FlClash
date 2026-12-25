@@ -12,3 +12,18 @@
 - 断开、连接中、已连接各一例，核对版本、核心名、状态文案及毫秒到时分秒的转换。
 
 未改生产逻辑、pages 或既有断言。本机缺 Flutter 和 Dart，未运行依赖解析、分析、测试或覆盖率统计，补后实测待第 4 节回填。
+
+## 2. 清旧拼装
+
+**本节删除 0 项。** 对照一期前至四期末的文件变化，扫描工作树 1173 个 Dart 文件（含测试和生成文件）中的声明与标识符，再用 `git grep -nw` 查候选项并核对调用处。未发现符合「迁移遗留的设置拼装且全仓零引用」的页面、组件或函数。未初始化的 Concord、prism_ui 子模块内部未扫描。没有改动生产文件或库存。
+
+| 核查项 | 处置依据 |
+|---|---|
+| `networkOptionsItems`（lib/views/config/network.dart:536） | **待裁决，保留**。生产侧已拆分，test/views/network_config_test.dart:244 仍调用。删除会使测试无法编译。后续如退场需先把原断言迁到真实分区。 |
+| `NetworkListView`、`NetworkOptionsSection` | tools.dart:535 仍挂载前者，network.dart:631 仍挂载后者，承载 01 域桌面 TUN。 |
+| `outboundItems`、`autoRunSwitch`、`logCaptureSwitch` | general.dart:464、tools.dart:297、178 分别复用，入口仍有效。 |
+| `SectionsView`、`SettingTextCard` | config/mitm_certificate.dart:518、profiles/custom/icon.dart:289 等仍使用。 |
+| `theme_color.dart`、`widgets/palette.dart` | 对照基线已在前期删除，本期不重复计数。 |
+| `optionMenuItems`、`extractIrisRegionCode` | 基线已存在的记录筛选与标签工具，非迁移遗留设置拼装，留在原处。 |
+
+逐行统计 SETTINGS_INVENTORY.md，710 项中已迁 664、已移除 4、待迁 0。保留的 42 项为 065–068、513–530、573–575、624–633、661–667，原托盘与业务页代码全部保持原样。
