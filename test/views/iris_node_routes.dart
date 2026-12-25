@@ -1,0 +1,286 @@
+part of 'iris_nodes_test.dart';
+
+void registerNodeRoutes() {
+  const phone = Size(390, 844);
+  const backup = Group(
+    name: '备用连接',
+    type: GroupType.Smart,
+    hidden: false,
+    now: '🇵🇭 菲律宾 机房',
+    all: [Proxy(name: '🇵🇭 菲律宾 机房', type: 'Vless')],
+  );
+  const parent = '🖥️ 日常使用';
+  final matrix = find.byType(IrisNodesHairlineMatrix);
+  final panel = find.byType(IrisNodesExpandedPanel);
+  Finder target(String name) => find.byKey(ValueKey('target-$name'));
+  Future<void> tap(WidgetTester tester, Finder finder) async {
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> enter(WidgetTester tester, String name) =>
+      tap(tester, find.descendant(of: target(name), matching: find.text(name)));
+  final back = find.byKey(const ValueKey('group-back'));
+  testWidgets(
+    'phone deck separates a relay and browsing restores the query without writes',
+    (tester) async {
+      final (container, action, _) = await pumpNodes(
+        tester,
+        size: phone,
+        groups: [defaultGroups.first, backup],
+      );
+      final strings = currentAppLocalizations;
+      expect(matrix, findsNothing);
+      expect(find.text(strings.nodesSummary(2, 4)), findsOneWidget);
+      await tap(tester, find.text('日常使用'));
+      expect(
+        find.descendant(of: matrix, matching: find.text('备用连接')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: matrix, matching: find.byType(NodeFrame)),
+        findsNWidgets(3),
+      );
+      expect(
+        tester.getRect(target('备用连接')).bottom,
+        lessThan(tester.getRect(matrix).top),
+      );
+      await tap(tester, find.byKey(const ValueKey('node-search')));
+      await tester.enterText(find.byType(EditableText), '备用');
+      await tester.pumpAndSettle();
+      await tap(tester, find.text(strings.testMatched(1)));
+      expect(action.testedBatches, [
+        ['备用连接'],
+      ]);
+      final top = tester.getTopLeft(target('备用连接'));
+      await enter(tester, '备用连接');
+      expect(tester.widget<IrisNodesExpandedPanel>(panel).group.name, '备用连接');
+      expect(
+        find.descendant(of: matrix, matching: find.text('菲律宾 机房')),
+        findsOneWidget,
+      );
+      await tap(tester, back);
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+        '备用',
+      );
+      expect(tester.getTopLeft(target('备用连接')), top);
+      expect(action.proxyChanges, isEmpty);
+      expect(container.read(unfoldSetProvider), {parent});
+      await tap(tester, find.text(strings.pinGroup));
+      expect(action.proxyChanges, [(parent, '备用连接')]);
+      expect(container.read(proxyNameProvider(parent)), '备用连接');
+      expect(
+        find.descendant(
+          of: target('备用连接'),
+          matching: find.byGlyph(AppGlyphs.pin),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.widget<NodeFrame>(target('备用连接')).active, isFalse);
+    },
+  );
+  testWidgets('equal exits select by original group name', (tester) async {
+    final root = defaultGroups.first.copyWith(
+      type: GroupType.Selector,
+      now: '备用连接',
+      all: const [
+        Proxy(name: '备用连接', type: 'Smart'),
+        Proxy(name: '第二组', type: 'Smart'),
+      ],
+    );
+    final (_, action, _) = await pumpNodes(
+      tester,
+      groups: [
+        root,
+        backup,
+        backup.copyWith(name: '第二组'),
+      ],
+      selectedMap: const {parent: '备用连接'},
+    );
+    expect(matrix, findsNothing);
+    expect(tester.widget<NodeFrame>(target('备用连接')).active, isTrue);
+    expect(tester.widget<NodeFrame>(target('第二组')).active, isFalse);
+    await tap(
+      tester,
+      find.descendant(
+        of: target('第二组'),
+        matching: find.text(currentAppLocalizations.useGroup),
+      ),
+    );
+    expect(action.proxyChanges, [(parent, '第二组')]);
+    expect(tester.widget<NodeFrame>(target('第二组')).active, isTrue);
+  });
+  testWidgets('cycle pops to existing group then deck', (tester) async {
+    final (_, action, _) = await pumpNodes(
+      tester,
+      size: phone,
+      groups: [
+        defaultGroups.first,
+        backup.copyWith(
+          all: [
+            ...backup.all,
+            const Proxy(name: parent, type: 'Fallback'),
+          ],
+        ),
+      ],
+    );
+    await tap(tester, find.text('日常使用'));
+    await enter(tester, '备用连接');
+    await tap(
+      tester,
+      find.descendant(of: target(parent), matching: find.text('日常使用')),
+    );
+    expect(tester.widget<IrisNodesExpandedPanel>(panel).group.name, parent);
+    await tap(tester, back);
+    expect(panel, findsNothing);
+    expect(action.proxyChanges, isEmpty);
+  });
+  testWidgets('missing target stays outside matrix with disabled navigation', (
+    tester,
+  ) async {
+    final (_, action, _) = await pumpNodes(tester);
+    expect(
+      find.descendant(
+        of: target('备用连接'),
+        matching: find.text(currentAppLocalizations.serviceUnavailable),
+      ),
+      findsOneWidget,
+    );
+    await enter(tester, '备用连接');
+    expect(tester.widget<IrisNodesExpandedPanel>(panel).group.name, parent);
+    expect(action.proxyChanges, isEmpty);
+  });
+  testWidgets('policy only group has no physical nodes', (tester) async {
+    final (_, action, _) = await pumpNodes(
+      tester,
+      selectedMap: const {},
+      groups: [
+        defaultGroups.first.copyWith(
+          type: GroupType.Selector,
+          now: 'DIRECT',
+          all: const [
+            Proxy(name: 'DIRECT', type: 'Direct'),
+            Proxy(name: 'REJECT', type: 'Reject'),
+          ],
+        ),
+      ],
+    );
+    expect(matrix, findsNothing);
+    expect(
+      find.text(currentAppLocalizations.nodesSummary(1, 0)),
+      findsOneWidget,
+    );
+    await tap(tester, find.text('REJECT'));
+    expect(action.proxyChanges, [(parent, 'REJECT')]);
+  });
+  testWidgets('profile switch discards mobile history and query', (
+    tester,
+  ) async {
+    final (container, action, _) = await pumpNodes(tester, size: phone);
+    await tap(tester, find.text('日常使用'));
+    await tap(tester, find.byKey(const ValueKey('node-search')));
+    await tester.enterText(find.byType(EditableText), 'SG');
+    await tester.pumpAndSettle();
+    container.read(currentProfileIdProvider.notifier).value = 9999;
+    await tester.pumpAndSettle();
+    expect(panel, findsNothing);
+    await tap(tester, find.text('日常使用'));
+    expect(tester.widget<IrisNodesExpandedPanel>(panel).query, isEmpty);
+    expect(action.proxyChanges, isEmpty);
+  });
+
+  testWidgets(
+    'return restores a nonzero scroll offset and selection stays untouched',
+    (tester) async {
+      final root = defaultGroups.first.copyWith(
+        all: [
+          ...defaultGroups.first.all,
+          for (var i = 0; i < 10; i++) Proxy(name: 'node $i', type: 'AnyTLS'),
+        ],
+      );
+      final (_, action, _) = await pumpNodes(
+        tester,
+        size: phone,
+        groups: [root, backup],
+      );
+      await tap(tester, find.text('日常使用'));
+      final scroll = find
+          .ancestor(of: matrix, matching: find.byType(SingleChildScrollView))
+          .first;
+      final initial = tester.getTopLeft(target('备用连接'));
+      await tester.drag(scroll, const Offset(0, -85));
+      await tester.pumpAndSettle();
+      final moved = tester.getTopLeft(target('备用连接'));
+      expect(moved.dy, lessThan(initial.dy));
+      await enter(tester, '备用连接');
+      await tap(tester, back);
+      expect(tester.getTopLeft(target('备用连接')), moved);
+      expect(action.proxyChanges, isEmpty);
+    },
+  );
+
+  testWidgets(
+    'external location opens a group without changing the selected proxy',
+    (tester) async {
+      final (container, action, _) = await pumpNodes(tester, size: phone);
+      expect(panel, findsNothing);
+      container.read(proxiesActionProvider.notifier).updateCurrentUnfoldSet({
+        '🏡 静态住宅IP',
+      });
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<IrisNodesExpandedPanel>(panel).group.name,
+        '🏡 静态住宅IP',
+      );
+      expect(action.proxyChanges, isEmpty);
+    },
+  );
+  testWidgets('two-column breakpoint and point test do not write a proxy', (
+    tester,
+  ) async {
+    final (_, action, _) = await pumpNodes(
+      tester,
+      size: const Size(840, 760),
+      delayMap: const {
+        defaultTestUrl: {'🇸🇬 新加坡 aws 1Gbps': 48},
+      },
+    );
+    final hk = tester.getRect(
+      find.byKey(const ValueKey('$parent.🇭🇰 香港 伪装住宅')),
+    );
+    final jp = tester.getRect(
+      find.byKey(const ValueKey('$parent.🇯🇵 东京 aws 1Gbps')),
+    );
+    final sg = tester.getRect(
+      find.byKey(const ValueKey('$parent.🇸🇬 新加坡 aws 1Gbps')),
+    );
+    expect(hk.top, jp.top);
+    expect(hk.right, lessThan(jp.left));
+    expect(sg.top, greaterThan(hk.bottom));
+    await tap(
+      tester,
+      find.descendant(of: matrix, matching: find.text('48 ms')),
+    );
+    expect(action.singles, ['🇸🇬 新加坡 aws 1Gbps']);
+    expect(action.proxyChanges, isEmpty);
+  });
+  testWidgets('empty group keeps controls and distinct empty label', (
+    tester,
+  ) async {
+    final (_, action, _) = await pumpNodes(
+      tester,
+      groups: [defaultGroups.first.copyWith(all: const [], now: '')],
+      selectedMap: const {},
+    );
+    expect(find.text(currentAppLocalizations.proxyGroupEmpty), findsOneWidget);
+    expect(matrix, findsNothing);
+    expect(
+      tester.getRect(find.text(currentAppLocalizations.proxyGroupEmpty)).top,
+      greaterThan(
+        tester.getRect(find.text(currentAppLocalizations.testGroup)).bottom,
+      ),
+    );
+    expect(action.proxyChanges, isEmpty);
+  });
+}

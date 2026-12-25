@@ -12,6 +12,7 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/views/proxies/iris_nodes_matrix.dart';
+import 'package:fl_clash/views/proxies/iris_node_frame.dart';
 import 'package:fl_clash/views/proxies/iris_nodes_panel.dart';
 import 'package:fl_clash/views/proxies/proxies.dart';
 import 'package:flutter/widgets.dart';
@@ -22,162 +23,18 @@ import '../helpers/glyph_finders.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
 
+part 'iris_node_routes.dart';
+part 'iris_node_fixture.dart';
+
 double _contrastRatio(Color a, Color b) {
   final l1 = a.computeLuminance();
   final l2 = b.computeLuminance();
   return (math.max(l1, l2) + 0.05) / (math.min(l1, l2) + 0.05);
 }
 
-class _StubProxiesAction extends ProxiesAction {
-  final List<String> testedGroups = [];
-  final List<List<String>> testedBatches = [];
-  final List<(String, String)> proxyChanges = [];
-
-  @override
-  Future<void> delayTestPageGroup(
-    String groupName, {
-    bool matchSearch = true,
-  }) async {
-    testedGroups.add(groupName);
-  }
-
-  @override
-  Future<void> delayTest(List<Proxy> proxies, [String? testUrl]) async {
-    testedBatches.add([for (final p in proxies) p.name]);
-  }
-
-  @override
-  void changeProxyDebounce(String groupName, String proxyName) {
-    proxyChanges.add((groupName, proxyName));
-    ref
-        .read(profilesActionProvider.notifier)
-        .updateCurrentSelectedMap(groupName, proxyName);
-  }
-}
-
-class _StubOutboundIpProbe extends OutboundIpProbe {
-  _StubOutboundIpProbe([this._initial = const RoutedProbeState()]);
-
-  final RoutedProbeState<String, IpInfo> _initial;
-  final List<List<String>> refreshed = [];
-
-  @override
-  RoutedProbeState<String, IpInfo> build() => _initial;
-
-  @override
-  void refresh(Iterable<String> targets) {
-    refreshed.add(targets.toList());
-  }
-
-  void setEntries(Map<String, ProbeEntry<IpInfo>> entries) {
-    state = RoutedProbeState<String, IpInfo>(entries);
-  }
-}
-
 void main() {
-  final defaultGroups = [
-    const Group(
-      name: '🖥️ 日常使用',
-      type: GroupType.Fallback,
-      hidden: false,
-      now: '🇸🇬 新加坡 aws 1Gbps',
-      all: [
-        Proxy(name: '备用连接', type: 'Smart'),
-        Proxy(name: '🇭🇰 香港 伪装住宅', type: 'Vless'),
-        Proxy(name: '🇯🇵 东京 aws 1Gbps', type: 'AnyTLS'),
-        Proxy(name: '🇸🇬 新加坡 aws 1Gbps', type: 'AnyTLS'),
-      ],
-    ),
-    const Group(
-      name: '🏡 静态住宅IP',
-      type: GroupType.Selector,
-      hidden: false,
-      now: '🇸🇬 原生住宅',
-      all: [
-        Proxy(name: '🇸🇬 原生住宅', type: 'Vless'),
-        Proxy(name: '🇺🇸 洛杉矶 家宽', type: 'Vless'),
-      ],
-    ),
-    const Group(
-      name: '📨 Telegram',
-      type: GroupType.Selector,
-      hidden: false,
-      now: '🇸🇬 新加坡 aws 1Gbps',
-      all: [Proxy(name: '🇸🇬 新加坡 aws 1Gbps', type: 'AnyTLS')],
-    ),
-  ];
-
-  Future<(ProviderContainer, _StubProxiesAction, _StubOutboundIpProbe)>
-  pumpNodes(
-    WidgetTester tester, {
-    Size size = const Size(1280, 860),
-    Brightness brightness = Brightness.light,
-    Map<String, String> selectedMap = const {'🖥️ 日常使用': '🇸🇬 新加坡 aws 1Gbps'},
-    Set<String> unfoldSet = const {'🖥️ 日常使用'},
-    List<Group>? groups,
-    DelayMap delayMap = const {},
-    bool hideTimeoutProxies = false,
-    RoutedProbeState<String, IpInfo> initialProbeState =
-        const RoutedProbeState(),
-    Map<String, IpQuality> ipQualities = const {},
-  }) async {
-    tester.view.physicalSize = size;
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    final effectiveGroups = groups ?? defaultGroups;
-    final action = _StubProxiesAction();
-    final ipProbe = _StubOutboundIpProbe(initialProbeState);
-    final profile = Profile.normal().copyWith(
-      currentGroupName: effectiveGroups.first.name,
-      selectedMap: selectedMap,
-      unfoldSet: unfoldSet,
-    );
-    final container = ProviderContainer(
-      overrides: [
-        initProvider.overrideWithBuild((_, _) => true),
-        viewSizeProvider.overrideWithBuild((_, _) => size),
-        profilesProvider.overrideWith(() => TestProfiles([profile])),
-        currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
-        groupsProvider.overrideWithValue(effectiveGroups),
-        currentGroupsStateProvider.overrideWithValue(
-          GroupsState(value: effectiveGroups),
-        ),
-        proxiesStyleSettingProvider.overrideWithBuild(
-          (_, _) => ProxiesStyleProps(hideTimeoutProxies: hideTimeoutProxies),
-        ),
-        delayDataSourceProvider.overrideWithBuild((_, _) => delayMap),
-        proxiesActionProvider.overrideWith(() => action),
-        outboundIpProbeProvider.overrideWith(() => ipProbe),
-        for (final entry in ipQualities.entries)
-          ipQualityProvider(entry.key).overrideWith((_) async => entry.value),
-      ],
-    );
-    addTearDown(container.dispose);
-    globalState.container = container;
-
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: TestApp(
-          theme: ThemeData(
-            colorScheme: irisScheme(
-              seededColorScheme(
-                seedColor: const Color(0xFF03A9F4),
-                brightness: brightness,
-              ),
-            ),
-          ),
-          child: const ProxiesView(nodes: true),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    return (container, action, ipProbe);
-  }
-
-  testWidgets('exclusive single-column workspace does not repeat group titles '
+  registerNodeRoutes();
+  testWidgets('desktop group index does not repeat group titles '
       'and browsing groups preserves selection', (tester) async {
     final (container, action, _) = await pumpNodes(tester);
 
@@ -190,7 +47,7 @@ void main() {
     await tester.tap(find.text('静态住宅IP'));
     await tester.pumpAndSettle();
 
-    expect(container.read(unfoldSetProvider), {'🏡 静态住宅IP'});
+    expect(container.read(unfoldSetProvider), {'🖥️ 日常使用'});
     expect(
       container.read(currentProfileProvider)?.currentGroupName,
       '🖥️ 日常使用',
@@ -209,6 +66,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(action.testedGroups, ['🖥️ 日常使用']);
 
+    if (find.byType(EditableText).evaluate().isEmpty) {
+      await tester.tap(find.byKey(const ValueKey('node-search')));
+      await tester.pumpAndSettle();
+    }
     await tester.enterText(find.byType(EditableText), 'SG');
     await tester.pumpAndSettle();
     expect(find.text(strings.testMatched(1)), findsOneWidget);
@@ -244,23 +105,7 @@ void main() {
         find.descendant(of: groupSection, matching: find.text(strings.auto)),
         findsOneWidget,
       );
-      expect(
-        tester
-            .widget<Semantics>(
-              find.ancestor(
-                of: find.text(strings.restoreAuto),
-                matching: find.byWidgetPredicate(
-                  (w) =>
-                      w is Semantics &&
-                      w.properties.label == strings.restoreAuto,
-                ),
-              ),
-            )
-            .properties
-            .enabled,
-        isFalse,
-      );
-
+      expect(find.text(strings.restoreAuto), findsNothing);
       final hkCell = find.byKey(const ValueKey('🖥️ 日常使用.🇭🇰 香港 伪装住宅'));
       await tester.tap(hkCell);
       await tester.pumpAndSettle();
@@ -273,7 +118,7 @@ void main() {
       expect(
         find.descendant(
           of: groupSection,
-          matching: find.text(strings.preferred),
+          matching: find.text(strings.pinnedGroup),
         ),
         findsOneWidget,
       );
@@ -337,7 +182,7 @@ void main() {
 
       await tester.tap(find.text('静态住宅IP'));
       await tester.pumpAndSettle();
-      expect(container.read(unfoldSetProvider), {'🏡 静态住宅IP'});
+      expect(container.read(unfoldSetProvider), {'🖥️ 日常使用'});
 
       final panel = find.byType(IrisNodesExpandedPanel);
       await tester.tap(
@@ -370,109 +215,110 @@ void main() {
     },
   );
 
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      '$brightness selected node and group sign use contrasting ink on card surfaces',
+      (tester) async {
+        await pumpNodes(
+          tester,
+          brightness: brightness,
+          delayMap: const {
+            defaultTestUrl: {'🇸🇬 新加坡 aws 1Gbps': 48, '🇭🇰 香港 伪装住宅': 120},
+          },
+        );
+        final scheme = irisScheme(
+          seededColorScheme(
+            seedColor: const Color(0xFF03A9F4),
+            brightness: brightness,
+          ),
+        );
+
+        Color surface(Finder owner) {
+          final frame = find.descendant(
+            of: owner,
+            matching: find.byType(NodeFrame),
+          );
+          final box = tester.widget<DecoratedBox>(
+            find
+                .descendant(of: frame, matching: find.byType(DecoratedBox))
+                .first,
+          );
+          return (box.decoration as ShapeDecoration).color!;
+        }
+
+        final groupSection = find.byKey(const ValueKey('node-group-🖥️ 日常使用'));
+        final headerBg = surface(groupSection);
+        expect(headerBg, SurfaceLevel.card.colorOf(scheme));
+        final headerTitleColor = tester
+            .widget<Text>(
+              find.descendant(of: groupSection, matching: find.text('日常使用')),
+            )
+            .style!
+            .color!;
+        expect(headerTitleColor, scheme.onSurface);
+        expect(
+          _contrastRatio(headerBg, headerTitleColor),
+          greaterThanOrEqualTo(4.5),
+        );
+
+        final selectedCell = find.byKey(
+          const ValueKey('🖥️ 日常使用.🇸🇬 新加坡 aws 1Gbps'),
+        );
+        final cellBg = surface(selectedCell);
+        expect(cellBg, SurfaceLevel.card.colorOf(scheme));
+
+        final nameColor = tester
+            .widget<Text>(
+              find.descendant(
+                of: selectedCell,
+                matching: find.text('新加坡 aws 1Gbps'),
+              ),
+            )
+            .style!
+            .color!;
+        final protoColor = tester
+            .widget<Text>(
+              find.descendant(of: selectedCell, matching: find.text('AnyTLS')),
+            )
+            .style!
+            .color!;
+        final delayColor = tester
+            .widget<Text>(
+              find.descendant(of: selectedCell, matching: find.text('48 ms')),
+            )
+            .style!
+            .color!;
+        expect(nameColor, scheme.onSurface);
+        expect(protoColor, scheme.onSurfaceVariant);
+        expect(delayColor, scheme.delayColor(48, inverted: false));
+        expect(_contrastRatio(cellBg, nameColor), greaterThanOrEqualTo(4.5));
+        expect(_contrastRatio(cellBg, protoColor), greaterThanOrEqualTo(4.5));
+        expect(_contrastRatio(cellBg, delayColor), greaterThanOrEqualTo(4.5));
+
+        final unselectedCell = find.byKey(
+          const ValueKey('🖥️ 日常使用.🇭🇰 香港 伪装住宅'),
+        );
+        final unselectedBg = surface(unselectedCell);
+        expect(
+          _contrastRatio(cellBg, scheme.irisSlate),
+          greaterThanOrEqualTo(3),
+        );
+        expect(
+          _contrastRatio(scheme.surfaceContainerHigh, scheme.onSurface),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(unselectedBg, SurfaceLevel.card.colorOf(scheme));
+      },
+    );
+  }
   testWidgets(
-    'dark theme selected node and expanded header apply high-contrast inverted colors',
-    (tester) async {
-      await pumpNodes(
-        tester,
-        brightness: Brightness.dark,
-        delayMap: const {
-          defaultTestUrl: {'🇸🇬 新加坡 aws 1Gbps': 48, '🇭🇰 香港 伪装住宅': 120},
-        },
-      );
-      final scheme = irisScheme(
-        seededColorScheme(
-          seedColor: const Color(0xFF03A9F4),
-          brightness: Brightness.dark,
-        ),
-      );
-
-      final groupSection = find.byKey(const ValueKey('node-group-🖥️ 日常使用'));
-      final headerBg = tester
-          .widget<ColoredBox>(
-            find
-                .descendant(of: groupSection, matching: find.byType(ColoredBox))
-                .first,
-          )
-          .color;
-      expect(headerBg, scheme.irisSelectedBg);
-      final headerTitleColor = tester
-          .widget<Text>(
-            find.descendant(of: groupSection, matching: find.text('日常使用')),
-          )
-          .style!
-          .color!;
-      expect(headerTitleColor, scheme.irisSelectedFg);
-      expect(
-        _contrastRatio(headerBg, headerTitleColor),
-        greaterThanOrEqualTo(4.5),
-      );
-
-      final selectedCell = find.byKey(
-        const ValueKey('🖥️ 日常使用.🇸🇬 新加坡 aws 1Gbps'),
-      );
-      final cellBg = tester
-          .widget<ColoredBox>(
-            find
-                .descendant(of: selectedCell, matching: find.byType(ColoredBox))
-                .first,
-          )
-          .color;
-      expect(cellBg, scheme.irisSelectedBg);
-
-      final nameColor = tester
-          .widget<Text>(
-            find.descendant(
-              of: selectedCell,
-              matching: find.text('新加坡 aws 1Gbps'),
-            ),
-          )
-          .style!
-          .color!;
-      final protoColor = tester
-          .widget<Text>(
-            find.descendant(of: selectedCell, matching: find.text('AnyTLS')),
-          )
-          .style!
-          .color!;
-      final delayColor = tester
-          .widget<Text>(
-            find.descendant(of: selectedCell, matching: find.text('48 ms')),
-          )
-          .style!
-          .color!;
-      expect(nameColor, scheme.irisSelectedFg);
-      expect(protoColor, scheme.irisSelectedSecondaryFg);
-      expect(delayColor, scheme.delayColor(48, inverted: true));
-      expect(_contrastRatio(cellBg, nameColor), greaterThanOrEqualTo(4.5));
-      expect(_contrastRatio(cellBg, protoColor), greaterThanOrEqualTo(4.5));
-      expect(_contrastRatio(cellBg, delayColor), greaterThanOrEqualTo(4.5));
-
-      final unselectedCell = find.byKey(
-        const ValueKey('🖥️ 日常使用.🇭🇰 香港 伪装住宅'),
-      );
-      final unselectedBg = tester
-          .widget<ColoredBox>(
-            find
-                .descendant(
-                  of: unselectedCell,
-                  matching: find.byType(ColoredBox),
-                )
-                .first,
-          )
-          .color;
-      expect(unselectedBg, SurfaceLevel.card.colorOf(scheme));
-    },
-  );
-
-  testWidgets(
-    'four-node group lays out compact two-row matrix without dead space',
+    'bridge sits outside three physical columns and index stays stable',
     (tester) async {
       await pumpNodes(tester);
       final matrix = find.byType(IrisNodesHairlineMatrix);
       final matrixRect = tester.getRect(matrix);
       final firstCellRect = tester.getRect(
-        find.byKey(const ValueKey('🖥️ 日常使用.备用连接')),
+        find.byKey(const ValueKey('target-备用连接')),
       );
       final thirdCellRect = tester.getRect(
         find.byKey(const ValueKey('🖥️ 日常使用.🇯🇵 东京 aws 1Gbps')),
@@ -481,14 +327,17 @@ void main() {
         find.byKey(const ValueKey('🖥️ 日常使用.🇸🇬 新加坡 aws 1Gbps')),
       );
 
+      expect(firstCellRect.bottom, lessThan(matrixRect.top));
+      expect(thirdCellRect.top, fourthCellRect.top);
+      expect(thirdCellRect.right, lessThan(fourthCellRect.left));
+      expect(matrixRect.height, thirdCellRect.height);
       expect(
-        (firstCellRect.top - thirdCellRect.top).abs(),
-        lessThanOrEqualTo(1),
+        tester.getRect(find.text('日常使用')).right,
+        lessThan(matrixRect.left),
       );
-      expect(fourthCellRect.top, greaterThanOrEqualTo(firstCellRect.bottom));
       expect(
-        matrixRect.height,
-        lessThanOrEqualTo(firstCellRect.height * 2 + 12),
+        find.descendant(of: matrix, matching: find.text('备用连接')),
+        findsNothing,
       );
       expect(matrixRect.height, lessThan(220));
 
@@ -496,7 +345,7 @@ void main() {
       await tester.tap(find.text('静态住宅IP'));
       await tester.pumpAndSettle();
       final residentialHeaderAfter = tester.getRect(find.text('静态住宅IP'));
-      expect(residentialHeaderAfter.top, lessThan(residentialHeaderBefore.top));
+      expect(residentialHeaderAfter.top, equals(residentialHeaderBefore.top));
       expect(tester.takeException(), isNull);
     },
   );
@@ -542,6 +391,10 @@ void main() {
       expect(find.text('新加坡 超时C'), findsOneWidget);
       expect(find.text('香港 选中超时'), findsWidgets);
 
+      if (find.byType(EditableText).evaluate().isEmpty) {
+        await tester.tap(find.byKey(const ValueKey('node-search')));
+        await tester.pumpAndSettle();
+      }
       await tester.enterText(find.byType(EditableText), 'SG');
       await tester.pumpAndSettle();
       expect(find.text(strings.testMatched(2)), findsOneWidget);
@@ -572,6 +425,10 @@ void main() {
       expect(a1.testedBatches.last, ['🇯🇵 东京 超时B']);
 
       // 4. Hide timeout ON + mixed search (healthy + unselected timeout): hides timeout.
+      if (find.byType(EditableText).evaluate().isEmpty) {
+        await tester.tap(find.byKey(const ValueKey('node-search')));
+        await tester.pumpAndSettle();
+      }
       await tester.enterText(find.byType(EditableText), 'SG');
       await tester.pumpAndSettle();
       expect(find.text('新加坡 正常A'), findsOneWidget);
