@@ -45,3 +45,31 @@
 - 最后一笔仅提交本报告，标题为 `docs(settings): record phase three delivery and VM checks`。
 
 代码 HEAD 为 `37bd6f1c`。含报告的最终 HEAD 用 `git log -1 --format=%H -- PHASE_R3_REPORT.md` 读取，避免在提交内容中自引用哈希。
+
+## 修复轮
+
+以三期第九笔提交 `f3467ac8d` 为基线，按留白在 VM 复现的 CI #54 四类失败处理。未改 fab/card、站点资源、生成脚本或 lint 规则。
+
+1. 删除 `test/widgets/navigation_dock_test.dart` 和对应的 1444 行棘轮记录，保留新底栏的 `navigation_shell_dock_test.dart`。全搜 `lib/`、`test/`、`.agents/` 还发现 `test/widgets/bar_item_presence_test.dart:536` 用旧类名查找挂载的 Prism 组件，已改用 `NavigationDock`，保留玻璃层级断言。旧类 `FloatingNavigationBar` 已无引用。小写 `floatingNavigationBar` 仍控制新底栏悬浮模式，Prism 独立组件的测试和登记仍有用途。
+2. 按下表收紧 `test/lint/length_ratchets.txt`，改后用 `wc -l` 实测，六项均与 VM 一致。
+3. 更正 `.agents/skills/release/SKILL.md:223`。按 `lib/providers/state/theme.dart` 和 `lib/bootstrap.dart`，应用固定使用 vivid 风格，种子依次取对应明暗模式的系统种子、系统强调色、默认色 #F44847。旧文档称站点从应用种子清单生成配色，实际 `test/tool/site_palette_test.dart` 自有八个种子，继续生成多风格明暗配色。
+4. `ui_layering_test.dart` 每次只报告首条越界路径。底栏还直接读取模型、枚举、Provider 和 Riverpod，具体的本地化扩展也依赖应用层。按 `.agents/architecture.md` 将组件移至 `lib/widgets/iris_bottom_bar.dart`，分别从 `app_update.dart`、`context.dart` 和 `l10n_labels.dart` 导入更新状态与本地化扩展。同步首页和三份测试的导入，组件实现未变。
+
+| 文件 | 实测行数 | 棘轮处理 |
+| --- | ---: | --- |
+| `lib/views/theme_preview.dart` | 857 | 876 → 857 |
+| `test/database/migration_test.dart` | 574 | 移除 725，恢复默认 600 |
+| `test/models/config_test.dart` | 1780 | 1786 → 1780 |
+| `test/pages/home_test.dart` | 2832 | 2833 → 2832 |
+| `test/views/theme_test.dart` | 554 | 移除 740，恢复默认 600 |
+| `lib/models/config.dart` | 789 | 移除豁免，恢复默认 800 |
+
+逐文件读取并与基线比对，核对本包导入路径及符号来源。按分层规则静态遍历 24 个文件，未发现越界依赖。已保留的 Dart 文件除导入和上述定位器外正文一致。未安装 Flutter，Prism 子模块未检出，未运行依赖解析、分析、编译或测试，交由留白在 VM 复验，重点覆盖三项 lint、首页、新底栏和 Prism 玻璃层级测试。
+
+### 本地提交与最终 HEAD
+
+- `3840498c8` test(navigation): retire obsolete dock suite and target the mounted prism dock
+- `02d8767f1` test(lint): tighten phase three file length ceilings
+- `4d4fb5dbb` docs(release): distinguish system theme seeds from the site palette
+- `cd2eba4e2` fix(navigation): keep the provider-backed bottom bar in the widget layer
+- `cd2eba4e2` 的下一笔提交为最终 HEAD，仅提交本报告，标题为 `docs(settings): record phase three CI fixes`。用 `git log -1 --format=%H --fixed-strings --grep='docs(settings): record phase three CI fixes' -- PHASE_R3_REPORT.md` 读取完整哈希，避免提交自引用。未推送。
