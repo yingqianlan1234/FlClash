@@ -1,9 +1,19 @@
 # Changelog
 
-## v0.9.7 (2026-12-24)
+## v0.9.7 (2026-12-25)
 
 **Features**
 
+- **connections** Show live rates and expose confirmed bulk close in the toolbar (1d12139)
+- **settings** Organize five responsive groups and surface enabled sensitive controls (598c7b4)
+- **connections** Align route traffic and lifetime and group detail timestamps (e976412)
+- **connections** Separate active and closed records with live status counts (d01fb6c)
+- **nodes** Retain collapsing content and stagger visible matrix rows (2eaf323)
+- **dashboard** Ease telemetry samples and coordinate mode and status feedback (3d8244c)
+- **ui** Unify Iris motion tokens and smooth desktop and mobile navigation (21e6b22)
+- **overview** Rebuild overview stage with hairline mode switch, HUD map and adaptive bands (7a8e0ac)
+- **nodes** Rebuild nodes view as exclusive single-column role workspace (da171a3)
+- **ui** Establish iris top nav shell, grayscale discipline and label pipeline (37cf131)
 - **overview** Plot live transfer samples and make telemetry cells actionable (eb04989)
 - **subscription** Offer inline retry scoped to the failed profile revision (5c19993)
 - **nodes** Keep the group index visible beside the desktop node matrix (038294d)
@@ -78,6 +88,16 @@
 
 **Bug Fixes**
 
+- **connections** Restore 40px app wells and stabilize traffic cell height (660b8c9)
+- **connections** Keep counts on the toolbar and watch menu availability separately (283e19a)
+- **profiles** Finish failed editor validation after the alert closes (#6) (ff6e335)
+- **proxies** Expose expansion and reserve missing scroll space for selected rows (#13, #26) (37513a9)
+- **navigation** Ignore deferred width reset after shell disposal (#18) (4de9014)
+- **ui** Keep mode rail visible and reuse reduced-motion aware probe feedback (f3d9aee)
+- **overview** Show country code only on exit map unless verified city is provided (R3) (7f6f97e)
+- **nodes** Run inline search before hide-timeout filtering to keep timed-out matches testable (R2) (26f94b9)
+- **overview** Enforce strict outbound mode isolation and MATCH primary group resolution (R1) (371d8db)
+- **ui** Unify iris label catalog, semantic emoji retention and multi-flag badges (R4) (83d3a7e)
 - **ui** Restore scan and delay colors and align Iris icon checks (0cca124)
 - **ui** Distinguish location from pinning and tune warning icon contrast (5859e3e)
 - **ui** Align tests with IrisClash identity and split overview methods (81ef2cf)

@@ -4,12 +4,62 @@
     {
       "version": "0.9.7",
       "tag": "v0.9.7",
-      "date": "2026-12-24",
+      "date": "2026-12-25",
       "prerelease": false,
       "groups": [
         {
           "type": "feat",
           "entries": [
+            {
+              "id": "1d12139",
+              "scope": "connections",
+              "text": "Show live rates and expose confirmed bulk close in the toolbar"
+            },
+            {
+              "id": "598c7b4",
+              "scope": "settings",
+              "text": "Organize five responsive groups and surface enabled sensitive controls"
+            },
+            {
+              "id": "e976412",
+              "scope": "connections",
+              "text": "Align route traffic and lifetime and group detail timestamps"
+            },
+            {
+              "id": "d01fb6c",
+              "scope": "connections",
+              "text": "Separate active and closed records with live status counts"
+            },
+            {
+              "id": "2eaf323",
+              "scope": "nodes",
+              "text": "Retain collapsing content and stagger visible matrix rows"
+            },
+            {
+              "id": "3d8244c",
+              "scope": "dashboard",
+              "text": "Ease telemetry samples and coordinate mode and status feedback"
+            },
+            {
+              "id": "21e6b22",
+              "scope": "ui",
+              "text": "Unify Iris motion tokens and smooth desktop and mobile navigation"
+            },
+            {
+              "id": "7a8e0ac",
+              "scope": "overview",
+              "text": "Rebuild overview stage with hairline mode switch, HUD map and adaptive bands"
+            },
+            {
+              "id": "da171a3",
+              "scope": "nodes",
+              "text": "Rebuild nodes view as exclusive single-column role workspace"
+            },
+            {
+              "id": "37cf131",
+              "scope": "ui",
+              "text": "Establish iris top nav shell, grayscale discipline and label pipeline"
+            },
             {
               "id": "eb04989",
               "scope": "overview",
@@ -370,6 +420,56 @@
         {
           "type": "fix",
           "entries": [
+            {
+              "id": "660b8c9",
+              "scope": "connections",
+              "text": "Restore 40px app wells and stabilize traffic cell height"
+            },
+            {
+              "id": "283e19a",
+              "scope": "connections",
+              "text": "Keep counts on the toolbar and watch menu availability separately"
+            },
+            {
+              "id": "ff6e335",
+              "scope": "profiles",
+              "text": "Finish failed editor validation after the alert closes (#6)"
+            },
+            {
+              "id": "37513a9",
+              "scope": "proxies",
+              "text": "Expose expansion and reserve missing scroll space for selected rows (#13, #26)"
+            },
+            {
+              "id": "4de9014",
+              "scope": "navigation",
+              "text": "Ignore deferred width reset after shell disposal (#18)"
+            },
+            {
+              "id": "f3d9aee",
+              "scope": "ui",
+              "text": "Keep mode rail visible and reuse reduced-motion aware probe feedback"
+            },
+            {
+              "id": "7f6f97e",
+              "scope": "overview",
+              "text": "Show country code only on exit map unless verified city is provided (R3)"
+            },
+            {
+              "id": "26f94b9",
+              "scope": "nodes",
+              "text": "Run inline search before hide-timeout filtering to keep timed-out matches testable (R2)"
+            },
+            {
+              "id": "371d8db",
+              "scope": "overview",
+              "text": "Enforce strict outbound mode isolation and MATCH primary group resolution (R1)"
+            },
+            {
+              "id": "83d3a7e",
+              "scope": "ui",
+              "text": "Unify iris label catalog, semantic emoji retention and multi-flag badges (R4)"
+            },
             {
               "id": "0cca124",
               "scope": "ui",
