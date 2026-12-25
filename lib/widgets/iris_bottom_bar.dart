@@ -1,16 +1,17 @@
 import 'dart:math' as math;
 
-import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/app_update.dart';
+import 'package:fl_clash/common/context.dart';
+import 'package:fl_clash/common/l10n_labels.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/ui/fonts.dart';
+import 'package:fl_clash/ui/iris_motion.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
-
-import 'fonts.dart';
-import 'iris_motion.dart';
 
 class IrisBottomBar extends ConsumerStatefulWidget {
   const IrisBottomBar({
