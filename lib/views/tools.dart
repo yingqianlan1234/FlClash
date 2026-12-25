@@ -213,7 +213,21 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(strings.irisBoundary, style: AppTextStyle.headline.of(context)),
+        Row(
+          spacing: 10,
+          children: [
+            ColoredBox(
+              color: context.colorScheme.onSurface,
+              child: const SizedBox(width: 4, height: 22),
+            ),
+            Expanded(
+              child: Text(
+                strings.irisBoundary,
+                style: AppTextStyle.headline.of(context),
+              ),
+            ),
+          ],
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(
@@ -243,6 +257,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           ),
         ),
         if (sensitive.isNotEmpty) generateGroup(sensitive),
+        const IrisRulerDivider(),
       ],
     );
   }

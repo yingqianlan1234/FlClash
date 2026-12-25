@@ -16,14 +16,16 @@ class IrisConfigCanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final padding = inset ? context.listInsets.page() : EdgeInsets.zero;
-    return PrismListView(
-      controller: controller,
-      padding: padding.copyWith(
-        top: context.contentTopPadding,
-        bottom: 32 + context.bottomInset,
+    return IrisDotCanvas(
+      child: PrismListView(
+        controller: controller,
+        padding: padding.copyWith(
+          top: context.contentTopPadding,
+          bottom: 32 + context.bottomInset,
+        ),
+        itemCount: children.length,
+        itemBuilder: (_, index) => children[index],
       ),
-      itemCount: children.length,
-      itemBuilder: (_, index) => children[index],
     );
   }
 }
