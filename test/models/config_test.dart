@@ -131,8 +131,9 @@ void main() {
         },
       );
       expect(
-        _patchOf(const PatchClashConfig(externalControllerCors: false))
-            .toJson()['externalControllerCors'],
+        _patchOf(
+          const PatchClashConfig(externalControllerCors: false),
+        ).toJson()['externalControllerCors'],
         {'allowOrigins': <String>[], 'allowPrivateNetwork': false},
       );
     });
@@ -447,8 +448,9 @@ void main() {
 
     test('a legacy custom user agent joins the presets', () {
       expect(
-        AppSettingProps.fromJson({'customUserAgent': ' CustomUA/1.0 '})
-            .userAgents,
+        AppSettingProps.fromJson({
+          'customUserAgent': ' CustomUA/1.0 ',
+        }).userAgents,
         [...defaultUserAgents, 'CustomUA/1.0'],
       );
       expect(
@@ -488,8 +490,10 @@ void main() {
         false,
       );
       expect(
-        AppSettingProps.fromJson({'showLabel': false, 'sidebarExpanded': true})
-            .sidebarExpanded,
+        AppSettingProps.fromJson({
+          'showLabel': false,
+          'sidebarExpanded': true,
+        }).sidebarExpanded,
         true,
       );
       expect(AppSettingProps.fromJson({}).sidebarExpanded, true);
@@ -590,9 +594,9 @@ void main() {
       'the default bypass covers 172.16.0.0/12 and no public 172 address',
       () {
         bool bypassed(String host) => defaultBypassDomain.any(
-          (pattern) =>
-              RegExp('^${RegExp.escape(pattern).replaceAll(r'\*', '.*')}\$')
-                  .hasMatch(host),
+          (pattern) => RegExp(
+            '^${RegExp.escape(pattern).replaceAll(r'\*', '.*')}\$',
+          ).hasMatch(host),
         );
 
         for (var octet = 0; octet < 256; octet++) {
@@ -652,8 +656,9 @@ void main() {
       test('decrypts HTTPS only with the CA this device trusts', () {
         expect(defaultMitm.coreJson(const MitmRules())['decrypt-tls'], isFalse);
 
-        final trusted = const Mitm(trustedFingerprint: 'AB:CD')
-            .coreJson(const MitmRules());
+        final trusted = const Mitm(
+          trustedFingerprint: 'AB:CD',
+        ).coreJson(const MitmRules());
 
         expect(trusted['decrypt-tls'], isTrue);
         expect(trusted['ca-fingerprint'], 'AB:CD');
@@ -669,8 +674,9 @@ void main() {
       });
 
       test('sends the capture limit the user picked, and no other', () {
-        final json = const Mitm(captureEntries: 5000)
-            .coreJson(const MitmRules());
+        final json = const Mitm(
+          captureEntries: 5000,
+        ).coreJson(const MitmRules());
 
         expect(json, isNot(contains('capture-entries')));
         expect(json['limits'], {'capture-entries': 5000});

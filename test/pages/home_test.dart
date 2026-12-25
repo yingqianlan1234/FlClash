@@ -1052,9 +1052,9 @@ void main() {
       }
 
       Future<int> centerRed() async {
-        final boundary = tester.renderObject(
-          find.byKey(boundaryKey),
-        ) as RenderRepaintBoundary;
+        final boundary =
+            tester.renderObject(find.byKey(boundaryKey))
+                as RenderRepaintBoundary;
         return (await tester.runAsync(() async {
           final image = await boundary.toImage();
           try {

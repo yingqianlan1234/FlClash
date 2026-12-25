@@ -11,9 +11,8 @@ import 'database.dart';
 
 part 'migration_legacy.dart';
 
-typedef MigrationTransform = Future<MigrationData> Function(
-  Map<String, Object?> configMap,
-);
+typedef MigrationTransform =
+    Future<MigrationData> Function(Map<String, Object?> configMap);
 
 interface class MigrationStore {
   const MigrationStore();
