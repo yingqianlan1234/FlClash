@@ -1,4 +1,10 @@
 {
+  "irisTakeover": "연결 및 제어",
+  "irisCoreNetwork": "코어 및 네트워크",
+  "irisCurrentProfile": "현재 프로필",
+  "irisDataPrivacy": "데이터 및 개인정보",
+  "irisInterface": "인터페이스 및 시스템",
+  "irisBoundary": "보안 경계 · 프록시 동작에 영향을 주는 설정",
   "irisHits": "최근 규칙 일치",
   "irisMap": "출구 지도",
   "irisDistribution": "지연 분포",

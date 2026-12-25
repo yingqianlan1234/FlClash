@@ -1,4 +1,10 @@
 {
+  "irisTakeover": "Connection & takeover",
+  "irisCoreNetwork": "Core & network",
+  "irisCurrentProfile": "Current profile",
+  "irisDataPrivacy": "Data & privacy",
+  "irisInterface": "Interface & system",
+  "irisBoundary": "Security boundary · These settings affect proxy behavior",
   "irisHits": "Recent rule hits",
   "irisMap": "Exit map",
   "irisDistribution": "Latency distribution",

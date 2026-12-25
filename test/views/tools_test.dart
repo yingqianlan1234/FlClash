@@ -6,7 +6,10 @@ import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/config/dns.dart';
 import 'package:fl_clash/views/config/general.dart';
+import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/views/config/mitm.dart';
+import 'package:fl_clash/views/config/network.dart';
+import 'package:fl_clash/views/config/tailscale.dart';
 import 'package:fl_clash/views/navigation.dart';
 import 'package:fl_clash/views/theme.dart';
 import 'package:fl_clash/views/views.dart';
@@ -58,6 +61,12 @@ void main() {
 
       expect(builds, 0);
 
+      await tester.scrollUntilVisible(
+        find.text('Logs'),
+        280,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Logs'));
       await tester.pumpAndSettle();
 
@@ -66,7 +75,89 @@ void main() {
     },
   );
 
+  testWidgets(
+    'five domains retain the legacy entries and isolate startup preferences',
+    (tester) async {
+      const size = Size(420, 2400);
+      tester.view
+        ..physicalSize = size
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final container = ProviderContainer(
+        overrides: [
+          noMitmCertificate,
+          profilesProvider.overrideWith(TestProfiles.new),
+          navigationItemsStateProvider.overrideWithValue(
+            NavigationItemsState(value: navigation.getItems()),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      globalState.container = container;
+      container.read(viewSizeProvider.notifier).value = size;
+      container
+          .read(appSettingProvider.notifier)
+          .update((s) => s.copyWith(developerMode: true));
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const TestApp(child: ToolsView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(IrisConfigCanvas), findsOneWidget);
+      expect(find.textContaining('Security boundary'), findsOneWidget);
+      for (final label in [
+        '01',
+        '02',
+        '03',
+        '04',
+        '05',
+        'Network',
+        'Tailscale',
+        'General',
+        'DNS',
+        'Profiles',
+        'Resources',
+        'Logs',
+        'Logcat',
+        'Service status',
+        'HTTP capture',
+        'Backup and restore',
+        'Theme',
+        'Language',
+        'Startup and background',
+        'About',
+        'Disclaimer',
+        'Developer mode',
+        if (system.isDesktop) ...['Hotkey management', 'System proxy', 'TUN'],
+        if (system.isAndroid) ...['VPN', 'Access control'],
+      ]) {
+        expect(find.text(label).hitTestable(), findsOneWidget, reason: label);
+      }
+      expect(find.text('DNS queries'), findsNothing);
+      await tester.tap(find.text('Expand'));
+      await tester.pumpAndSettle();
+      for (final label in ['DNS queries', 'Memory info']) {
+        expect(find.text(label).hitTestable(), findsOneWidget);
+      }
+      await tester.tap(find.text('Startup and background'));
+      await tester.pumpAndSettle();
+      expect(find.text('Auto run'), findsNothing);
+      expect(find.text('On demand'), findsNothing);
+      final before = container.read(appSettingProvider);
+      await tester.tap(find.text('Minimize on exit'));
+      await tester.pumpAndSettle();
+      expect(
+        container.read(appSettingProvider),
+        before.copyWith(minimizeOnExit: !before.minimizeOnExit),
+      );
+    },
+  );
+
   final toolDestinations = <String, Type>{
+    'Network': NetworkListView,
+    'Tailscale': TailscaleView,
     'Theme': ThemeView,
     'Backup and restore': BackupAndRestore,
     'General': GeneralView,
@@ -172,6 +263,12 @@ void main() {
     debugOnRebuildDirtyWidget = null;
     expect(rebuilt, 0);
 
+    await tester.scrollUntilVisible(
+      find.text('Logs'),
+      280,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Logs'));
     await tester.pumpAndSettle();
 

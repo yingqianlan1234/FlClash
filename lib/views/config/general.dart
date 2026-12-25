@@ -285,23 +285,61 @@ ConfigToggleItem logCaptureSwitch() => _appSettingToggle(
   update: (state, value) => state.copyWith(openLogs: value),
 );
 
+List<Widget> launchItems() => [
+  if (system.isDesktop || system.isAndroid)
+    _appSettingToggle(
+      title: (l) => l.autoLaunch,
+      select: (state) => state.autoLaunch,
+      update: (state, value) => state.copyWith(autoLaunch: value),
+    ),
+  if (system.isDesktop)
+    _appSettingToggle(
+      title: (l) => l.silentLaunch,
+      select: (state) => state.silentLaunch,
+      update: (state, value) => state.copyWith(silentLaunch: value),
+    ),
+];
+
+List<Widget> backgroundItems() => [
+  _appSettingToggle(
+    title: (l) => l.minimizeOnExit,
+    select: (state) => state.minimizeOnExit,
+    update: (state, value) => state.copyWith(minimizeOnExit: value),
+  ),
+  if (system.isAndroid) ...[
+    _appSettingToggle(
+      title: (l) => l.exclude,
+      select: (state) => state.hidden,
+      update: (state, value) => state.copyWith(hidden: value),
+    ),
+    _appSettingToggle(
+      title: (l) => l.showNotificationStopAction,
+      select: (state) => state.showNotificationStopAction,
+      update: (state, value) =>
+          state.copyWith(showNotificationStopAction: value),
+    ),
+  ],
+];
+
+List<Widget> trayItems() => [
+  _appSettingToggle(
+    title: (l) => l.speedStatistics,
+    select: (s) => s.showTrayTitle,
+    update: (s, value) => s.copyWith(showTrayTitle: value),
+  ),
+  _appSettingToggle(
+    title: (l) => l.monochromeIcon,
+    select: (s) => s.monochromeTrayIcon,
+    update: (s, value) => s.copyWith(monochromeTrayIcon: value),
+  ),
+];
+
 class GeneralView extends ConsumerWidget {
   const GeneralView({super.key});
 
   List<Widget> _startupItems(AppLocalizations appLocalizations) {
     return [
-      if (system.isDesktop || system.isAndroid)
-        _appSettingToggle(
-          title: (l) => l.autoLaunch,
-          select: (state) => state.autoLaunch,
-          update: (state, value) => state.copyWith(autoLaunch: value),
-        ),
-      if (system.isDesktop)
-        _appSettingToggle(
-          title: (l) => l.silentLaunch,
-          select: (state) => state.silentLaunch,
-          update: (state, value) => state.copyWith(silentLaunch: value),
-        ),
+      ...launchItems(),
       _appSettingToggle(
         title: (l) => l.autoRun,
         select: (state) => state.autoRun,
@@ -311,24 +349,7 @@ class GeneralView extends ConsumerWidget {
         title: Text(appLocalizations.onDemand),
         widget: const OnDemandView(),
       ),
-      _appSettingToggle(
-        title: (l) => l.minimizeOnExit,
-        select: (state) => state.minimizeOnExit,
-        update: (state, value) => state.copyWith(minimizeOnExit: value),
-      ),
-      if (system.isAndroid) ...[
-        _appSettingToggle(
-          title: (l) => l.exclude,
-          select: (state) => state.hidden,
-          update: (state, value) => state.copyWith(hidden: value),
-        ),
-        _appSettingToggle(
-          title: (l) => l.showNotificationStopAction,
-          select: (state) => state.showNotificationStopAction,
-          update: (state, value) =>
-              state.copyWith(showNotificationStopAction: value),
-        ),
-      ],
+      ...backgroundItems(),
     ];
   }
 

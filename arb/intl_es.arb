@@ -1,4 +1,10 @@
 {
+  "irisTakeover": "Conexión y control",
+  "irisCoreNetwork": "Núcleo y red",
+  "irisCurrentProfile": "Perfil actual",
+  "irisDataPrivacy": "Datos y privacidad",
+  "irisInterface": "Interfaz y sistema",
+  "irisBoundary": "Seguridad · Estos ajustes afectan al proxy",
   "irisHits": "Reglas recientes",
   "irisMap": "Mapa de salida",
   "irisDistribution": "Distribución de latencia",

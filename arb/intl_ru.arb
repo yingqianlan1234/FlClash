@@ -1,4 +1,10 @@
 {
+  "irisTakeover": "Подключение и перехват",
+  "irisCoreNetwork": "Ядро и сеть",
+  "irisCurrentProfile": "Текущий профиль",
+  "irisDataPrivacy": "Данные и конфиденциальность",
+  "irisInterface": "Интерфейс и система",
+  "irisBoundary": "Безопасность · Эти настройки влияют на работу прокси",
   "irisHits": "Недавние совпадения правил",
   "irisMap": "Карта выхода",
   "irisDistribution": "Распределение задержек",

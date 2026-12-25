@@ -15,6 +15,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'config/dns.dart';
+import 'config/iris_config_canvas.dart';
 import 'config/mitm.dart';
 import 'config/network.dart';
 import 'config/tailscale.dart';
@@ -50,32 +51,52 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ListHeader(title: title),
-        generateGroup([
-          ...primary,
-          if (more.isNotEmpty)
-            Semantics(
-              expanded: open,
-              child: ListItem(
-                title: Text(open ? strings.showLess : strings.showMore),
-                trailing: AnimatedRotation(
-                  turns: open ? 0.5 : 0,
-                  duration: context.motionDuration(
-                    open ? IrisMotion.expand : IrisMotion.fast,
-                  ),
-                  curve: open ? IrisMotion.enter : IrisMotion.exit,
-                  child: const GlyphIcon(Glyphs.caretDown, size: 14),
+        Semantics(
+          header: true,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 20, bottom: 8),
+            child: Row(
+              spacing: 12,
+              children: [
+                Text(
+                  id,
+                  style: AppTextStyle.footnote
+                      .of(context, emphasized: true)
+                      .toJetBrainsMono,
                 ),
-                onTap: () => setState(() {
-                  if (open) {
-                    _expanded.remove(id);
-                  } else {
-                    _expanded.add(id);
-                  }
-                }),
-              ),
+                Expanded(
+                  child: Text(title, style: AppTextStyle.headline.of(context)),
+                ),
+              ],
             ),
-        ]),
+          ),
+        ),
+        if (primary.isNotEmpty || more.isNotEmpty)
+          generateGroup([
+            ...primary,
+            if (more.isNotEmpty)
+              Semantics(
+                expanded: open,
+                child: ListItem(
+                  title: Text(open ? strings.showLess : strings.showMore),
+                  trailing: AnimatedRotation(
+                    turns: open ? 0.5 : 0,
+                    duration: context.motionDuration(
+                      open ? IrisMotion.expand : IrisMotion.fast,
+                    ),
+                    curve: open ? IrisMotion.enter : IrisMotion.exit,
+                    child: const GlyphIcon(Glyphs.caretDown, size: 14),
+                  ),
+                  onTap: () => setState(() {
+                    if (open) {
+                      _expanded.remove(id);
+                    } else {
+                      _expanded.add(id);
+                    }
+                  }),
+                ),
+              ),
+          ]),
         if (more.isNotEmpty)
           IrisDisclosure(
             open: open,
@@ -146,11 +167,12 @@ class _ToolViewState extends ConsumerState<ToolsView> {
   Widget _diagnostics(List<NavigationItem> navigation, bool capture) {
     final strings = context.appLocalizations;
     return _domain(
-      'diagnostics',
-      strings.memoryDiagnostics,
+      '04',
+      strings.irisDataPrivacy,
       [
         for (final item in navigation)
           if (item.label == PageLabel.logs) _buildNavigationMenuItem(item),
+        const _BackupItem(),
         logCaptureSwitch(),
         ListItem(
           leading: const NeonIcon(AppGlyphs.signal),
@@ -165,6 +187,8 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           ),
           widget: const _CaptureSettings(),
         ),
+        if (ref.watch(appSettingProvider.select((s) => s.developerMode)))
+          const _DeveloperItem(),
       ],
       more: [
         ListItem(
@@ -189,6 +213,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Text(strings.irisBoundary, style: AppTextStyle.headline.of(context)),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(
@@ -225,9 +250,6 @@ class _ToolViewState extends ConsumerState<ToolsView> {
   @override
   Widget build(BuildContext context) {
     final strings = context.appLocalizations;
-    final developerMode = ref.watch(
-      appSettingProvider.select((state) => state.developerMode),
-    );
     final navigation = ref
         .watch(moreToolsSelectorStateProvider)
         .navigationItems;
@@ -250,11 +272,14 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       if (config.controller) controllerSwitch(),
       if (config.decrypt) const MitmEnableItem(),
     ];
-    final takeover = _domain('network', strings.networkTakeover, [
+    final takeover = _domain('01', strings.irisTakeover, [
       if (system.isAndroid) const VPNItem(),
       if (system.isDesktop) ...const [SystemProxyItem(), TUNItem()],
       _NetworkItem(overrides: config.tun),
       if (system.isAndroid) const _AccessItem(),
+      const TailscaleEntry(),
+    ]);
+    final core = _domain('02', strings.irisCoreNetwork, [
       _DnsItem(overrides: config.dns),
       if (config.general > 0)
         ListItem.open(
@@ -267,31 +292,24 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       else
         const _GeneralItem(),
     ]);
-    final subscription = _domain('profiles', strings.subscriptionInfo, [
+    final profiles = _domain('03', strings.irisCurrentProfile, [
       for (final item in navigation)
-        if (item.label == PageLabel.profiles) _buildNavigationMenuItem(item),
-      const _BackupItem(),
+        if (item.label != PageLabel.logs) _buildNavigationMenuItem(item),
     ]);
-    final diagnostics = _diagnostics(navigation, config.capture);
     final preferences = _domain(
-      'preferences',
-      strings.app,
-      [const _ThemeItem(), const _LocaleItem()],
-      more: [
+      '05',
+      strings.irisInterface,
+      [
+        const _ThemeItem(),
+        const _LocaleItem(),
+        ListItem.open(
+          leading: const GlyphIcon(AppGlyphs.clock),
+          title: Text(strings.startupAndBackground),
+          widget: const _SystemSettings(),
+        ),
         if (system.isDesktop) const _HotkeyItem(),
         const _InfoItem(),
         const _DisclaimerItem(),
-      ],
-    );
-    final advanced = _domain(
-      'advanced',
-      strings.resourcesAdvanced,
-      [
-        for (final item in navigation)
-          if (item.label != PageLabel.profiles && item.label != PageLabel.logs)
-            _buildNavigationMenuItem(item),
-        const TailscaleEntry(),
-        if (developerMode) const _DeveloperItem(),
       ],
       footer: ref.watch(initProvider)
           ? '$appDisplayName · ${installedVersionLabel(globalState.packageInfo.version)}'
@@ -300,35 +318,36 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     return Scaffold(
       title: strings.settings,
       isLoading: ref.watch(loadingProvider(LoadingTag.mitm)),
-      body: WidthBuilder(
-        builder: (context, width) {
-          final items = [
-            _sensitiveControls(context, sensitive),
-            if (width >= 900)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 16,
-                children: [
-                  Expanded(child: Column(children: [takeover, subscription])),
-                  Expanded(child: Column(children: [diagnostics, preferences])),
-                ],
-              )
-            else ...[
-              takeover,
-              subscription,
-              diagnostics,
-              preferences,
-            ],
-            advanced,
-          ];
-          return SectionsView.builder(
-            key: toolsStoreKey,
-            controller: _controller,
-            itemCount: items.length,
-            itemBuilder: (_, index) => items[index],
-            bottom: 20,
-          );
-        },
+      body: IrisConfigCanvas(
+        key: toolsStoreKey,
+        controller: _controller,
+        children: [
+          _sensitiveControls(context, sensitive),
+          takeover,
+          core,
+          profiles,
+          _diagnostics(navigation, config.capture),
+          preferences,
+        ],
+      ),
+    );
+  }
+}
+
+class _SystemSettings extends StatelessWidget {
+  const _SystemSettings();
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.appLocalizations;
+    return BaseScaffold(
+      title: strings.startupAndBackground,
+      body: IrisConfigCanvas(
+        children: [
+          generateGroup([...launchItems(), ...backgroundItems()]),
+          if (system.isMacOS)
+            generateSection(title: strings.system, items: trayItems()),
+        ],
       ),
     );
   }

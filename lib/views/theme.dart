@@ -8,6 +8,7 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'config/iris_config_canvas.dart';
 import 'font_family.dart';
 import 'theme_preview.dart';
 import 'theme_text_scale.dart';
@@ -20,11 +21,8 @@ class ThemeView extends StatelessWidget {
     final appLocalizations = context.appLocalizations;
     return BaseScaffold(
       title: appLocalizations.theme,
-      body: ListView(
-        padding: EdgeInsets.only(
-          top: context.appBarInset,
-          bottom: 32 + context.bottomInset,
-        ),
+      body: IrisConfigCanvas(
+        inset: false,
         children: [
           const ThemeLivePreview(),
           const SizedBox(height: infoSectionSpacing),

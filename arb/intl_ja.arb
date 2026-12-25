@@ -1,4 +1,10 @@
 {
+  "irisTakeover": "接続と経路制御",
+  "irisCoreNetwork": "コアとネットワーク",
+  "irisCurrentProfile": "現在のプロファイル",
+  "irisDataPrivacy": "データとプライバシー",
+  "irisInterface": "画面とシステム",
+  "irisBoundary": "セキュリティ · プロキシの動作に影響する設定",
   "irisHits": "最近のルール一致",
   "irisMap": "出口マップ",
   "irisDistribution": "遅延分布",

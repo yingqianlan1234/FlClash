@@ -1,4 +1,10 @@
 {
+  "irisTakeover": "连接与接管",
+  "irisCoreNetwork": "核心与网络",
+  "irisCurrentProfile": "当前配置",
+  "irisDataPrivacy": "数据与隐私",
+  "irisInterface": "界面与系统",
+  "irisBoundary": "安全边界 · 以下设置会改变代理行为",
   "irisHits": "近期规则命中",
   "irisMap": "出口地图",
   "irisDistribution": "延迟分布",
