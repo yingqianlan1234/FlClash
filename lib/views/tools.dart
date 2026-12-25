@@ -18,6 +18,7 @@ import 'config/dns.dart';
 import 'config/iris_config_canvas.dart';
 import 'config/mitm.dart';
 import 'config/network.dart';
+import 'config/on_demand.dart';
 import 'config/tailscale.dart';
 import 'connection/http_capture.dart';
 import 'connection/requests.dart';
@@ -293,8 +294,14 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       if (system.isDesktop) ...const [SystemProxyItem(), TUNItem()],
       _NetworkItem(overrides: config.tun),
       if (system.isAndroid) const _AccessItem(),
+      autoRunSwitch(),
+      ListItem.open(
+        leading: const GlyphIcon(AppGlyphs.wifi),
+        title: Text(strings.onDemand),
+        widget: const OnDemandView(),
+      ),
       const TailscaleEntry(),
-    ]);
+    ], footer: strings.autoRunDesc);
     final core = _domain('02', strings.irisCoreNetwork, [
       const _OutboundModeItem(),
       _DnsItem(overrides: config.dns),

@@ -374,28 +374,30 @@ class _OnDemandViewState extends ConsumerState<OnDemandView>
     final excludeSSIDs = ref.watch(excludeSSIDsProvider);
     final selectedItems = ref.watch(itemsProvider(key));
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          SliverSections(
-            slivers: [SliverToBoxAdapter(child: _buildPrerequisites())],
-          ),
-          SliverPadding(
-            padding: context.listInsets.page(),
-            sliver: SliverToBoxAdapter(child: _buildExcludeSsidsHeader()),
-          ),
-          _buildExcludeSsidsList(excludeSSIDs, selectedItems),
-          SliverPadding(
-            padding: context.listInsets.page().copyWith(
-              bottom: 16 + context.bottomInset,
+      body: IrisDotCanvas(
+        child: CustomScrollView(
+          slivers: [
+            SliverSections(
+              slivers: [SliverToBoxAdapter(child: _buildPrerequisites())],
             ),
-            sliver: SliverToBoxAdapter(
-              child: ListFooter(
-                text: context.appLocalizations.excludeSsidsDesc,
-                last: true,
+            SliverPadding(
+              padding: context.listInsets.page(),
+              sliver: SliverToBoxAdapter(child: _buildExcludeSsidsHeader()),
+            ),
+            _buildExcludeSsidsList(excludeSSIDs, selectedItems),
+            SliverPadding(
+              padding: context.listInsets.page().copyWith(
+                bottom: 16 + context.bottomInset,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: ListFooter(
+                  text: context.appLocalizations.excludeSsidsDesc,
+                  last: true,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       title: context.appLocalizations.onDemand,
     );

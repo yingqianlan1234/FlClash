@@ -12,7 +12,7 @@ class TailnetView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     title: context.appLocalizations.tailscale,
-    body: _TailnetBody(fromSettings),
+    body: IrisDotCanvas(child: _TailnetBody(fromSettings)),
   );
 }
 

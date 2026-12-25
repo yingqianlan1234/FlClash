@@ -194,7 +194,13 @@ void main() {
 
       if (entry.value == MitmOptionsView) {
         final capture = find.text('HTTP capture');
+        await tester.scrollUntilVisible(
+          capture,
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
         await tester.ensureVisible(capture);
+        await tester.pump();
         await tester.tap(capture);
         await tester.pumpAndSettle();
         expect(find.byType(MitmSection), findsOneWidget);

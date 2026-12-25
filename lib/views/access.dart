@@ -432,29 +432,31 @@ class _AccessViewState extends ConsumerState<AccessView>
             : null,
         iconActions: [?selectAllAction],
         menuItems: _buildMenuItems(context, accessControl),
-        body: needsInstalledAppsPermission
-            ? _buildInstalledAppsPermissionStatus()
-            : FloatingFootBar(
-                bar: _AccessStatus(
-                  accessControl: accessControl,
-                  installedPackageNames: {
-                    for (final package in packages) package.packageName,
-                  },
-                  onAuthorize: _installedAppsPermissionGranted
-                      ? null
-                      : _handleGrantInstalledAppsPermission,
-                  onEnable: () =>
-                      _update((state) => state.copyWith(enable: true)),
-                ),
-                body: DisabledMask(
-                  status: !accessControl.enable,
-                  child: _buildContent(
-                    packages: viewPackages,
-                    indices: indices,
-                    isSearching: query.isNotEmpty,
+        body: IrisDotCanvas(
+          child: needsInstalledAppsPermission
+              ? _buildInstalledAppsPermissionStatus()
+              : FloatingFootBar(
+                  bar: _AccessStatus(
+                    accessControl: accessControl,
+                    installedPackageNames: {
+                      for (final package in packages) package.packageName,
+                    },
+                    onAuthorize: _installedAppsPermissionGranted
+                        ? null
+                        : _handleGrantInstalledAppsPermission,
+                    onEnable: () =>
+                        _update((state) => state.copyWith(enable: true)),
+                  ),
+                  body: DisabledMask(
+                    status: !accessControl.enable,
+                    child: _buildContent(
+                      packages: viewPackages,
+                      indices: indices,
+                      isSearching: query.isNotEmpty,
+                    ),
                   ),
                 ),
-              ),
+        ),
       ),
     );
   }

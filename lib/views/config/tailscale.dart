@@ -13,6 +13,7 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'iris_config_canvas.dart';
 import 'tailscale_devices.dart';
 
 part 'tailscale_inbound.dart';
@@ -110,8 +111,7 @@ class TailscaleView extends StatelessWidget {
     final l = context.appLocalizations;
     return Scaffold(
       title: l.tailnetSettings,
-      body: SectionsView(
-        bottom: context.listInsets.margin,
+      body: IrisConfigCanvas(
         children: [
           Consumer(
             builder: (context, ref, _) {

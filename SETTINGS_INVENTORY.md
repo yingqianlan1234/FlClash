@@ -6,74 +6,74 @@
 
 | 序号 | 域 | 旧入口 | 字段或操作 | 生效 | 期次 | 状态 |
 |---|---|---|---|---|---|---|
-| 001 | 01 | 网络接管 → 网络 → Android VPN | `enable` | R | 四 | 待迁 |
-| 002 | 01 | 网络接管 → 网络 → Android VPN | `systemProxy` | R | 四 | 待迁 |
-| 003 | 01 | 网络接管 → 网络 → Android VPN | `bypassDomain` | R | 四 | 待迁 |
-| 004 | 01 | 网络接管 → 网络 → Android VPN | `allowBypass` | R | 四 | 待迁 |
-| 005 | 01 | 网络接管 → 网络 → Android VPN | `inet4Address` | R | 四 | 待迁 |
-| 006 | 01 | 网络接管 → 网络 → Android VPN | `ipv6` | R | 四 | 待迁 |
-| 007 | 01 | 网络接管 → 网络 → Android VPN | `inet6Address` | R | 四 | 待迁 |
-| 008 | 01 | 网络接管 → 网络 → Android VPN | `dnsHijacking` | R | 四 | 待迁 |
-| 009 | 01 | 网络接管 → 访问控制 | `enable` | R | 四 | 待迁 |
-| 010 | 01 | 网络接管 → 访问控制 | `mode` | R | 四 | 待迁 |
-| 011 | 01 | 网络接管 → 访问控制 | `acceptList` | R | 四 | 待迁 |
-| 012 | 01 | 网络接管 → 访问控制 | `rejectList` | R | 四 | 待迁 |
-| 013 | 01 | 网络接管 → 访问控制 | `sort` | F | 四 | 待迁 |
-| 014 | 01 | 网络接管 → 访问控制 | `isFilterSystemApp` | F | 四 | 待迁 |
-| 015 | 01 | 网络接管 → 访问控制 | `isFilterNonInternetApp` | F | 四 | 待迁 |
-| 016 | 01 | 网络接管 → 网络 → 桌面系统代理 / 托盘 | `systemProxy` | F | 四 | 待迁 |
-| 017 | 01 | 网络接管 → 网络 → 桌面系统代理 | `pacMode` | F | 四 | 待迁 |
-| 018 | 01 | 网络接管 → 网络 → 桌面系统代理 | `pacScript` | F | 四 | 待迁 |
-| 019 | 01 | 网络接管 → 网络 → 桌面系统代理 | `bypassDomain` | F | 四 | 待迁 |
-| 020 | 01 | 网络接管 → 网络 → 桌面系统代理 | `Windows回环` | F | 四 | 待迁 |
-| 021 | 01 | 网络接管 → 网络 → 桌面 / 托盘 | `TUN.enable` | U | 四 | 待迁 |
-| 022 | 01 | 网络接管 → 网络 → TUN | `bypassPrivateRoute` | A/R | 四 | 待迁 |
-| 023 | 01 | 网络接管 → 网络 → TUN（Android） | `mtu` | R | 四 | 待迁 |
-| 024 | 01 | 网络接管 → 网络 → TUN（Android） | `congestionController` | R | 四 | 待迁 |
-| 025 | 01 | 网络接管 → 网络 → TUN（Android） | `routeAddress` | R | 四 | 待迁 |
-| 026 | 01 | 网络接管 → 网络 → TUN（Android） | `routeExcludeAddress` | R | 四 | 待迁 |
-| 027 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `tunOverrideKeys` | A | 四 | 待迁 |
-| 028 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `mtu` | A | 四 | 待迁 |
-| 029 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `congestion-controller` | A | 四 | 待迁 |
-| 030 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `strict-route` | A | 四 | 待迁 |
-| 031 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `route-address` | A | 四 | 待迁 |
-| 032 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `route-exclude-address` | A | 四 | 待迁 |
-| 033 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `dns-hijack` | A | 四 | 待迁 |
-| 034 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `udp-timeout` | A | 四 | 待迁 |
-| 035 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `disable-icmp-forwarding` | A | 四 | 待迁 |
-| 036 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `include-interface` | A | 四 | 待迁 |
-| 037 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `exclude-interface` | A | 四 | 待迁 |
-| 038 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `include-uid` | A | 四 | 待迁 |
-| 039 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `exclude-uid` | A | 四 | 待迁 |
-| 040 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `exclude-src-port` | A | 四 | 待迁 |
-| 041 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `exclude-dst-port` | A | 四 | 待迁 |
-| 042 | 01 | 网络接管 → 通用 → 启动与后台 | `autoRun` | F | 四 | 待迁 |
-| 043 | 01 | 网络接管 → 通用 → 启动与后台 | `按需连接.excludeSSIDs` | F | 四 | 待迁 |
-| 044 | 01 | 网络接管 → 通用 → 启动与后台 | `电池优化` | F | 四 | 待迁 |
-| 045 | 01 | 网络接管 → 通用 → 启动与后台 | `位置权限` | F | 四 | 待迁 |
-| 046 | 01 | 高级 → Tailscale | `enable` | A | 四 | 待迁 |
-| 047 | 01 | 高级 → Tailscale | `hostname` | A | 四 | 待迁 |
-| 048 | 01 | 高级 → Tailscale | `authKey` | A | 四 | 待迁 |
-| 049 | 01 | 高级 → Tailscale | `controlUrl` | A | 四 | 待迁 |
-| 050 | 01 | 高级 → Tailscale | `ephemeral` | A | 四 | 待迁 |
-| 051 | 01 | 高级 → Tailscale | `acceptRoutes` | A | 四 | 待迁 |
-| 052 | 01 | 高级 → Tailscale | `exitNode` | A | 四 | 待迁 |
-| 053 | 01 | 高级 → Tailscale | `exitNodeAllowLanAccess` | A | 四 | 待迁 |
-| 054 | 01 | 高级 → Tailscale | `inbound.tcp` | A | 四 | 待迁 |
-| 055 | 01 | 高级 → Tailscale | `inbound.udp` | A | 四 | 待迁 |
-| 056 | 01 | 高级 → Tailscale | `登录` | F | 四 | 待迁 |
-| 057 | 01 | 高级 → Tailscale | `登出` | F | 四 | 待迁 |
-| 058 | 01 | 高级 → Tailscale | `重新连接` | F | 四 | 待迁 |
-| 059 | 01 | 高级 → Tailscale | `设备列表` | F | 四 | 待迁 |
-| 060 | 01 | 高级 → Tailscale → 网络代理 | `tailscaleDialerProxy` | A* | 四 | 待迁 |
-| 061 | 01 | 网络接管 → 访问控制 → 操作 | `智能选择` | R | 四 | 待迁 |
-| 062 | 01 | 网络接管 → 访问控制 → 操作 | `剪贴板导入` | R | 四 | 待迁 |
-| 063 | 01 | 网络接管 → 访问控制 → 操作 | `授权` | F | 四 | 待迁 |
-| 064 | 01 | 网络接管 → 访问控制 → 操作 | `剪贴板导出` | F | 四 | 待迁 |
-| 065 | 01 | 桌面托盘 | `显示窗口` | F | 四 | 待迁 |
-| 066 | 01 | 桌面托盘 | `启动停止` | F | 四 | 待迁 |
-| 067 | 01 | 桌面托盘 | `复制环境变量` | F | 四 | 待迁 |
-| 068 | 01 | 桌面托盘 | `退出` | F | 四 | 待迁 |
+| 001 | 01 | 网络接管 → 网络 → Android VPN | `enable` | R | 四 | 已迁 |
+| 002 | 01 | 网络接管 → 网络 → Android VPN | `systemProxy` | R | 四 | 已迁 |
+| 003 | 01 | 网络接管 → 网络 → Android VPN | `bypassDomain` | R | 四 | 已迁 |
+| 004 | 01 | 网络接管 → 网络 → Android VPN | `allowBypass` | R | 四 | 已迁 |
+| 005 | 01 | 网络接管 → 网络 → Android VPN | `inet4Address` | R | 四 | 已迁 |
+| 006 | 01 | 网络接管 → 网络 → Android VPN | `ipv6` | R | 四 | 已迁 |
+| 007 | 01 | 网络接管 → 网络 → Android VPN | `inet6Address` | R | 四 | 已迁 |
+| 008 | 01 | 网络接管 → 网络 → Android VPN | `dnsHijacking` | R | 四 | 已迁 |
+| 009 | 01 | 网络接管 → 访问控制 | `enable` | R | 四 | 已迁 |
+| 010 | 01 | 网络接管 → 访问控制 | `mode` | R | 四 | 已迁 |
+| 011 | 01 | 网络接管 → 访问控制 | `acceptList` | R | 四 | 已迁 |
+| 012 | 01 | 网络接管 → 访问控制 | `rejectList` | R | 四 | 已迁 |
+| 013 | 01 | 网络接管 → 访问控制 | `sort` | F | 四 | 已迁 |
+| 014 | 01 | 网络接管 → 访问控制 | `isFilterSystemApp` | F | 四 | 已迁 |
+| 015 | 01 | 网络接管 → 访问控制 | `isFilterNonInternetApp` | F | 四 | 已迁 |
+| 016 | 01 | 网络接管 → 网络 → 桌面系统代理 / 托盘 | `systemProxy` | F | 四 | 已迁 |
+| 017 | 01 | 网络接管 → 网络 → 桌面系统代理 | `pacMode` | F | 四 | 已迁 |
+| 018 | 01 | 网络接管 → 网络 → 桌面系统代理 | `pacScript` | F | 四 | 已迁 |
+| 019 | 01 | 网络接管 → 网络 → 桌面系统代理 | `bypassDomain` | F | 四 | 已迁 |
+| 020 | 01 | 网络接管 → 网络 → 桌面系统代理 | `Windows回环` | F | 四 | 已迁 |
+| 021 | 01 | 网络接管 → 网络 → 桌面 / 托盘 | `TUN.enable` | U | 四 | 已迁 |
+| 022 | 01 | 网络接管 → 网络 → TUN | `bypassPrivateRoute` | A/R | 四 | 已迁 |
+| 023 | 01 | 网络接管 → 网络 → TUN（Android） | `mtu` | R | 四 | 已迁 |
+| 024 | 01 | 网络接管 → 网络 → TUN（Android） | `congestionController` | R | 四 | 已迁 |
+| 025 | 01 | 网络接管 → 网络 → TUN（Android） | `routeAddress` | R | 四 | 已迁 |
+| 026 | 01 | 网络接管 → 网络 → TUN（Android） | `routeExcludeAddress` | R | 四 | 已迁 |
+| 027 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `tunOverrideKeys` | A | 四 | 已迁 |
+| 028 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `mtu` | A | 四 | 已迁 |
+| 029 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `congestion-controller` | A | 四 | 已迁 |
+| 030 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `strict-route` | A | 四 | 已迁 |
+| 031 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `route-address` | A | 四 | 已迁 |
+| 032 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `route-exclude-address` | A | 四 | 已迁 |
+| 033 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `dns-hijack` | A | 四 | 已迁 |
+| 034 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `udp-timeout` | A | 四 | 已迁 |
+| 035 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `disable-icmp-forwarding` | A | 四 | 已迁 |
+| 036 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `include-interface` | A | 四 | 已迁 |
+| 037 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `exclude-interface` | A | 四 | 已迁 |
+| 038 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `include-uid` | A | 四 | 已迁 |
+| 039 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `exclude-uid` | A | 四 | 已迁 |
+| 040 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `exclude-src-port` | A | 四 | 已迁 |
+| 041 | 01 | 网络接管 → 网络 → 桌面TUN覆盖 | `exclude-dst-port` | A | 四 | 已迁 |
+| 042 | 01 | 网络接管 → 通用 → 启动与后台 | `autoRun` | F | 四 | 已迁 |
+| 043 | 01 | 网络接管 → 通用 → 启动与后台 | `按需连接.excludeSSIDs` | F | 四 | 已迁 |
+| 044 | 01 | 网络接管 → 通用 → 启动与后台 | `电池优化` | F | 四 | 已迁 |
+| 045 | 01 | 网络接管 → 通用 → 启动与后台 | `位置权限` | F | 四 | 已迁 |
+| 046 | 01 | 高级 → Tailscale | `enable` | A | 四 | 已迁 |
+| 047 | 01 | 高级 → Tailscale | `hostname` | A | 四 | 已迁 |
+| 048 | 01 | 高级 → Tailscale | `authKey` | A | 四 | 已迁 |
+| 049 | 01 | 高级 → Tailscale | `controlUrl` | A | 四 | 已迁 |
+| 050 | 01 | 高级 → Tailscale | `ephemeral` | A | 四 | 已迁 |
+| 051 | 01 | 高级 → Tailscale | `acceptRoutes` | A | 四 | 已迁 |
+| 052 | 01 | 高级 → Tailscale | `exitNode` | A | 四 | 已迁 |
+| 053 | 01 | 高级 → Tailscale | `exitNodeAllowLanAccess` | A | 四 | 已迁 |
+| 054 | 01 | 高级 → Tailscale | `inbound.tcp` | A | 四 | 已迁 |
+| 055 | 01 | 高级 → Tailscale | `inbound.udp` | A | 四 | 已迁 |
+| 056 | 01 | 高级 → Tailscale | `登录` | F | 四 | 已迁 |
+| 057 | 01 | 高级 → Tailscale | `登出` | F | 四 | 已迁 |
+| 058 | 01 | 高级 → Tailscale | `重新连接` | F | 四 | 已迁 |
+| 059 | 01 | 高级 → Tailscale | `设备列表` | F | 四 | 已迁 |
+| 060 | 01 | 高级 → Tailscale → 网络代理 | `tailscaleDialerProxy` | A* | 四 | 已迁 |
+| 061 | 01 | 网络接管 → 访问控制 → 操作 | `智能选择` | R | 四 | 已迁 |
+| 062 | 01 | 网络接管 → 访问控制 → 操作 | `剪贴板导入` | R | 四 | 已迁 |
+| 063 | 01 | 网络接管 → 访问控制 → 操作 | `授权` | F | 四 | 已迁 |
+| 064 | 01 | 网络接管 → 访问控制 → 操作 | `剪贴板导出` | F | 四 | 已迁 |
+| 065 | 01 | 桌面托盘 | `显示窗口` | F | 四 | 保留旧入口 |
+| 066 | 01 | 桌面托盘 | `启动停止` | F | 四 | 保留旧入口 |
+| 067 | 01 | 桌面托盘 | `复制环境变量` | F | 四 | 保留旧入口 |
+| 068 | 01 | 桌面托盘 | `退出` | F | 四 | 保留旧入口 |
 | 069 | 02 | 网络接管 → 网络 → 出站/选项 | `interfaceNameMode` | A | 四 | 已迁 |
 | 070 | 02 | 网络接管 → 网络 → 出站/选项 | `interfaceName` | A | 四 | 已迁 |
 | 071 | 02 | 网络接管 → 网络 → 出站/选项 | `disableKeepAlive` | A | 四 | 已迁 |

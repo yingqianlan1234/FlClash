@@ -7,7 +7,6 @@ import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/views/config/network.dart';
-import 'package:fl_clash/views/config/on_demand.dart';
 import 'package:fl_clash/views/config/override.dart';
 import 'package:fl_clash/views/config/user_agents.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -287,6 +286,12 @@ ConfigToggleItem logCaptureSwitch() => _appSettingToggle(
   update: (state, value) => state.copyWith(openLogs: value),
 );
 
+ConfigToggleItem autoRunSwitch() => _appSettingToggle(
+  title: (l) => l.autoRun,
+  select: (state) => state.autoRun,
+  update: (state, value) => state.copyWith(autoRun: value),
+);
+
 List<Widget> launchItems() => [
   if (system.isDesktop || system.isAndroid)
     _appSettingToggle(
@@ -338,22 +343,6 @@ List<Widget> trayItems() => [
 
 class GeneralView extends ConsumerWidget {
   const GeneralView({super.key});
-
-  List<Widget> _startupItems(AppLocalizations appLocalizations) {
-    return [
-      ...launchItems(),
-      _appSettingToggle(
-        title: (l) => l.autoRun,
-        select: (state) => state.autoRun,
-        update: (state, value) => state.copyWith(autoRun: value),
-      ),
-      ListItem.open(
-        title: Text(appLocalizations.onDemand),
-        widget: const OnDemandView(),
-      ),
-      ...backgroundItems(),
-    ];
-  }
 
   List<Widget> _inboundItems({
     required bool authentication,
@@ -449,11 +438,6 @@ class GeneralView extends ConsumerWidget {
       title: appLocalizations.general,
       body: IrisConfigCanvas(
         children: [
-          generateSection(
-            title: appLocalizations.startupAndBackground,
-            items: _startupItems(appLocalizations),
-            footer: appLocalizations.autoRunDesc,
-          ),
           generateSection(
             title: appLocalizations.requests,
             items: _requestItems(),

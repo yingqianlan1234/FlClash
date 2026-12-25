@@ -10,6 +10,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/mitm.dart';
+import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/views/config/override.dart';
 import 'package:fl_clash/views/config/tun.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -603,24 +604,16 @@ class SystemProxySection extends ConsumerWidget {
   }
 }
 
-class NetworkOptionsSection extends ConsumerWidget {
+class NetworkOptionsSection extends StatelessWidget {
   const NetworkOptionsSection({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isCustomInterfaceName = ref.watch(
-      patchClashConfigProvider.select(
-        (state) => state.interfaceNameMode == InterfaceNameMode.custom,
-      ),
-    );
+  Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     return generateSection(
       title: appLocalizations.options,
-      items: networkOptionsItems(
-        isDesktop: system.isDesktop,
-        isCustomInterfaceName: isCustomInterfaceName,
-      ),
-      footer: system.isDesktop ? appLocalizations.tunDesc : null,
+      items: const [TUNItem()],
+      footer: appLocalizations.tunDesc,
     );
   }
 }
@@ -630,22 +623,17 @@ class NetworkListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SectionsView(
+    return IrisConfigCanvas(
       children: [
         if (system.isAndroid) const VpnSections(),
-        if (system.isDesktop) const SystemProxySection(),
-        const NetworkOptionsSection(),
+        if (system.isDesktop) ...const [
+          SystemProxySection(),
+          NetworkOptionsSection(),
+        ],
         TunSection(
           isDesktop: system.isDesktop,
           isLinux: system.isLinux,
           isWindows: system.isWindows,
-        ),
-        generateSection(
-          title: context.appLocalizations.outbound,
-          items: outboundItems(
-            isDesktop: system.isDesktop,
-            isLinux: system.isLinux,
-          ),
         ),
       ],
     );
