@@ -747,10 +747,10 @@ void main() {
     await openMenu(tester);
 
     expect(find.text(currentAppLocalizations.httpCapture), findsNothing);
-    expect(
-      find.text('${currentAppLocalizations.closeActiveConnections} (0)'),
-      findsOneWidget,
-    );
+    final label = currentAppLocalizations.closeActiveConnections;
+    expect(find.text(label), findsOneWidget);
+    final menu = tester.widget<PopupMenu>(find.byType(PopupMenu));
+    expect(menu.items.single.onPressed, isNull);
     expect(find.byGlyph(AppGlyphs.block), findsNothing);
 
     await teardownView(tester);
