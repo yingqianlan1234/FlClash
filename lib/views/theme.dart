@@ -13,6 +13,8 @@ import 'font_family.dart';
 import 'theme_preview.dart';
 import 'theme_text_scale.dart';
 
+final _floatingBar = appSettingProvider.select((s) => s.floatingNavigationBar);
+
 class ThemeView extends StatelessWidget {
   const ThemeView({super.key});
 
@@ -60,21 +62,18 @@ class _ThemeModeItem extends ConsumerWidget {
     final themeMode = ref.watch(
       themeSettingProvider.select((state) => state.themeMode),
     );
-    final floatingBar = ref.watch(themeFloatingBarProvider);
-    final liquidGlass = ref.watch(themeLiquidGlassProvider);
+    final floatingBar = ref.watch(_floatingBar);
     final light = MiniScreen(
       colorScheme: irisScheme(
         ref.watch(genColorSchemeProvider(Brightness.light)),
       ),
       floatingBar: floatingBar,
-      liquidGlass: liquidGlass,
     );
     final dark = MiniScreen(
       colorScheme: irisScheme(
         ref.watch(genColorSchemeProvider(Brightness.dark)),
       ),
       floatingBar: floatingBar,
-      liquidGlass: liquidGlass,
     );
     return PreviewChoiceGroup<ThemeMode>(
       info: Info(label: appLocalizations.themeMode, glyph: AppGlyphs.sun),
@@ -116,8 +115,7 @@ class _PureBlackItem extends ConsumerWidget {
     final pureBlack = ref.watch(
       themeSettingProvider.select((state) => state.pureBlack),
     );
-    final floatingBar = ref.watch(themeFloatingBarProvider);
-    final liquidGlass = ref.watch(themeLiquidGlassProvider);
+    final floatingBar = ref.watch(_floatingBar);
     Widget preview(bool pureBlack) => MiniScreenThumb(
       screen: MiniScreen(
         colorScheme: irisScheme(
@@ -126,7 +124,6 @@ class _PureBlackItem extends ConsumerWidget {
           ),
         ),
         floatingBar: floatingBar,
-        liquidGlass: liquidGlass,
       ),
     );
     return PreviewChoiceGroup<bool>(
@@ -162,8 +159,7 @@ class _NavigationBarItem extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
-    final floatingBar = ref.watch(themeFloatingBarProvider);
-    final liquidGlass = ref.watch(themeLiquidGlassProvider);
+    final floatingBar = ref.watch(_floatingBar);
     final colorScheme = context.colorScheme;
     return PreviewChoiceGroup<bool>(
       info: Info(
@@ -176,11 +172,7 @@ class _NavigationBarItem extends ConsumerWidget {
           value: true,
           label: appLocalizations.floating,
           pictogram: MiniScreenThumb(
-            screen: MiniScreen(
-              colorScheme: colorScheme,
-              floatingBar: true,
-              liquidGlass: liquidGlass,
-            ),
+            screen: MiniScreen(colorScheme: colorScheme, floatingBar: true),
           ),
         ),
         PreviewChoice(
@@ -209,14 +201,13 @@ class _TabAnimationItem extends ConsumerWidget {
     final tabAnimation = ref.watch(
       appSettingProvider.select((state) => state.tabAnimation),
     );
-    final floatingBar = ref.watch(themeFloatingBarProvider);
-    final liquidGlass = ref.watch(themeLiquidGlassProvider);
+    final floatingBar = ref.watch(_floatingBar);
     final colorScheme = context.colorScheme;
     Widget switching(TabAnimation tabAnimation) => MiniScreenThumb(
       screen: MiniScreen(
         colorScheme: colorScheme,
         floatingBar: floatingBar,
-        liquidGlass: liquidGlass,
+
         selected: 1,
         previous: 0,
         progress: 0.55,
@@ -257,8 +248,6 @@ class _LiquidGlassItem extends ConsumerWidget {
       themeSettingProvider.select((state) => state.liquidGlass),
     );
     final colorScheme = context.colorScheme;
-    // Floating either way, as a docked bar stays a fill, over the list page,
-    // whose rows run on under the bar where glass shows them.
     Widget preview(bool liquidGlass) => MiniScreenThumb(
       screen: MiniScreen(
         colorScheme: colorScheme,

@@ -35,9 +35,7 @@ class ThemeSummary extends ConsumerWidget {
       width: floating ? 21 : 26,
       height: 6,
       decoration: ShapeDecoration(
-        shape: floating
-            ? AppShape.full
-            : AppShape.vertical(bottom: AppCorner.xs),
+        shape: floating ? AppShape.xs : AppShape.vertical(bottom: AppCorner.xs),
         color: colors.surface,
       ),
       child: Row(

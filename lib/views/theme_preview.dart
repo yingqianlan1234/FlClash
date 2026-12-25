@@ -145,7 +145,9 @@ class _ThemeLivePreviewState extends ConsumerState<ThemeLivePreview>
     }
     final tabAnimation = ref.read(appSettingProvider).tabAnimation;
     final fade = tabAnimation == TabAnimation.fade;
-    _slide.duration = fade ? IrisMotion.page : kTabScrollDuration;
+    _slide.duration = context.motionDuration(
+      fade ? IrisMotion.page : kTabScrollDuration,
+    );
     _slideCurve.curve = fade ? IrisMotion.enter : Curves.easeOut;
     setState(() {
       _previous = _selected;
@@ -183,11 +185,6 @@ class _ThemeLivePreviewState extends ConsumerState<ThemeLivePreview>
     final tabAnimation = ref.watch(
       appSettingProvider.select((state) => state.tabAnimation),
     );
-    final liquidGlass = ref.watch(
-      themeSettingProvider.select(
-        (state) => state.liquidGlass != LiquidGlassMode.none,
-      ),
-    );
     return ThemeSummary(
       colorScheme: colorScheme,
       floating: floatingBar,
@@ -201,16 +198,15 @@ class _ThemeLivePreviewState extends ConsumerState<ThemeLivePreview>
           ),
           child: TweenAnimationBuilder<ColorScheme>(
             tween: _ColorSchemeTween(end: colorScheme),
-            duration: _duration,
+            duration: context.motionDuration(_duration),
             builder: (_, colorScheme, _) => AnimatedSwitcher(
-              duration: _duration,
+              duration: context.motionDuration(_duration),
               child: AnimatedBuilder(
-                key: ValueKey((floatingBar, liquidGlass)),
+                key: ValueKey(floatingBar),
                 animation: _slideCurve,
                 builder: (_, _) => MiniScreen(
                   colorScheme: colorScheme,
                   floatingBar: floatingBar,
-                  liquidGlass: liquidGlass,
                   selected: _selected,
                   previous: _previous,
                   progress: _previous == null ? 1 : _slideCurve.value,
@@ -250,8 +246,6 @@ class MiniScreen extends StatelessWidget {
   final ColorScheme colorScheme;
   final bool floatingBar;
 
-  /// Draws a floating bar as glass; a docked one stays a fill, as the app's
-  /// does.
   final bool liquidGlass;
 
   final int selected;
@@ -384,8 +378,6 @@ class _MiniScreenPainter extends CustomPainter {
   final double progress;
   final TabAnimation tabAnimation;
 
-  bool get _glass => floatingBar && liquidGlass;
-
   static _MiniPage _pageOf(int index) =>
       _MiniPage.values[index % _MiniPage.values.length];
 
@@ -423,10 +415,9 @@ class _MiniScreenPainter extends CustomPainter {
       blurRadius: unit,
       offset: Offset(0, unit * 0.3),
     );
-    if (_glass) {
-      _paintGlassBar(canvas, geometry, shadow);
-    } else if (floatingBar) {
-      _fill(canvas, geometry.bar, dock, AppShape.full, shadows: [shadow]);
+    if (liquidGlass) _paintGlassPanel(canvas, geometry, shadow);
+    if (floatingBar) {
+      _fill(canvas, geometry.bar, dock, AppShape.xs, shadows: [shadow]);
     } else {
       canvas.drawRect(geometry.bar, Paint()..color = dock);
     }
@@ -474,12 +465,14 @@ class _MiniScreenPainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// The page frosted under a tint, ringed with light and casting its shadow
-  /// only outside, after what [LiquidGlass] does at full size.
-  void _paintGlassBar(Canvas canvas, _MiniGeometry geometry, BoxShadow shadow) {
-    final bar = geometry.bar;
+  void _paintGlassPanel(
+    Canvas canvas,
+    _MiniGeometry geometry,
+    BoxShadow shadow,
+  ) {
     final unit = geometry.unit;
-    final path = AppShape.full.getOuterPath(bar);
+    final bar = geometry.bar.shift(Offset(0, -4 * unit));
+    final path = AppShape.xs.getOuterPath(bar);
     final style = LiquidGlassStyle.pill(colorScheme);
     canvas
       ..save()
@@ -489,7 +482,7 @@ class _MiniScreenPainter extends CustomPainter {
           ..addRect(bar.inflate(unit * 3))
           ..addPath(path, Offset.zero),
       );
-    AppShape.full.paintInterior(
+    AppShape.xs.paintInterior(
       canvas,
       bar.shift(shadow.offset),
       shadow.toPaint(),
@@ -509,7 +502,7 @@ class _MiniScreenPainter extends CustomPainter {
     canvas
       ..drawPath(path, Paint()..color = style.tint)
       ..drawPath(
-        AppShape.full.getOuterPath(bar.deflate(rimWidth / 2)),
+        AppShape.xs.getOuterPath(bar.deflate(rimWidth / 2)),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = rimWidth
@@ -564,30 +557,18 @@ class _MiniScreenPainter extends CustomPainter {
 
   void _paintDestinations(Canvas canvas, Rect bar, double unit) {
     final cell = bar.width / MiniScreen.destinationCount;
-    final dark = colorScheme.brightness == Brightness.dark;
-    final indicator = _glass
-        ? colorScheme.onSurface.withValues(alpha: dark ? 0.14 : 0.08)
-        : SurfaceLevel.floatingOf(colorScheme).next.colorOf(colorScheme);
     for (var i = 0; i < MiniScreen.destinationCount; i++) {
       final center = Offset(bar.left + cell * i + cell / 2, bar.center.dy);
       final icon = center.translate(0, -unit * 0.4);
       final isSelected = i == selected;
       if (isSelected) {
-        _fill(
-          canvas,
-          floatingBar
-              ? Rect.fromCenter(
-                  center: center,
-                  width: cell - unit * 0.5,
-                  height: bar.height - unit * 0.5,
-                )
-              : Rect.fromCenter(
-                  center: icon,
-                  width: unit * 2.8,
-                  height: unit * 1.5,
-                ),
-          indicator,
-          AppShape.full,
+        canvas.drawRect(
+          Rect.fromCenter(
+            center: Offset(center.dx, bar.top + unit * .2),
+            width: cell * .4,
+            height: unit * .2,
+          ),
+          Paint()..color = colorScheme.onSurface,
         );
       }
       final ink = isSelected

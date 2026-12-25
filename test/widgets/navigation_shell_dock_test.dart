@@ -1,9 +1,11 @@
+import 'package:fl_clash/common/app_update.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/pages/home.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/iris_bottom_bar.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -62,12 +64,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final dock = find.byType(FloatingNavigationBar);
+    final dock = find.byType(IrisBottomBar);
     final element = tester.element(dock);
     final bounds = tester.getRect(dock);
     expect(bounds.center.dx, size.width / 2);
     expect(bounds.bottom, size.height - 24);
-    expect(bounds.height, NavigationDock.heightOf(element));
+    expect(bounds.height, IrisBottomBar.heightOf(element));
     final top = tester.getRect(find.byType(AppBar)).bottom;
     for (final label in [PageLabel.dashboard, PageLabel.tools]) {
       final first = find.byKey(ValueKey('${label.name}-0'));
@@ -88,7 +90,38 @@ void main() {
         expect(hits, isEmpty);
       }
     }
-    expect(tester.widget<FloatingNavigationBar>(dock).selectedIndex, 1);
+    expect(tester.widget<IrisBottomBar>(dock).selectedIndex, 1);
+    final alert = find.byKey(const ValueKey('iris-navigation-alert'));
+    final ink = find.byKey(const ValueKey('iris-navigation-ink'));
+    final tools = find.byKey(const ValueKey('iris-nav-tools'));
+    expect(tester.widget<Semantics>(tools).properties.selected, isTrue);
+    expect(alert, findsNothing);
+    final update = container.read(appUpdateStateProvider.notifier);
+    update.value = const UpdateReady('v1', '');
+    await tester.pump();
+    expect(alert, findsOneWidget);
+    expect(tester.widget<Semantics>(tools).properties.hint, isNotEmpty);
+    update.value = const UpdateIdle();
+    container
+        .read(patchClashConfigProvider.notifier)
+        .update((s) => s.copyWith(allowLan: true));
+    await tester.pump();
+    expect(alert, findsOneWidget);
+    final right = tester.getCenter(ink).dx;
+    await tester.dragFrom(
+      tester.getCenter(tools),
+      Offset(-bounds.width / 2, 0),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(tester.getCenter(ink).dx, lessThan(right));
+    await tester.pumpAndSettle();
+    expect(container.read(shownPageLabelProvider), PageLabel.dashboard);
+    expect(
+      tester.getCenter(ink).dx,
+      closeTo(bounds.left + bounds.width / 4, .1),
+    );
+    expect(tester.widget<Semantics>(tools).properties.selected, isFalse);
     expect(tester.takeException(), isNull);
   });
 }

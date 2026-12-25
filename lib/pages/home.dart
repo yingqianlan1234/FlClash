@@ -6,7 +6,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/app_manager.dart';
 import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/providers/providers.dart';
-import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/iris_bottom_bar.dart';
 import 'package:fl_clash/views/iris_motion.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
@@ -79,6 +79,26 @@ class _HomeShell extends ConsumerWidget {
     final floating = ref.watch(
       appSettingProvider.select((state) => state.floatingNavigationBar),
     );
+    Widget bar(bool floating) => _NavigationPadding(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          floating ? 12 : 0,
+          0,
+          floating ? 12 : 0,
+          floating
+              ? IrisBottomBar.marginOf(context)
+              : MediaQuery.paddingOf(context).bottom,
+        ),
+        child: IrisBottomBar(
+          items: navigationItems,
+          selectedIndex: state.currentIndex,
+          floating: floating,
+          onSelected: (index) =>
+              _handleToPage(navigationItems[index].label, ref),
+        ),
+      ),
+    );
+
     return Surface(
       color: SurfaceLevel.page.colorOf(context.colorScheme),
       child: Column(
@@ -91,7 +111,7 @@ class _HomeShell extends ConsumerWidget {
                     policy: PageTraversalPolicy(),
                     child: BottomInsetScope(
                       inset: showBar && floating
-                          ? NavigationDock.insetOf(context)
+                          ? IrisBottomBar.insetOf(context)
                           : 0,
                       child: _BodyPadding(hasBottomBar: showBar, child: child),
                     ),
@@ -103,23 +123,7 @@ class _HomeShell extends ConsumerWidget {
                   bottom: 0,
                   child: AnimatedVisibility.bottomNavigation(
                     visible: showBar && floating,
-                    child: BarItemPresence.held(
-                      child: _NavigationPadding(
-                        child: NavigationDock(
-                          destinations: [
-                            for (final item in navigationItems)
-                              NavigationDockDestination(
-                                glyph: item.glyph,
-                                label: item.label.label,
-                              ),
-                          ],
-                          selectedIndex: state.currentIndex,
-                          onSelected: (index) {
-                            _handleToPage(navigationItems[index].label, ref);
-                          },
-                        ),
-                      ),
-                    ),
+                    child: BarItemPresence.held(child: bar(true)),
                   ),
                 ),
               ],
@@ -127,28 +131,7 @@ class _HomeShell extends ConsumerWidget {
           ),
           AnimatedVisibility.bottomNavigation(
             visible: showBar && !floating,
-            child: _NavigationPadding(
-              child: IrisRail(
-                index: state.currentIndex,
-                count: navigationItems.length,
-                child: NavigationBar(
-                  destinations: [
-                    for (final (index, item) in navigationItems.indexed)
-                      NavigationDestination(
-                        icon: AnimatedGlyph(
-                          glyph: item.glyph,
-                          filled: index == state.currentIndex,
-                        ),
-                        label: item.label.label,
-                      ),
-                  ],
-                  selectedIndex: state.currentIndex,
-                  onDestinationSelected: (index) {
-                    _handleToPage(navigationItems[index].label, ref);
-                  },
-                ),
-              ),
-            ),
+            child: bar(false),
           ),
         ],
       ),
