@@ -65,6 +65,23 @@ class GroupSign extends ConsumerWidget {
     );
   }
 
+  String _health(WidgetRef ref) {
+    final url = ref.watch(realTestUrlProvider(group.testUrl));
+    return ref.watch(
+      delayDataSourceProvider.select(
+        (m) => group.all
+            .map(
+              (p) => switch (m[url]?[p.name]) {
+                null || 0 => '?',
+                < 0 => '-',
+                _ => '+',
+              },
+            )
+            .join(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.appLocalizations;
@@ -80,20 +97,7 @@ class GroupSign extends ConsumerWidget {
     final delay = ref.watch(
       delayProvider(proxyName: exit, testUrl: group.testUrl),
     );
-    final url = ref.watch(realTestUrlProvider(group.testUrl));
-    final health = ref.watch(
-      delayDataSourceProvider.select(
-        (m) => group.all
-            .map(
-              (p) => switch (m[url]?[p.name]) {
-                null || 0 => '?',
-                < 0 => '-',
-                _ => '+',
-              },
-            )
-            .join(),
-      ),
-    );
+    final health = _health(ref);
     final chain = _chain(member, exit);
     final large = MediaQuery.textScalerOf(context).scale(16) > 20;
     final small = AppTextStyle.caption1

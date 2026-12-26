@@ -289,19 +289,7 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
                       railOffset: _jump * 110.0,
                       onTap: () {
                         if (!wide) {
-                          final render = ctx.findRenderObject()! as RenderBox;
-                          _origin =
-                              render.localToGlobal(
-                                Offset.zero,
-                                ancestor: context.findRenderObject(),
-                              ) &
-                              render.size;
-                          _origin = _origin!.shift(
-                            Offset(
-                              -16,
-                              -MediaQuery.paddingOf(context).top - 20,
-                            ),
-                          );
+                          _rememberOrigin(ctx, context);
                         }
                         switchTo(i);
                       },
@@ -348,6 +336,22 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
               transitionBuilder: _morph,
               child: current == null ? deck : workbench(groups[active]),
             ),
+    );
+  }
+
+  void _rememberOrigin(BuildContext ctx, BuildContext context) {
+    final render = ctx.findRenderObject()! as RenderBox;
+    _origin =
+        render.localToGlobal(
+          Offset.zero,
+          ancestor: context.findRenderObject(),
+        ) &
+        render.size;
+    _origin = _origin!.shift(
+      Offset(
+        -16,
+        -MediaQuery.paddingOf(context).top - 20,
+      ),
     );
   }
 
@@ -503,26 +507,30 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
         Expanded(
           child: IrisSwitcher(
             fill: true,
-            transitionBuilder: (child, a) => FadeTransition(
-              opacity: a,
-              child: AnimatedBuilder(
-                animation: a,
-                builder: (_, body) => Transform.translate(
-                  offset: Offset(
-                    a.status == AnimationStatus.reverse
-                        ? 0
-                        : 12 * _direction * (1 - a.value),
-                    0,
-                  ),
-                  child: body,
-                ),
-                child: child,
-              ),
-            ),
+            transitionBuilder: _panelTransition,
             child: KeyedSubtree(key: ValueKey(g.name), child: panel),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _panelTransition(Widget child, Animation<double> a) {
+    return FadeTransition(
+      opacity: a,
+      child: AnimatedBuilder(
+        animation: a,
+        builder: (_, body) => Transform.translate(
+          offset: Offset(
+            a.status == AnimationStatus.reverse
+                ? 0
+                : 12 * _direction * (1 - a.value),
+            0,
+          ),
+          child: body,
+        ),
+        child: child,
+      ),
     );
   }
 
