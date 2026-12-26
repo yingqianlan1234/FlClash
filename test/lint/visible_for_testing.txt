@@ -31,7 +31,6 @@ lib/common/proxy.dart runProxyCommands
 lib/common/proxy.dart runProxyProcess
 lib/common/request.dart Request.releaseDio
 lib/common/request.dart downloadTarget
-lib/common/request.dart releaseTagsOfFeed
 lib/common/system.dart System.aclArguments
 lib/common/system.dart System.isCurrentHelperCommand
 lib/common/system.dart System.windowsHelperRegistered

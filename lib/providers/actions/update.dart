@@ -49,21 +49,10 @@ class UpdateAction extends _$UpdateAction {
         'checkForUpdate failed: ${compactError(error)}',
         logLevel: LogLevel.warning,
       );
-      if (_askedByUser) {
-        _report(currentAppLocalizations.checkUpdate, error);
-      }
       _state = const UpdateIdle();
       return UpdateCheckOutcome.settled;
     }
     if (release == null) {
-      if (_askedByUser) {
-        unawaited(
-          dialogs.showAlert(
-            title: currentAppLocalizations.checkUpdate,
-            message: TextSpan(text: currentAppLocalizations.checkUpdateError),
-          ),
-        );
-      }
       _state = const UpdateIdle();
       return UpdateCheckOutcome.settled;
     }

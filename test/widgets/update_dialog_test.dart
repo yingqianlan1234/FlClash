@@ -908,7 +908,7 @@ void main() {
   });
 
   testWidgets(
-    'a manual check of a current build says so and keeps the setting',
+    'a manual check of a current build stays silent and keeps the setting',
     (tester) async {
       final container = await pumpApp(tester);
       _serveRelease(_bulletsOnly, tag: 'v$_runningVersion');
@@ -916,10 +916,9 @@ void main() {
       final shown = checkUpdate(container, user: true);
       await tester.pumpAndSettle();
 
-      expect(find.text('Check for updates'), findsOneWidget);
-      expect(find.text('The app is already up to date'), findsOneWidget);
+      expect(find.text('Check for updates'), findsNothing);
+      expect(find.text('The app is already up to date'), findsNothing);
 
-      await tapCancel(tester);
       await shown;
       expect(container.read(appSettingProvider).autoCheckUpdate, isTrue);
       expect(container.read(appUpdateStateProvider), isA<UpdateIdle>());
@@ -954,7 +953,7 @@ void main() {
     await shown;
   });
 
-  testWidgets('a failed manual check reports the failure and settles', (
+  testWidgets('a failed manual check settles silently', (
     tester,
   ) async {
     final container = await pumpApp(tester);
@@ -965,9 +964,8 @@ void main() {
     final shown = checkUpdate(container, user: true);
     await tester.pumpAndSettle();
 
-    expect(find.text('Check for updates'), findsOneWidget);
-
-    await tapCancel(tester);
+    expect(find.text('Check for updates'), findsNothing);
+    expect(find.text('The app is already up to date'), findsNothing);
     await shown;
     expect(container.read(appUpdateStateProvider), isA<UpdateIdle>());
   });
