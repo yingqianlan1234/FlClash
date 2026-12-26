@@ -367,7 +367,6 @@ void main() {
 
     await tester.pump(const Duration(minutes: 2));
     verifyNever(() => api.takeUsage());
-
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -404,7 +403,6 @@ void main() {
     expect(collects, 2);
     await tester.pump(const Duration(minutes: 5));
     expect(collects, 2);
-
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -565,7 +563,6 @@ void main() {
 
     expect(container.read(coreStatusProvider), CoreStatus.disconnected);
     expect(transitions, [CoreStatus.disconnected]);
-
     await tester.pumpWidget(const SizedBox());
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   });
@@ -585,7 +582,6 @@ void main() {
 
     expect(container.read(coreStatusProvider), CoreStatus.disconnected);
     expect(find.text('boom'), findsOneWidget);
-
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -607,7 +603,6 @@ void main() {
     expect(container.read(coreStatusProvider), CoreStatus.disconnected);
     expect(setup.lostCount, 1);
     verifyNever(() => harness.mocks.api.stopEngine());
-
     await tester.pumpWidget(const SizedBox());
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   });
@@ -646,7 +641,6 @@ void main() {
     expect(book.count, 0);
     expect(container.read(connectionBookProvider).demand.wanted, isTrue);
     book.demand.release();
-
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -695,7 +689,6 @@ void main() {
       container.read(dnsQueriesProvider).list.map((query) => query.domain),
       ['after.test'],
     );
-
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -719,7 +712,6 @@ void main() {
     expect(container.read(coreStatusProvider), CoreStatus.connecting);
     expect(transitions, isEmpty);
     expect(find.text('boom'), findsNothing);
-
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -751,7 +743,6 @@ void main() {
     expect(feeds.events.hasListener, isFalse);
     expect(feeds.connections.hasListener, isFalse);
     expect(feeds.proxies.hasListener, isFalse);
-
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

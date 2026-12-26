@@ -139,7 +139,6 @@ void main() {
     tester,
   ) async {
     final container = containerFor(tester);
-
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -175,7 +174,6 @@ void main() {
     tester,
   ) async {
     final container = containerFor(tester);
-
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -418,7 +416,6 @@ void main() {
     addTearDown(() => request.dio.httpClientAdapter = originalAdapter);
     final adapter = _PendingAdapter();
     request.dio.httpClientAdapter = adapter;
-
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -469,7 +466,6 @@ void main() {
       tester,
       overrides: [scriptsProvider.overrideWith(() => _TestScripts(scripts))],
     );
-
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -563,7 +559,6 @@ void main() {
         scriptsActionProvider.overrideWith(() => action),
       ],
     );
-
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -613,7 +608,6 @@ void main() {
       tester,
       overrides: [scriptsProvider.overrideWith(() => notifier)],
     );
-
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
