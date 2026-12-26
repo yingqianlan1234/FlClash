@@ -4,14 +4,16 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:riverpod/misc.dart' show Override;
+import 'package:riverpod/misc.dart' show Override, ProviderListenable;
+
+typedef FormDraftValue<T> = T Function(({ProviderReader read}) ref);
 
 /// A null [profileId] edits something app-level, outside any profile.
 Future<void> showNestedFormSheet<T>({
   required BuildContext context,
   required int? profileId,
   required List<Override> overrides,
-  required T Function(WidgetRef ref) currentOf,
+  required FormDraftValue<T> currentOf,
   required WidgetBuilder formBuilder,
 }) {
   return showFormSheet(
@@ -34,7 +36,7 @@ Future<void> showNestedFormSheet<T>({
 }
 
 class NestedFormSheet<T> extends ConsumerStatefulWidget {
-  final T Function(WidgetRef ref) currentOf;
+  final FormDraftValue<T> currentOf;
   final WidgetBuilder formBuilder;
 
   const NestedFormSheet({
@@ -61,10 +63,14 @@ class _NestedFormSheetState<T> extends ConsumerState<NestedFormSheet<T>> {
   @override
   void initState() {
     super.initState();
-    _origin = widget.currentOf(ref);
+    _origin = widget.currentOf((read: _holdDraft));
   }
 
-  bool get _changed => _origin != widget.currentOf(ref);
+  V _holdDraft<V>(ProviderListenable<V> provider) {
+    return ref.listenManual(provider, (_, _) {}).read();
+  }
+
+  bool get _changed => _origin != widget.currentOf((read: ref.read));
 
   Future<void> _handleDismiss(bool hasPushedPages) async {
     if (_closing) return;
