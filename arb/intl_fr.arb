@@ -1584,5 +1584,10 @@
   "checkInConnections": "Vérifier dans Connexions",
   "clearFilter": "Effacer le filtre",
   "nodesSummary": "{groups} groupes · {nodes} nœuds",
-  "viaRelay": "Via {relay}"
+  "viaRelay": "Via {relay}",
+  "nodeFilters": "Trier et filtrer",
+  "sortMembers": "Trier les membres du groupe",
+  "locateMember": "Afficher la sélection",
+  "verifyExit": "Vérifier",
+  "showTimeouts": "Afficher les proxys expirés"
 }

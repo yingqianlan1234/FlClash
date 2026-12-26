@@ -1584,5 +1584,10 @@
   "checkInConnections": "Проверить в соединениях",
   "clearFilter": "Сбросить фильтр",
   "nodesSummary": "{groups} групп · {nodes} узлов",
-  "viaRelay": "Через {relay}"
+  "viaRelay": "Через {relay}",
+  "nodeFilters": "Сортировка и фильтры",
+  "sortMembers": "Порядок участников группы",
+  "locateMember": "Показать выбранное",
+  "verifyExit": "Проверить",
+  "showTimeouts": "Показать неответившие прокси"
 }

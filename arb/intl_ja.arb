@@ -1584,5 +1584,10 @@
   "checkInConnections": "接続で確認",
   "clearFilter": "絞り込みを解除",
   "nodesSummary": "{groups} グループ · {nodes} ノード",
-  "viaRelay": "{relay} 経由"
+  "viaRelay": "{relay} 経由",
+  "nodeFilters": "並べ替えと絞り込み",
+  "sortMembers": "グループ内の並べ替え",
+  "locateMember": "選択項目を表示",
+  "verifyExit": "確認",
+  "showTimeouts": "タイムアウトしたプロキシを表示"
 }

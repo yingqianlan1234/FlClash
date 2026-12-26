@@ -155,6 +155,8 @@ void main() {
         findsOneWidget,
       );
 
+      await tester.tap(find.byKey(const ValueKey('exit-summary')));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(strings.checkInConnections));
       await tester.pumpAndSettle();
       expect(container.read(currentPageLabelProvider), PageLabel.requests);
@@ -186,6 +188,9 @@ void main() {
       expect(container.read(unfoldSetProvider), {'🖥️ 日常使用'});
 
       final panel = find.byType(IrisNodesExpandedPanel);
+      await tester.tap(find.byKey(const ValueKey('exit-summary')));
+      await tester.pumpAndSettle();
+      expect(ipProbe.refreshed, isEmpty);
       await tester.tap(
         find.descendant(
           of: panel,
@@ -197,6 +202,14 @@ void main() {
         ['🇸🇬 原生住宅'],
       ]);
 
+      ipProbe.setEntries(const {
+        '🇸🇬 原生住宅': ProbeEntry<IpInfo>(phase: ProbePhase.failed),
+      });
+      await tester.pumpAndSettle();
+      expect(find.text(strings.serviceFailed), findsOneWidget);
+      await tester.tap(find.text(strings.verifyOutboundIp));
+      await tester.pumpAndSettle();
+      expect(ipProbe.refreshed.length, 2);
       ipProbe.setEntries(const {
         '🇸🇬 原生住宅': ProbeEntry<IpInfo>(
           phase: ProbePhase.fresh,
@@ -317,7 +330,9 @@ void main() {
     (tester) async {
       await pumpNodes(tester);
       final matrix = find.byType(IrisNodesHairlineMatrix);
-      final matrixRect = tester.getRect(matrix);
+      final matrixRect = tester.getRect(
+        find.byKey(const ValueKey('🖥️ 日常使用.🇭🇰 香港 伪装住宅')),
+      );
       final firstCellRect = tester.getRect(
         find.byKey(const ValueKey('target-备用连接')),
       );
@@ -328,7 +343,7 @@ void main() {
         find.byKey(const ValueKey('🖥️ 日常使用.🇸🇬 新加坡 aws 1Gbps')),
       );
 
-      expect(firstCellRect.bottom, lessThan(matrixRect.top));
+      expect(firstCellRect.top, greaterThan(matrixRect.bottom));
       expect(thirdCellRect.top, fourthCellRect.top);
       expect(thirdCellRect.right, lessThan(fourthCellRect.left));
       expect(matrixRect.height, thirdCellRect.height);

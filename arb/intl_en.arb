@@ -1795,5 +1795,10 @@
       "nodes": {}
     }
   },
-  "viaRelay": "Via {relay}"
+  "viaRelay": "Via {relay}",
+  "nodeFilters": "Sort and filter",
+  "sortMembers": "Sort group members",
+  "locateMember": "Locate selection",
+  "verifyExit": "Verify",
+  "showTimeouts": "Show timed-out proxies"
 }

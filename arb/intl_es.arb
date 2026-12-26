@@ -1584,5 +1584,10 @@
   "checkInConnections": "Ver en conexiones",
   "clearFilter": "Limpiar filtro",
   "nodesSummary": "{groups} grupos · {nodes} nodos",
-  "viaRelay": "Vía {relay}"
+  "viaRelay": "Vía {relay}",
+  "nodeFilters": "Ordenar y filtrar",
+  "sortMembers": "Ordenar miembros del grupo",
+  "locateMember": "Localizar selección",
+  "verifyExit": "Verificar",
+  "showTimeouts": "Mostrar proxies sin respuesta"
 }

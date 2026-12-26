@@ -8,7 +8,6 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../iris_motion.dart';
 import 'iris_node_frame.dart';
 
 class GroupSign extends ConsumerWidget {
@@ -212,99 +211,4 @@ class _HealthRuler extends CustomPainter {
   @override
   bool shouldRepaint(_HealthRuler old) =>
       old.values != values || old.ink != ink || old.error != error;
-}
-
-class GroupTabs extends StatefulWidget {
-  const GroupTabs({
-    super.key,
-    required this.groups,
-    required this.catalog,
-    required this.index,
-    required this.onTap,
-  });
-  final List<Group> groups;
-  final IrisLabelCatalog catalog;
-  final int index;
-  final ValueChanged<int> onTap;
-  @override
-  State<GroupTabs> createState() => _GroupTabsState();
-}
-
-class _GroupTabsState extends State<GroupTabs> {
-  late final _controller = sheetScrollController(
-    context,
-    initialScrollOffset: widget.index * 116.0,
-  );
-  @override
-  void didUpdateWidget(GroupTabs oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.index != oldWidget.index && _controller.hasClients) {
-      final pos = _controller.position;
-      final x = widget.index * 116.0;
-      if (x < pos.pixels || x + 116 > pos.pixels + pos.viewportDimension) {
-        final target = x.clamp(0.0, pos.maxScrollExtent);
-        if (context.disableAnimations) {
-          _controller.jumpTo(target);
-        } else {
-          _controller.animateTo(
-            target,
-            duration: const Duration(milliseconds: 180),
-            curve: IrisMotion.shift,
-          );
-        }
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    controller: _controller,
-    scrollDirection: Axis.horizontal,
-    child: Stack(
-      children: [
-        Row(
-          children: [
-            for (final (i, g) in widget.groups.indexed)
-              Semantics(
-                selected: widget.index == i,
-                button: true,
-                child: PressRegion(
-                  onTap: () => widget.onTap(i),
-                  child: SizedBox(
-                    width: 116,
-                    height: 44,
-                    child: Center(
-                      child: Text(
-                        widget.catalog.groupOf(g.name).text,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyle.subheadline.of(
-                          context,
-                          emphasized: widget.index == i,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-        AnimatedPositioned(
-          duration: context.motionDuration(const Duration(milliseconds: 180)),
-          curve: IrisMotion.shift,
-          left: widget.index * 116.0 + 8,
-          bottom: 0,
-          width: 100,
-          height: 3,
-          child: ColoredBox(color: context.colorScheme.onSurface),
-        ),
-      ],
-    ),
-  );
 }

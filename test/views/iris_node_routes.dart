@@ -21,6 +21,39 @@ void registerNodeRoutes() {
   Future<void> enter(WidgetTester tester, String name) =>
       tap(tester, find.descendant(of: target(name), matching: find.text(name)));
   final back = find.byKey(const ValueKey('group-back'));
+  for (final width in [320.0, 360.0]) {
+    testWidgets('deck filter and compact detail at $width', (tester) async {
+      final (container, _, _) = await pumpNodes(tester, size: Size(width, 800));
+      final strings = currentAppLocalizations;
+      final filter = find.byKey(const ValueKey('node-filters'));
+      expect(tester.getRect(filter).right, lessThanOrEqualTo(width - 16));
+      await tap(tester, filter);
+      await tap(tester, find.text(strings.name).last);
+      expect(
+        container.read(proxiesStyleSettingProvider).sortType,
+        ProxiesSortType.name,
+      );
+      await tap(tester, find.text(strings.reset).last);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tap(tester, find.text('日常使用'));
+      expect(
+        tester
+            .getTopLeft(find.byKey(const ValueKey('$parent.🇭🇰 香港 伪装住宅')))
+            .dy,
+        lessThan(800 / 3),
+      );
+      final before = tester.getRect(find.text(strings.testGroup));
+      await tap(tester, find.byKey(const ValueKey('node-search')));
+      expect(
+        tester.getRect(find.byType(EditableText)).right,
+        lessThan(tester.getRect(find.text(strings.testGroup)).left),
+      );
+      expect(tester.getRect(find.text(strings.testGroup)).right, before.right);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('home consumes search and each relay before closing', (
     tester,
   ) async {
@@ -75,8 +108,12 @@ void registerNodeRoutes() {
         findsNWidgets(3),
       );
       expect(
-        tester.getRect(target('备用连接')).bottom,
-        lessThan(tester.getRect(matrix).top),
+        tester.getRect(target('备用连接')).top,
+        greaterThan(
+          tester
+              .getRect(find.byKey(const ValueKey('$parent.🇸🇬 新加坡 aws 1Gbps')))
+              .bottom,
+        ),
       );
       await tap(tester, find.byKey(const ValueKey('node-search')));
       await tester.enterText(find.byType(EditableText), '备用');
@@ -239,13 +276,15 @@ void registerNodeRoutes() {
       );
       await tap(tester, find.text('日常使用'));
       final scroll = find
-          .ancestor(of: matrix, matching: find.byType(SingleChildScrollView))
+          .descendant(of: panel, matching: find.byType(Scrollable))
           .first;
-      final initial = tester.getTopLeft(target('备用连接'));
-      await tester.drag(scroll, const Offset(0, -85));
+      await tester.scrollUntilVisible(target('备用连接'), 180, scrollable: scroll);
       await tester.pumpAndSettle();
       final moved = tester.getTopLeft(target('备用连接'));
-      expect(moved.dy, lessThan(initial.dy));
+      expect(
+        tester.state<ScrollableState>(scroll).position.pixels,
+        greaterThan(0),
+      );
       await enter(tester, '备用连接');
       await tap(tester, back);
       expect(tester.getTopLeft(target('备用连接')), moved);

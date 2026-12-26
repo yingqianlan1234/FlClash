@@ -1584,5 +1584,10 @@
   "checkInConnections": "연결에서 확인",
   "clearFilter": "필터 지우기",
   "nodesSummary": "{groups}개 그룹 · {nodes}개 노드",
-  "viaRelay": "{relay} 경유"
+  "viaRelay": "{relay} 경유",
+  "nodeFilters": "정렬 및 필터",
+  "sortMembers": "그룹 멤버 정렬",
+  "locateMember": "선택 항목 찾기",
+  "verifyExit": "확인",
+  "showTimeouts": "시간 초과 프록시 표시"
 }

@@ -1584,5 +1584,10 @@
   "checkInConnections": "在连接页核对",
   "clearFilter": "清空筛选",
   "nodesSummary": "{groups} 组 · {nodes} 节点",
-  "viaRelay": "经由 {relay}"
+  "viaRelay": "经由 {relay}",
+  "nodeFilters": "排序与筛选",
+  "sortMembers": "组内成员排序",
+  "locateMember": "定位当前成员",
+  "verifyExit": "核验",
+  "showTimeouts": "取消隐藏超时代理"
 }

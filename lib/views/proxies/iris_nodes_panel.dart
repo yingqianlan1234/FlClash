@@ -72,6 +72,9 @@ class IrisNodesExpandedPanel extends ConsumerStatefulWidget {
 
 class _IrisNodesExpandedPanelState
     extends ConsumerState<IrisNodesExpandedPanel> {
+  final _scroll = ScrollController();
+  final _lists = List.generate(3, (_) => ListController());
+  bool _expanded = false;
   late final TextEditingController _searchController;
 
   @override
@@ -93,6 +96,10 @@ class _IrisNodesExpandedPanelState
 
   @override
   void dispose() {
+    _scroll.dispose();
+    for (final list in _lists) {
+      list.dispose();
+    }
     _searchController.dispose();
     super.dispose();
   }
@@ -187,134 +194,212 @@ class _IrisNodesExpandedPanelState
     final canVerifyExit =
         widget.effectiveNode.isNotEmpty &&
         !isBuiltinOutbound(widget.effectiveNode);
-    return DecoratedBox(
-      decoration: BoxDecoration(color: SurfaceLevel.page.colorOf(scheme)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
-            child: _PanelActionRow(
-              compact: true,
-              opened: widget.searching,
-              toggle: widget.toggleSearch,
-              controller: _searchController,
-              hasQuery: hasQuery,
-              matchedCount: matched.length,
-              isTesting: isTesting,
-              isAutoGroup: isAutoGroup,
-              isPinned: widget.isPinned,
-              onQueryChanged: widget.onQueryChanged,
-              onTest: () => _testTargets(matched, hasQuery),
-              onRestoreAuto: _restoreAuto,
-            ),
-          ),
-          if (canVerifyExit || showRelay)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-              child: _RoleContextBar(
-                memberLabel: showRelay
-                    ? (catalog.groups.containsKey(widget.memberName!)
-                          ? catalog.groupOf(widget.memberName!).text
-                          : catalog
-                                .nodeOf(
-                                  widget.memberName!,
-                                  groupName: group.name,
-                                )
-                                .text)
-                    : null,
-                effectiveNode: canVerifyExit ? widget.effectiveNode : null,
-                onOpenConnections: () => ref
-                    .read(currentPageLabelProvider.notifier)
-                    .toPage(PageLabel.requests),
-              ),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-              child: Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: _InlineTextAction(
-                  label: strings.checkInConnections,
-                  glyph: AppGlyphs.connections,
-                  onTap: () => ref
+    final node = widget.effectiveNode;
+    final delay = canVerifyExit
+        ? ref.watch(delayProvider(proxyName: node, testUrl: group.testUrl))
+        : null;
+    final member = widget.memberName;
+    final sections = [
+      (strings.nodes, parts.nodes, 0),
+      (strings.relayGroups, parts.relays, 1),
+      (strings.strategy, parts.policies, 2),
+    ];
+    final selected = sections.indexWhere(
+      (section) => section.$2.any((p) => p.name == member),
+    );
+    if (selected > 0) sections.insert(0, sections.removeAt(selected));
+    final current = sections.first;
+    void locate() {
+      final list = _lists[current.$3];
+      if (!list.isAttached) return;
+      final columns = current.$3 == 0 ? nodeColumns(context.size!.width) : 1;
+      list.jumpToItem(
+        index: current.$2.indexWhere((p) => p.name == member) ~/ columns,
+        scrollController: _scroll,
+        alignment: .5,
+      );
+    }
+
+    return CustomScrollView(
+      key: PageStorageKey(group.name),
+      controller: _scroll,
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (canVerifyExit || showRelay)
+                Row(
+                  children: [
+                    Expanded(
+                      child: PressRegion(
+                        key: const ValueKey('exit-summary'),
+                        onTap: () => setState(() => _expanded = !_expanded),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          child: Row(
+                            spacing: 6,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${strings.tailnetCurrentExit}  ${catalog.nodeOf(node, groupName: group.name).text}',
+                                      key: ValueKey(node),
+                                      style: AppTextStyle.subheadline.of(
+                                        context,
+                                        emphasized: true,
+                                      ),
+                                    ),
+                                    if (showRelay)
+                                      Text(
+                                        strings.viaRelay(
+                                          catalog.groupOf(member!).text,
+                                        ),
+                                        style: AppTextStyle.caption1.of(
+                                          context,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              if (delay != null && delay > 0)
+                                Text(
+                                  '$delay ms',
+                                  style: AppTextStyle.caption1
+                                      .of(context)
+                                      .toTabular,
+                                ),
+                              if (canVerifyExit)
+                                Text(
+                                  strings.verifyExit,
+                                  style: AppTextStyle.caption1.of(context),
+                                ),
+                              GlyphIcon(
+                                _expanded
+                                    ? AppGlyphs.chevronDown
+                                    : AppGlyphs.chevronForward,
+                                size: 14,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (selected >= 0 && matched.length > 6)
+                      Tooltip(
+                        message: strings.locateMember,
+                        child: PressRegion(
+                          onTap: locate,
+                          child: const SizedBox.square(
+                            dimension: 44,
+                            child: Center(child: GlyphIcon(AppGlyphs.location)),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              IrisDisclosure(
+                open: _expanded || !canVerifyExit && !showRelay,
+                child: _RoleContextBar(
+                  key: ValueKey(node),
+                  effectiveNode: canVerifyExit ? node : null,
+                  onOpenConnections: () => ref
                       .read(currentPageLabelProvider.notifier)
                       .toPage(PageLabel.requests),
                 ),
               ),
-            ),
-          SizedBox(height: 1, child: ColoredBox(color: scheme.irisHairline)),
-          ..._sections(context, parts, matched.isEmpty, hasQuery),
-        ],
-      ),
-    );
-  }
-
-  List<Widget> _sections(
-    BuildContext context,
-    NodeMembers parts,
-    bool empty,
-    bool hasQuery,
-  ) {
-    final strings = context.appLocalizations;
-    final group = widget.group;
-    final catalog = widget.labelCatalog;
-    final scheme = context.colorScheme;
-    return [
-      if (empty)
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 10,
-            children: [
-              Text(
-                hasQuery
-                    ? strings.noNodeMatch
-                    : group.all.isEmpty
-                    ? strings.proxyGroupEmpty
-                    : strings.allMembersHidden,
-                style: AppTextStyle.subheadline
-                    .of(context)
-                    .copyWith(color: scheme.onSurfaceVariant),
+              _PanelActionRow(
+                opened: widget.searching,
+                toggle: widget.toggleSearch,
+                controller: _searchController,
+                hasQuery: hasQuery,
+                matchedCount: matched.length,
+                isTesting: isTesting,
+                isAutoGroup: isAutoGroup,
+                isPinned: widget.isPinned,
+                onQueryChanged: widget.onQueryChanged,
+                onTest: () => _testTargets(matched, hasQuery),
+                onRestoreAuto: _restoreAuto,
               ),
-              if (hasQuery)
-                _PanelButton(
-                  label: strings.clearFilter,
-                  onPressed: () => widget.onQueryChanged(''),
+              if (matched.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 28),
+                  child: Column(
+                    spacing: 10,
+                    children: [
+                      Text(
+                        hasQuery
+                            ? strings.noNodeMatch
+                            : group.all.isEmpty
+                            ? strings.proxyGroupEmpty
+                            : strings.allMembersHidden,
+                        style: AppTextStyle.subheadline
+                            .of(context)
+                            .copyWith(color: scheme.onSurfaceVariant),
+                      ),
+                      if (hasQuery)
+                        _PanelButton(
+                          label: strings.clearFilter,
+                          onPressed: widget.toggleSearch,
+                        )
+                      else if (group.all.isNotEmpty)
+                        _PanelButton(
+                          label: strings.showTimeouts,
+                          onPressed: () => ref
+                              .read(proxiesStyleSettingProvider.notifier)
+                              .update(
+                                (s) => s.copyWith(hideTimeoutProxies: false),
+                              ),
+                        ),
+                    ],
+                  ),
                 ),
             ],
           ),
-        )
-      else ...[
-        for (final section in [
-          (strings.relayGroups, parts.relays),
-          (strings.strategy, parts.policies),
-          (strings.nodes, parts.nodes),
-        ])
+        ),
+        for (final section in sections)
           if (section.$2.isNotEmpty) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-              child: Text(
-                '${section.$1}  /  ${section.$2.length}',
-                style: AppTextStyle.caption1.of(context, emphasized: true),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  '${section.$1}  ${section.$2.length}',
+                  style: AppTextStyle.caption1.of(context, emphasized: true),
+                ),
               ),
             ),
-            if (section.$2 == parts.nodes)
+            if (section.$3 == 0)
               IrisNodesHairlineMatrix(
                 group: group,
                 proxies: parts.nodes,
+                controller: _lists[0],
                 labelCatalog: catalog,
               )
             else
-              for (final proxy in section.$2)
-                _targetRow(context, proxy, section.$2 == parts.relays),
+              SliverPrismList(
+                key: ValueKey(section.$3),
+                listController: _lists[section.$3],
+                itemCount: section.$2.length,
+                itemBuilder: (_, i) => Consumer(
+                  builder: (context, ref, _) =>
+                      _targetRow(context, ref, section.$2[i], section.$3 == 1),
+                ),
+              ),
           ],
+        SliverToBoxAdapter(child: SizedBox(height: context.bottomInset + 24)),
       ],
-    ];
+    );
   }
 
-  Widget _targetRow(BuildContext context, Proxy proxy, bool relay) {
+  Widget _targetRow(
+    BuildContext context,
+    WidgetRef ref,
+    Proxy proxy,
+    bool relay,
+  ) {
     final s = context.appLocalizations;
     final name = proxy.name;
     final available = relay && widget.targets.contains(name);
@@ -337,7 +422,6 @@ class _IrisNodesExpandedPanelState
       child: NodeFrame(
         key: ValueKey('target-$name'),
         active: selected,
-        bridge: relay,
         child: Row(
           children: [
             Expanded(
@@ -421,7 +505,6 @@ class _IrisNodesExpandedPanelState
 class _PanelActionRow extends StatelessWidget {
   const _PanelActionRow({
     required this.opened,
-    required this.compact,
     required this.toggle,
     required this.controller,
     required this.hasQuery,
@@ -434,7 +517,7 @@ class _PanelActionRow extends StatelessWidget {
     required this.onRestoreAuto,
   });
 
-  final bool compact, opened;
+  final bool opened;
   final VoidCallback toggle;
   final TextEditingController controller;
   final bool hasQuery;
@@ -453,57 +536,67 @@ class _PanelActionRow extends StatelessWidget {
     final testLabel = hasQuery
         ? strings.testMatched(matchedCount)
         : strings.testGroup;
-    final show = !compact || opened;
     return Row(
       spacing: 6,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        if (compact)
-          Semantics(
-            label: strings.search,
-            button: true,
-            child: PressRegion(
-              key: const ValueKey('node-search'),
-              onTap: toggle,
-              child: SizedBox.square(
-                dimension: 36,
-                child: Center(
-                  child: GlyphIcon(
-                    show ? AppGlyphs.chevronBack : Glyphs.search,
-                    size: 18,
-                  ),
-                ),
-              ),
-            ),
-          ),
         Expanded(
-          flex: show ? 3 : 1,
           child: AnimatedSwitcher(
-            duration: context.motionDuration(const Duration(milliseconds: 180)),
-            reverseDuration: context.motionDuration(
-              const Duration(milliseconds: 140),
-            ),
-            switchInCurve: IrisMotion.enter,
-            transitionBuilder: (child, a) => SizeTransition(
-              axis: Axis.horizontal,
-              sizeFactor: a,
-              child: FadeTransition(opacity: a, child: child),
-            ),
-            child: show
-                ? SearchField(
-                    controller: controller,
-                    height: 34,
-                    autofocus: compact,
-                    autocorrect: false,
-                    hintText: strings.search,
-                    fill: SurfaceLevel.card.colorOf(scheme),
-                    onChanged: onQueryChanged,
+            duration: context.motionDuration(IrisMotion.expand),
+            child: opened
+                ? Row(
+                    children: [
+                      Expanded(
+                        child: SearchField(
+                          controller: controller,
+                          height: 44,
+                          autofocus: true,
+                          autocorrect: false,
+                          hintText: strings.search,
+                          fill: SurfaceLevel.card.colorOf(scheme),
+                          onChanged: onQueryChanged,
+                        ),
+                      ),
+                      Tooltip(
+                        message: strings.clearFilter,
+                        child: PressRegion(
+                          onTap: toggle,
+                          child: const SizedBox.square(
+                            dimension: 44,
+                            child: Center(
+                              child: GlyphIcon(AppGlyphs.chevronBack),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   )
-                : const SizedBox.shrink(),
+                : Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Wrap(
+                      spacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          isAutoGroup
+                              ? (isPinned ? strings.pinnedGroup : strings.auto)
+                              : strings.manualGroup,
+                          style: AppTextStyle.footnote.of(context),
+                        ),
+                        if (isAutoGroup && isPinned)
+                          _PanelButton(
+                            label: strings.restoreAuto,
+                            glyph: AppGlyphs.refresh,
+                            emphasized: true,
+                            onPressed: onRestoreAuto,
+                          ),
+                      ],
+                    ),
+                  ),
           ),
         ),
         Flexible(
           fit: FlexFit.loose,
-          flex: show ? 2 : 5,
           child: _PanelButton(
             label: testLabel,
             glyph: AppGlyphs.speed,
@@ -511,28 +604,6 @@ class _PanelActionRow extends StatelessWidget {
             onPressed: isTesting || matchedCount == 0 ? null : onTest,
           ),
         ),
-        if (isAutoGroup && isPinned && show)
-          Semantics(
-            button: true,
-            label: strings.restoreAuto,
-            child: PressRegion(
-              onTap: onRestoreAuto,
-              child: const SizedBox.square(
-                dimension: 36,
-                child: Center(child: GlyphIcon(AppGlyphs.refresh)),
-              ),
-            ),
-          )
-        else if (isAutoGroup && isPinned)
-          Flexible(
-            flex: 5,
-            child: _PanelButton(
-              label: strings.restoreAuto,
-              glyph: AppGlyphs.refresh,
-              emphasized: true,
-              onPressed: onRestoreAuto,
-            ),
-          ),
       ],
     );
   }
@@ -582,7 +653,7 @@ class _PanelButton extends StatelessWidget {
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 15),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               spacing: 6,
@@ -635,7 +706,7 @@ class _InlineTextAction extends StatelessWidget {
       child: PressRegion(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 15),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             spacing: 5,
@@ -657,12 +728,11 @@ class _InlineTextAction extends StatelessWidget {
 
 class _RoleContextBar extends ConsumerWidget {
   const _RoleContextBar({
-    required this.memberLabel,
+    super.key,
     required this.effectiveNode,
     required this.onOpenConnections,
   });
 
-  final String? memberLabel;
   final String? effectiveNode;
   final VoidCallback onOpenConnections;
 
@@ -693,7 +763,7 @@ class _RoleContextBar extends ConsumerWidget {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 15),
         child: Wrap(
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
@@ -705,13 +775,6 @@ class _RoleContextBar extends ConsumerWidget {
               spacing: 10,
               runSpacing: 6,
               children: [
-                if (memberLabel != null)
-                  Text(
-                    strings.viaRelay(memberLabel!),
-                    style: AppTextStyle.caption1
-                        .of(context, emphasized: true)
-                        .copyWith(color: scheme.irisSlate),
-                  ),
                 if (node != null)
                   _PanelButton(
                     label: strings.verifyOutboundIp,
@@ -726,8 +789,7 @@ class _RoleContextBar extends ConsumerWidget {
                 if (ipInfo != null)
                   PressRegion(
                     onTap: () => showIpQualitySheet(context, ip: ipInfo.ip),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+                    child: Wrap(
                       spacing: 6,
                       children: [
                         if (ipInfo.countryCode.isNotEmpty)

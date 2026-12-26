@@ -20,16 +20,24 @@ bool _isAddableProxy(Proxy proxy, {required bool isCustomProfile}) {
       GroupTypeExtension.getGroupType(proxy.type) == null;
 }
 
+int nodeColumns(double width) => width >= 820
+    ? 3
+    : width >= 480
+    ? 2
+    : 1;
+
 class IrisNodesHairlineMatrix extends StatefulWidget {
   const IrisNodesHairlineMatrix({
     super.key,
     required this.group,
     required this.proxies,
+    required this.controller,
     required this.labelCatalog,
   });
 
   final Group group;
   final List<Proxy> proxies;
+  final ListController controller;
   final IrisLabelCatalog labelCatalog;
 
   @override
@@ -74,40 +82,34 @@ class _MatrixState extends State<IrisNodesHairlineMatrix> {
   @override
   Widget build(BuildContext context) {
     final proxies = widget.proxies;
-    return LayoutBuilder(
+    return SliverLayoutBuilder(
       builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final columns = width >= 820
-            ? 3
-            : width >= 480
-            ? 2
-            : 1;
+        final columns = nodeColumns(constraints.crossAxisExtent);
         final rowCount = (proxies.length + columns - 1) ~/ columns;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var row = 0; row < rowCount; row++) ...[
-              if (row > 0) const SizedBox(height: 6),
-              _RowEntrance(
-                index: row,
-                child: IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var col = 0; col < columns; col++) ...[
-                        if (col > 0) const SizedBox(width: 6),
-                        Expanded(
-                          child: row * columns + col < proxies.length
-                              ? _cell(row * columns + col, columns)
-                              : const SizedBox.shrink(),
-                        ),
-                      ],
+        return SliverPrismList(
+          listController: widget.controller,
+          itemCount: rowCount,
+          itemBuilder: (_, row) => Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: _RowEntrance(
+              index: row,
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var col = 0; col < columns; col++) ...[
+                      if (col > 0) const SizedBox(width: 6),
+                      Expanded(
+                        child: row * columns + col < proxies.length
+                            ? _cell(row * columns + col, columns)
+                            : const SizedBox.shrink(),
+                      ),
                     ],
-                  ),
+                  ],
                 ),
               ),
-            ],
-          ],
+            ),
+          ),
         );
       },
     );
@@ -300,9 +302,8 @@ class _NodeMatrixCellState extends ConsumerState<_NodeMatrixCell> {
     final group = widget.group;
     final proxy = widget.proxy;
     final inUse = ref.watch(
-      selectedProxyNameProvider(
-        group.name,
-      ).select((name) => name == proxy.name),
+      selectedProxyNameProvider(group.name)
+          .select((name) => name == proxy.name),
     );
     final pinned =
         group.type.isComputedSelected &&
