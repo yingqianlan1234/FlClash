@@ -139,6 +139,7 @@ class _NestedSheetHarness {
 
   Future<void> mutate(WidgetTester tester) async {
     await tester.ensureVisible(find.text('mutate'));
+    await tester.pump();
     await tester.tap(find.text('mutate'));
     await tester.pump();
   }
