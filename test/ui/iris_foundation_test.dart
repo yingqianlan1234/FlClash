@@ -64,7 +64,6 @@ void main() {
     'switch keeps only the latest target interactive and accessible',
     (tester) async {
       final semantics = tester.ensureSemantics();
-      addTearDown(semantics.dispose);
       final taps = <String>[];
       Future<void> show(String name, {bool reduce = false}) =>
           tester.pumpWidget(
@@ -99,6 +98,7 @@ void main() {
       expect(find.text('two'), findsNothing);
       expect(tester.getRect(find.text('one')), rect);
       expect(tester.takeException(), isNull);
+      semantics.dispose();
     },
   );
 
