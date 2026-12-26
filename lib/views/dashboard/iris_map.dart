@@ -124,7 +124,7 @@ class _IrisMapState extends State<IrisMap> with TickerProviderStateMixin {
   late final _motion = AnimationController(vsync: this);
   late final _flow = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 2),
+    duration: const Duration(milliseconds: 2800),
   );
   PathMetric? _arc;
   Offset? _destPoint;
@@ -162,12 +162,16 @@ class _IrisMapState extends State<IrisMap> with TickerProviderStateMixin {
     _arc = null;
     _destPoint = end;
     if (end == null) return;
-    final lift = ((end - _origin).distance * .28).clamp(26.0, 96.0);
+    final span = end - _origin;
+    final lift = (span.distance * .24).clamp(12.0, 88.0);
+    final crest = math.max(12.0, math.min(_origin.dy, end.dy) - lift);
     final path = Path()
       ..moveTo(_origin.dx, _origin.dy)
-      ..quadraticBezierTo(
-        (_origin.dx + end.dx) / 2,
-        math.max(16.0, math.min(_origin.dy, end.dy) - lift),
+      ..cubicTo(
+        _origin.dx + span.dx * .28,
+        crest,
+        end.dx - span.dx * .28,
+        crest,
         end.dx,
         end.dy,
       );
@@ -349,7 +353,7 @@ class _Land extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 760, size.height / 320);
-    final paint = Paint()..color = ink.withValues(alpha: .08);
+    final paint = Paint()..color = ink.withValues(alpha: .055);
     for (var x = 20.0; x < 760; x += 60) {
       canvas.drawLine(Offset(x, 0), Offset(x, 320), paint);
     }
@@ -358,13 +362,15 @@ class _Land extends CustomPainter {
     }
     paint
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = 3.8
-      ..color = ink.withValues(alpha: .22);
+      ..strokeWidth = 3.1
+      ..color = ink.withValues(alpha: .19);
     canvas.drawPoints(PointMode.points, _dimDots, paint);
     canvas.drawPoints(
       PointMode.points,
       _brightDots,
-      paint..color = ink.withValues(alpha: .42),
+      paint
+        ..strokeWidth = 4
+        ..color = ink.withValues(alpha: .36),
     );
   }
 
@@ -385,35 +391,26 @@ class _Arc extends CustomPainter {
     final length = arc.length * IrisMotion.trace.transform(motion.value);
     final paint = Paint()
       ..color = ink
-      ..strokeWidth = 2.4
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
-    paint.strokeCap = StrokeCap.round;
-    for (var start = flow.value * 48 - 48; start < length; start += 16) {
-      if (start + 9 > 0) {
-        canvas.drawPath(
-          arc.extractPath(math.max(0, start), math.min(length, start + 9)),
-          paint,
-        );
-      }
-    }
+    canvas.drawPath(arc.extractPath(0, length), paint);
     final tip = arc.getTangentForOffset(length)?.position;
     if (tip == null) return;
-    if (motion.isCompleted) {
-      for (final offset in [0.0, .5]) {
-        final phase = (flow.value + offset) % 1;
-        canvas.drawCircle(
-          tip,
-          7 + phase * 24,
-          Paint()
-            ..color = ink.withValues(alpha: .55 * (1 - phase))
-            ..strokeWidth = 2
-            ..style = PaintingStyle.stroke,
-        );
-      }
-    }
     paint.style = PaintingStyle.fill;
     canvas.drawCircle(_origin, 3.2, paint);
-    canvas.drawCircle(tip, 3.6, paint);
+    canvas.drawCircle(tip, 4.2, paint);
+    if (motion.isCompleted) {
+      final breath = (1 - math.cos(flow.value * 2 * math.pi)) / 2;
+      canvas.drawCircle(
+        tip,
+        9 + breath * 8,
+        paint
+          ..color = ink.withValues(alpha: .38 - breath * .24)
+          ..strokeWidth = 1.8
+          ..style = PaintingStyle.stroke,
+      );
+    }
   }
 
   @override

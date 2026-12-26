@@ -309,7 +309,7 @@ class _PrimaryControlAxis extends ConsumerWidget {
         ),
         const Spacer(),
         Row(
-          spacing: 16,
+          spacing: 12,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
@@ -337,7 +337,10 @@ class _PrimaryControlAxis extends ConsumerWidget {
                         size: titleSize,
                         leading: titleSize * 1.12,
                         weight: AppTextStyle.title1.emphasizedWeight,
-                      ).copyWith(letterSpacing: -1.0, color: scheme.onSurface),
+                      ).copyWith(
+                        letterSpacing: -titleSize * .025,
+                        color: scheme.onSurface,
+                      ),
                     ),
                   ),
                 ),
@@ -430,7 +433,7 @@ class _StatusMetaBar extends ConsumerWidget {
                     .of(context, emphasized: active)
                     .toJetBrainsMono
                     .toTabular
-                    .copyWith(color: scheme.onSurface),
+                    .copyWith(color: scheme.onSurfaceVariant),
               ),
               Text('·', style: DashboardText.label(context)),
               Text(mode.label, style: DashboardText.label(context)),

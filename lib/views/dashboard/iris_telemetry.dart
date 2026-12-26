@@ -111,7 +111,7 @@ class _TelemetryCell extends StatelessWidget {
         return Padding(
           padding: EdgeInsets.symmetric(
             horizontal: 12,
-            vertical: compact ? 3 : 10,
+            vertical: compact ? 3 : 12,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -121,7 +121,7 @@ class _TelemetryCell extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: DashboardText.label(context),
+                style: DashboardText.cardTitle(context),
               ),
               Expanded(
                 child: FittedBox(
@@ -129,7 +129,7 @@ class _TelemetryCell extends StatelessWidget {
                   alignment: AlignmentDirectional.centerStart,
                   child: IrisRollingDigits(
                     value,
-                    style: AppTextStyle.title2.of(context, emphasized: true),
+                    style: DashboardText.figure(context, AppTextStyle.title2),
                     unitStyle: DashboardText.label(context),
                     duration: IrisMotion.feedback,
                     curve: IrisMotion.enter,

@@ -98,7 +98,7 @@ class _Reading extends StatelessWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: DashboardText.label(context),
+            style: DashboardText.cardTitle(context),
           ),
           for (final line
               in lines.isEmpty
@@ -115,9 +115,7 @@ class _Reading extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   line,
-                  style: AppTextStyle.callout
-                      .of(context, emphasized: true)
-                      .toTabular,
+                  style: DashboardText.figure(context, AppTextStyle.callout),
                 ),
               ),
             ),
