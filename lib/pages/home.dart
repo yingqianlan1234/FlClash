@@ -575,34 +575,56 @@ class _FadeTabPageState extends State<_FadeTabPage> {
   }
 }
 
-class HomeBackScopeContainer extends ConsumerWidget {
+class HomeBackScopeContainer extends ConsumerStatefulWidget {
   final Widget child;
 
   const HomeBackScopeContainer({super.key, required this.child});
 
   @override
-  Widget build(BuildContext context, ref) {
-    return PopGuard(
-      onPop: (context) async {
-        final pageLabel = ref.read(shownPageLabelProvider);
-        final page = GlobalObjectKey(pageLabel).currentContext;
-        final navigator = page == null ? null : Navigator.maybeOf(page);
-        if (navigator != null &&
-            navigator != Navigator.of(context) &&
-            await navigator.maybePop()) {
-          return false;
-        }
-        if (!context.mounted) return false;
-        if (system.isTV && pageLabel != PageLabel.dashboard) {
-          ref
-              .read(currentPageLabelProvider.notifier)
-              .toPage(PageLabel.dashboard);
-        } else {
-          await ref.read(systemActionProvider.notifier).handleClose();
-        }
+  ConsumerState<HomeBackScopeContainer> createState() => _HomeBackState();
+}
+
+class _HomeBackState extends ConsumerState<HomeBackScopeContainer> {
+  bool _handling = false;
+
+  Future<bool> _onPop(BuildContext context) async {
+    if (_handling) return false;
+    _handling = true;
+    try {
+      final home = ModalRoute.of(context);
+      final label = ref.read(shownPageLabelProvider);
+      final key = GlobalObjectKey(label);
+      final page = key.currentContext;
+      if (home == null || !home.isCurrent || page == null) return false;
+      final navigator = Navigator.maybeOf(page);
+      if (navigator == null || navigator.userGestureInProgress) return false;
+      if (navigator != Navigator.of(context) && await navigator.maybePop())
         return false;
-      },
-      child: child,
-    );
+      if (!mounted ||
+          !context.mounted ||
+          !page.mounted ||
+          !home.isCurrent ||
+          home.willHandlePopInternally ||
+          key.currentContext != page ||
+          ref.read(shownPageLabelProvider) != label ||
+          !navigator.mounted ||
+          navigator.userGestureInProgress ||
+          navigator.canPop() ||
+          ModalRoute.isCurrentOf(page) != true)
+        return false;
+      if (system.isTV && label != PageLabel.dashboard) {
+        ref.read(currentPageLabelProvider.notifier).toPage(PageLabel.dashboard);
+      } else {
+        await ref.read(systemActionProvider.notifier).handleClose();
+      }
+      return false;
+    } finally {
+      _handling = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopGuard(onPop: _onPop, child: widget.child);
   }
 }
