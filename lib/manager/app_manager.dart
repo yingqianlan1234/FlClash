@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/system_dns.dart';
+import 'package:fl_clash/common/window.dart' as desktop;
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/mitm.dart';
@@ -12,6 +13,7 @@ import 'package:fl_clash/widgets/icon.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:native/window.dart' show WindowListener, desktopWindow;
 
 class AppStateManager extends ConsumerStatefulWidget {
   final Widget child;
@@ -23,16 +25,50 @@ class AppStateManager extends ConsumerStatefulWidget {
 }
 
 class _AppStateManagerState extends ConsumerState<AppStateManager>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, WindowListener {
+  bool _minimized = false;
+
+  void _syncVisibility() {
+    final visible = switch (WidgetsBinding.instance.lifecycleState) {
+      null || AppLifecycleState.resumed || AppLifecycleState.inactive => true,
+      AppLifecycleState.hidden ||
+      AppLifecycleState.paused ||
+      AppLifecycleState.detached => false,
+    };
+    ref.read(appVisibleProvider.notifier).shown =
+        visible &&
+        !_minimized &&
+        (!system.isWindows || desktop.window!.shown.value);
+  }
+
+  @override
+  void onWindowMinimize() {
+    _minimized = true;
+    _syncVisibility();
+  }
+
+  @override
+  void onWindowRestore() {
+    _minimized = false;
+    _syncVisibility();
+  }
+
+  @override
+  void onWindowMaximize() => onWindowRestore();
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (system.isWindows) {
+      desktopWindow.addListener(this);
+      desktop.window!.shown.addListener(_syncVisibility);
+    }
     // A desktop build started to the tray mounts while hidden, and a paused
     // render never runs a post-frame callback.
     scheduleMicrotask(() {
       if (mounted) {
-        _updateVisible(WidgetsBinding.instance.lifecycleState);
+        _syncVisibility();
       }
     });
     ref.listenManual(configProvider, (prev, next) {
@@ -74,6 +110,10 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
 
   @override
   void dispose() {
+    if (system.isWindows) {
+      desktop.window!.shown.removeListener(_syncVisibility);
+      desktopWindow.removeListener(this);
+    }
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -95,18 +135,9 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     unawaited(navigationPort?.editProfile(context, profile));
   }
 
-  void _updateVisible(AppLifecycleState? state) {
-    ref.read(appVisibleProvider.notifier).shown = switch (state) {
-      null || AppLifecycleState.resumed || AppLifecycleState.inactive => true,
-      AppLifecycleState.hidden ||
-      AppLifecycleState.paused ||
-      AppLifecycleState.detached => false,
-    };
-  }
-
   @override
   Future<void> didChangeAppLifecycleState(AppLifecycleState state) async {
-    _updateVisible(state);
+    _syncVisibility();
     if (state == AppLifecycleState.resumed) {
       unawaited(ref.read(locationPermissionsProvider.notifier).refresh());
       // A certificate removed meanwhile stops decryption before the next start.
@@ -129,7 +160,11 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
 
   @override
   Widget build(BuildContext context) {
-    return widget.child;
+    if (!system.isAndroid && !system.isWindows) return widget.child;
+    return TickerMode(
+      enabled: ref.watch(appVisibleProvider),
+      child: widget.child,
+    );
   }
 }
 

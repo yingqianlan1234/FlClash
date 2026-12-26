@@ -1227,6 +1227,15 @@ void main() {
       expect(container.read(requestsProvider)[1]!.download, 6);
       expect(container.read(requestsProvider)[9], isNull);
 
+      final visibility = container.read(appVisibleProvider.notifier);
+      visibility.shown = false;
+      await tester.pump();
+      expect(watches.counting.hasListener, isFalse);
+      expect(watches.lifecycle.hasListener, isTrue);
+      visibility.shown = true;
+      await tester.pump();
+      expect(watches.counting.hasListener, isTrue);
+
       demand
         ..release()
         ..release();

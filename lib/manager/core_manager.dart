@@ -41,7 +41,7 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
 
   static const _usageInterval = Duration(minutes: 1);
 
-  static const _pausedAway = ['connections', 'counters', 'dns', 'logs'];
+  static const _pausedAway = ['connections', 'dns', 'logs'];
 
   @override
   void initState() {
@@ -222,11 +222,12 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
   }
 
   void _syncConnectionCounters() {
+    final wanted = !_away && _demand.wanted;
     if (!_feeds.containsKey('connections') ||
-        _demand.wanted == _feeds.containsKey('counters')) {
+        wanted == _feeds.containsKey('counters')) {
       return;
     }
-    if (!_demand.wanted) {
+    if (!wanted) {
       unawaited(_feeds.remove('counters')?.cancel());
       return;
     }
@@ -252,6 +253,7 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
         _feeds[name]?.resume();
       }
     }
+    _syncConnectionCounters();
   }
 
   void _closeFeeds() {
