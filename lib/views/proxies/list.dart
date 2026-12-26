@@ -413,13 +413,13 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
     } else if (isExpand) {
       _controller.animateTo(
         1,
-        duration: IrisMotion.expand,
-        curve: IrisMotion.reveal,
+        duration: const Duration(milliseconds: 240),
+        curve: IrisMotion.trace,
       );
     } else {
       _controller.animateBack(
         0,
-        duration: IrisMotion.leave,
+        duration: const Duration(milliseconds: 160),
         curve: IrisMotion.exit,
       );
     }

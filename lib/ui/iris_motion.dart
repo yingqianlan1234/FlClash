@@ -56,12 +56,13 @@ class IrisSwitcher extends StatelessWidget {
       switchOutCurve: IrisMotion.exit.flipped,
       transitionBuilder: transitionBuilder,
       layoutBuilder: (current, previous) {
-        Widget layer(Widget body, bool leaving) => IgnorePointer(
+        Widget layer(Widget body, bool leaving) => Semantics(
           key: body.key,
-          ignoring: leaving,
-          child: ExcludeFocus(
-            excluding: leaving,
-            child: ExcludeSemantics(excluding: leaving, child: body),
+          container: true,
+          excludeSemantics: leaving,
+          child: IgnorePointer(
+            ignoring: leaving,
+            child: ExcludeFocus(excluding: leaving, child: body),
           ),
         );
         return Stack(
