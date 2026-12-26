@@ -21,6 +21,39 @@ void registerNodeRoutes() {
   Future<void> enter(WidgetTester tester, String name) =>
       tap(tester, find.descendant(of: target(name), matching: find.text(name)));
   final back = find.byKey(const ValueKey('group-back'));
+  testWidgets('home consumes search and each relay before closing', (
+    tester,
+  ) async {
+    final close = _CloseCounter();
+    await pumpNodes(
+      tester,
+      size: phone,
+      close: close,
+      groups: [defaultGroups.first, backup],
+    );
+    await tap(tester, find.text('日常使用'));
+    await enter(tester, '备用连接');
+    await tap(tester, find.byKey(const ValueKey('node-search')));
+    final route = ModalRoute.of(tester.element(panel))!;
+    for (final name in ['备用连接', parent, null]) {
+      expect(route.isCurrent, isTrue);
+      expect(route.willHandlePopInternally, isTrue);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(close.calls, 0);
+      expect(find.byType(EditableText), findsNothing);
+      if (name == null) {
+        expect(panel, findsNothing);
+      } else {
+        expect(tester.widget<IrisNodesExpandedPanel>(panel).group.name, name);
+      }
+    }
+    expect(route.willHandlePopInternally, isFalse);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(close.calls, 1);
+  });
+
   testWidgets(
     'phone deck separates a relay and browsing restores the query without writes',
     (tester) async {

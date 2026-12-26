@@ -35,7 +35,62 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
   double _direction = 1;
   int _jump = 0;
   Rect? _origin;
+  final _history = <LocalHistoryEntry>[];
+  ModalRoute<dynamic>? _route;
+  bool _active = true;
+  bool _wide = false;
+  String? _current;
+  String? _search;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (_route != route) _trim(0);
+    _route = route;
+    _active = PageActivityScope.isActiveOf(context);
+  }
+
+  void _trim(int depth) {
+    while (_history.length > depth) {
+      _history.removeLast().remove();
+    }
+  }
+
+  void _syncHistory() {
+    if (!mounted) return;
+    final route = _route;
+    final depth = !_active || _current == null || route == null
+        ? 0
+        : (_wide ? (_path.length - 1).clamp(0, _path.length) : _path.length) +
+              (_search == null ? 0 : 1);
+    _trim(depth);
+    while (_history.length < depth) {
+      final expected = _history.length + 1;
+      late final LocalHistoryEntry entry;
+      entry = LocalHistoryEntry(
+        impliesAppBarDismissal: false,
+        onRemove: () {
+          if (_history.lastOrNull != entry || _history.length != expected)
+            return;
+          _history.removeLast();
+          if (mounted && _active && _current != null) _back();
+        },
+      );
+      _history.add(entry);
+      route!.addLocalHistoryEntry(entry);
+    }
+  }
+
+  @override
+  void dispose() {
+    _trim(0);
+    super.dispose();
+  }
+
   void _reset() {
+    _current = _search = null;
+    _trim(0);
     _path.clear();
     _queries.clear();
     _bucket = PageStorageBucket();
@@ -50,13 +105,31 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
       } else {
         _path.removeRange(index + 1, _path.length);
       }
+      _current = name;
+      _search = (_queries[name] ?? '').isEmpty ? null : name;
     });
+    _syncHistory();
   }
 
-  void _back() => setState(() {
-    _direction = -1;
-    _path.removeLast();
-  });
+  void _toggleSearch() {
+    setState(() {
+      if (_search != null) _queries.remove(_search);
+      _search = _search == null ? _current : null;
+    });
+    _syncHistory();
+  }
+
+  void _back() {
+    if (_search != null) return _toggleSearch();
+    if (_path.length <= (_wide ? 1 : 0)) return;
+    setState(() {
+      _direction = -1;
+      _path.removeLast();
+      _current = _path.lastOrNull;
+      _search = (_queries[_current] ?? '').isEmpty ? null : _current;
+    });
+    _syncHistory();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -77,6 +150,10 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
       final name = names.where(byName.containsKey).firstOrNull;
       if (name != null) _browse(name, replace: true);
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncHistory());
+    if (widget.isLoading || widget.isUnlisted || groups.isEmpty) {
+      _current = _search = null;
+    }
     if (widget.isLoading) {
       return const Center(child: ActivityIndicator(size: 28));
     }
@@ -150,6 +227,9 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
   ) {
     final wide = box.maxWidth >= 840;
     final current = _path.lastOrNull ?? (wide ? groups.first.name : null);
+    _wide = wide;
+    _current = current;
+    if (_search != current) _search = null;
     final active = groups.indexWhere((g) => g.name == current);
     final back = _path.length > (wide ? 1 : 0);
     final bottom = context.bottomInset + 24;
@@ -201,45 +281,39 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
       switchTo,
       _panel(g, catalog, visible, groups),
     );
-    return PopScope(
-      canPop: !back,
-      onPopInvokedWithResult: (popped, _) {
-        if (!popped && back) _back();
-      },
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          14,
-          MediaQuery.paddingOf(context).top + 12,
-          14,
-          0,
-        ),
-        child: Column(
-          children: [
-            SizedBox(width: double.infinity, child: toolbar),
-            const SizedBox(height: 10),
-            Expanded(
-              child: wide
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SizedBox(width: 268, child: deck),
-                        const SizedBox(width: 16),
-                        Expanded(child: workbench(groups[active])),
-                      ],
-                    )
-                  : AnimatedSwitcher(
-                      duration: Duration(
-                        milliseconds: context.disableAnimations ? 100 : 260,
-                      ),
-                      reverseDuration: Duration(
-                        milliseconds: context.disableAnimations ? 80 : 200,
-                      ),
-                      transitionBuilder: _morph,
-                      child: current == null ? deck : workbench(groups[active]),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        14,
+        MediaQuery.paddingOf(context).top + 12,
+        14,
+        0,
+      ),
+      child: Column(
+        children: [
+          SizedBox(width: double.infinity, child: toolbar),
+          const SizedBox(height: 10),
+          Expanded(
+            child: wide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(width: 268, child: deck),
+                      const SizedBox(width: 16),
+                      Expanded(child: workbench(groups[active])),
+                    ],
+                  )
+                : AnimatedSwitcher(
+                    duration: Duration(
+                      milliseconds: context.disableAnimations ? 100 : 260,
                     ),
-            ),
-          ],
-        ),
+                    reverseDuration: Duration(
+                      milliseconds: context.disableAnimations ? 80 : 200,
+                    ),
+                    transitionBuilder: _morph,
+                    child: current == null ? deck : workbench(groups[active]),
+                  ),
+          ),
+        ],
       ),
     );
   }
@@ -432,6 +506,8 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
             visibleGroup:
                 visible.where((v) => v.name == g.name).firstOrNull ?? g,
             labelCatalog: catalog,
+            searching: _search == g.name,
+            toggleSearch: _toggleSearch,
             query: _queries[g.name] ?? '',
             isPinned: pinned,
             memberName: member,

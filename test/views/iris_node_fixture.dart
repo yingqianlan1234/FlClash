@@ -85,6 +85,7 @@ final defaultGroups = [
 
 Future<(ProviderContainer, _StubProxiesAction, _StubOutboundIpProbe)> pumpNodes(
   WidgetTester tester, {
+  _CloseCounter? close,
   Locale? locale,
   Size size = const Size(1280, 860),
   Brightness brightness = Brightness.light,
@@ -111,6 +112,10 @@ Future<(ProviderContainer, _StubProxiesAction, _StubOutboundIpProbe)> pumpNodes(
   );
   final container = ProviderContainer(
     overrides: [
+      if (close != null) ...[
+        systemActionProvider.overrideWith(() => close),
+        shownPageLabelProvider.overrideWith((_) => PageLabel.proxies),
+      ],
       initProvider.overrideWithBuild((_, _) => true),
       viewSizeProvider.overrideWithBuild((_, _) => size),
       profilesProvider.overrideWith(() => TestProfiles([profile])),
@@ -145,10 +150,26 @@ Future<(ProviderContainer, _StubProxiesAction, _StubOutboundIpProbe)> pumpNodes(
             ),
           ),
         ),
-        child: const ProxiesView(nodes: true),
+        child: close == null
+            ? const ProxiesView(nodes: true)
+            : HomeBackScopeContainer(
+                child: KeyedSubtree(
+                  key: const GlobalObjectKey(PageLabel.proxies),
+                  child: const ProxiesView(nodes: true),
+                ),
+              ),
       ),
     ),
   );
   await tester.pumpAndSettle();
   return (container, action, ipProbe);
+}
+
+class _CloseCounter extends SystemAction {
+  int calls = 0;
+
+  @override
+  Future<void> handleClose([bool exit = true]) async {
+    calls++;
+  }
 }

@@ -43,6 +43,8 @@ class IrisNodesExpandedPanel extends ConsumerStatefulWidget {
     required this.onEnter,
     required this.visibleGroup,
     required this.labelCatalog,
+    required this.searching,
+    required this.toggleSearch,
     required this.query,
     required this.isPinned,
     required this.memberName,
@@ -55,6 +57,8 @@ class IrisNodesExpandedPanel extends ConsumerStatefulWidget {
   final ValueChanged<String> onEnter;
   final Group visibleGroup;
   final IrisLabelCatalog labelCatalog;
+  final bool searching;
+  final VoidCallback toggleSearch;
   final String query;
   final bool isPinned;
   final String? memberName;
@@ -68,7 +72,6 @@ class IrisNodesExpandedPanel extends ConsumerStatefulWidget {
 
 class _IrisNodesExpandedPanelState
     extends ConsumerState<IrisNodesExpandedPanel> {
-  bool _search = false;
   late final TextEditingController _searchController;
 
   @override
@@ -192,12 +195,9 @@ class _IrisNodesExpandedPanelState
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
             child: _PanelActionRow(
-              compact: group.all.length <= 6,
-              opened: _search || hasQuery,
-              toggle: () {
-                if (hasQuery) widget.onQueryChanged('');
-                setState(() => _search = !(_search || hasQuery));
-              },
+              compact: true,
+              opened: widget.searching,
+              toggle: widget.toggleSearch,
               controller: _searchController,
               hasQuery: hasQuery,
               matchedCount: matched.length,
