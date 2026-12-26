@@ -147,6 +147,7 @@ const systemDnsRecordKey = 'system_dns_record';
 const bootRecordKey = 'boot_record';
 const sharedStateKey = 'sharedState';
 const hostCredentialKey = 'host_credential';
+const projectRepository = 'yingqianlan1234/IrisClash';
 const repository = 'concord-net/FlClash';
 const maxMobileWidth = 600;
 const maxLaptopWidth = 840;

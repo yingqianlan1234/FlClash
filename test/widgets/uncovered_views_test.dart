@@ -359,6 +359,12 @@ void main() {
     );
     await tester.pump();
     final l10n = currentAppLocalizations;
+    expect(find.text('github.com/yingqianlan1234/IrisClash'), findsOneWidget);
+    expect(find.text('github.com/concord-net/concord'), findsOneWidget);
+    expect(find.text('github.com/chen08209/prism_ui'), findsOneWidget);
+    expect(find.text(l10n.otherContributors), findsNothing);
+    expect(find.text('June2'), findsNothing);
+    expect(find.text('Arue'), findsNothing);
     final hero = find.byWidgetPredicate(
       (widget) => widget.runtimeType.toString() == '_AboutHero',
     );
