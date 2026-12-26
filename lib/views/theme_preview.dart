@@ -690,32 +690,35 @@ class _PageSketch {
 
   void _dashboard(double top) {
     var y = top;
-    final status = _rect(0, y, width, 6.2);
-    final buttonX = width - 3;
-    final buttonY = y + 3.1;
-    _block(status, card);
-    canvas
-      ..save()
-      ..clipPath(_shape(5).getOuterPath(status))
-      ..drawCircle(
-        _rect(buttonX, buttonY, 0, 0).topLeft,
-        unit * 4.6,
-        Paint()
-          ..color = colorScheme.primary.withValues(alpha: 0.1)
-          ..maskFilter = blur,
-      )
-      ..restore();
-    _dot(buttonX, buttonY, 1.8, colorScheme.primary);
-    for (final dx in [-0.675, 0.325]) {
-      _pill(buttonX + dx, buttonY - 0.6, 0.35, 1.2, colorScheme.onPrimary);
+    _block(_rect(0, y, width, 9), card);
+    _pill(1, y + 1, 4, .45, line);
+    _pill(1, y + 2.4, 6, 1.3, text);
+    _pill(width - 4, y + 2.2, 3, 1.7, colorScheme.primary);
+    _dot(width - 1.9, y + 3.05, .6, colorScheme.onPrimary);
+    for (var i = 0; i < 3; i++) {
+      _pill(1 + i * 5, y + 4.6, 4.8, .2, i == 0 ? text : faint);
     }
-    _pill(1, y + 0.9, 3, 0.7, line);
-    _dot(1.9, y + 3, 0.9, inset);
-    _pill(3.5, y + 2.3, 5, 0.9, text);
-    _pill(3.5, y + 3.5, 2.4, 0.7, inset);
-    _pill(1, y + 4.8, 2.4, 0.7, line);
-    _pill(4.6, y + 4.8, 3.6, 0.7, line);
-    y += 6.2 + _gap;
+    for (var row = 0; row < 5; row++) {
+      for (var col = 0; col < 24; col++) {
+        if ((col + row * 2) % 9 < 6) {
+          _dot(1 + col * .65, y + 5.7 + row * .6, .11, faint);
+        }
+      }
+    }
+    final from = _rect(4, y + 7.5, 0, 0).topLeft;
+    final to = _rect(13, y + 7, 0, 0).topLeft;
+    canvas.drawPath(
+      Path()
+        ..moveTo(from.dx, from.dy)
+        ..quadraticBezierTo(content.center.dx, from.dy - 3 * unit, to.dx, to.dy),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = .18 * unit
+        ..color = text,
+    );
+    _dot(4, y + 7.5, .35, text);
+    _dot(13, y + 7, .35, text);
+    y += 9 + _gap;
 
     _block(_rect(0, y, width, 5.8), card);
     _pill(1, y + 0.9, 4.5, 0.7, line);
@@ -734,21 +737,6 @@ class _PageSketch {
       );
     }
     y += 5.8 + _gap;
-
-    _block(_rect(0, y, width, 4.4), card);
-    _pill(1, y + 0.9, 4, 0.7, line);
-    final segment = (width - 2.6) / 3;
-    for (var i = 0; i < 3; i++) {
-      final x = 1 + i * (segment + 0.3);
-      _pill(x, y + 2.1, segment, 1.6, i == 0 ? colorScheme.primary : inset);
-      _dot(
-        x + segment / 2,
-        y + 2.9,
-        0.3,
-        i == 0 ? colorScheme.onPrimary : line,
-      );
-    }
-    y += 4.4 + _gap;
 
     _block(_rect(0, y, width, 3), card);
     _dot(1.9, y + 1.5, 0.9, colorScheme.primary);

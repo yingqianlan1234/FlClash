@@ -27,26 +27,62 @@ class ThemeView extends StatelessWidget {
         inset: false,
         children: [
           const ThemeLivePreview(),
-          const SizedBox(height: infoSectionSpacing),
+          _SectionLine('01', appLocalizations.general),
           const _ThemeModeItem(),
-          const SizedBox(height: infoSectionSpacing),
-          const _FontFamilyItem(),
-          const SizedBox(height: infoSectionSpacing),
-          const ThemeTextScaleItem(),
-          const SizedBox(height: infoSectionSpacing),
+          const SizedBox(height: 12),
           const _PureBlackItem(),
-          const SizedBox(height: infoSectionSpacing),
+          const SizedBox(height: 12),
+          const _FontFamilyItem(),
+          const SizedBox(height: 12),
+          const ThemeTextScaleItem(),
+          _SectionLine('02', appLocalizations.layout),
           const _NavigationBarItem(),
-          const SizedBox(height: infoSectionSpacing),
+          const SizedBox(height: 12),
           const _TabAnimationItem(),
-          const SizedBox(height: infoSectionSpacing),
+          _SectionLine('03', appLocalizations.style),
           const _LiquidGlassItem(),
-          const SizedBox(height: infoSectionSpacing),
+          const SizedBox(height: 12),
           if (system.isMacOS || system.isWindows) ...const [
             _SidebarBlurItem(),
-            SizedBox(height: infoSectionSpacing),
+            SizedBox(height: 12),
           ],
           const _FilledPrefixIconsItem(),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionLine extends StatelessWidget {
+  const _SectionLine(this.number, this.label);
+
+  final String number;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    return Padding(
+      padding: context.listInsets.page(top: 24).copyWith(bottom: 12),
+      child: Row(
+        spacing: 10,
+        children: [
+          Text(
+            number,
+            style: AppTextStyle.caption1
+                .of(context)
+                .toTabular
+                .copyWith(color: colors.irisSlate),
+          ),
+          Flexible(
+            child: Text(label, style: AppTextStyle.headline.of(context)),
+          ),
+          Expanded(
+            child: ColoredBox(
+              color: colors.irisHairline,
+              child: const SizedBox(height: 1),
+            ),
+          ),
         ],
       ),
     );
