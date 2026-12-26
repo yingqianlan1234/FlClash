@@ -133,7 +133,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(EditableText), 'DNS queries');
       await tester.pumpAndSettle();
-      expect(find.text(l.dnsQueries).hitTestable(), findsOneWidget);
+      final result = find.descendant(
+        of: find.byType(IrisConfigCanvas),
+        matching: find.text(l.dnsQueries),
+      );
+      expect(result.hitTestable(), findsOneWidget);
       expect(find.text(l.taskNetwork), findsNothing);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();

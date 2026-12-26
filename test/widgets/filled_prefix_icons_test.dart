@@ -1,3 +1,4 @@
+import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/system.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/rule_preset.dart';
@@ -339,6 +340,19 @@ void main() {
     }
   });
 
+  Future<void> openTask(WidgetTester tester, String title) async {
+    final task = find.text(title);
+    await tester.ensureVisible(task);
+    await tester.pumpAndSettle();
+    await tester.tap(task);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> closeTask(WidgetTester tester) async {
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('Tools keeps the line glyph on the responsive inset', (
     tester,
   ) async {
@@ -356,10 +370,12 @@ void main() {
       );
       await tester.pumpAndSettle();
       const bare = 2.25 * 22 / 24;
-      for (final (glyph, title) in [
-        (AppGlyphs.backupRestore, 'Backup and restore'),
-        (AppGlyphs.dns, 'DNS'),
+      final l = currentAppLocalizations;
+      for (final (task, glyph, title) in [
+        (l.taskPrivacy, AppGlyphs.backupRestore, 'Backup and restore'),
+        (l.taskCore, AppGlyphs.dns, 'DNS'),
       ]) {
+        await openTask(tester, task);
         final icon = find.byGlyph(glyph);
         final row = find.ancestor(of: icon, matching: find.byType(ListRow));
         final box = tester.getRect(icon);
@@ -367,6 +383,7 @@ void main() {
         expect(box.left + bare - tester.getTopLeft(row).dx, inset);
         final titleX = tester.getTopLeft(find.text(title)).dx;
         expect(titleX - (box.right - bare), 14);
+        if (glyph != AppGlyphs.dns) await closeTask(tester);
       }
       final icon = find.byGlyph(AppGlyphs.dns);
       final titleX = tester.getTopLeft(find.text('DNS')).dx;
@@ -385,6 +402,7 @@ void main() {
               (args[0] as Rect).left == titleX - bounds.left,
         ),
       );
+      await closeTask(tester);
     }
   });
 
@@ -421,33 +439,64 @@ void main() {
         .read(appSettingProvider.notifier)
         .update((s) => s.copyWith(developerMode: true));
     await show(tester, const ToolsView());
-    expectVariedGlyphSections([3, 3, 5, system.isDesktop ? 6 : 5]);
-    final badges = tester.widgetList<GlyphBadge>(find.byType(GlyphBadge));
-    for (final (glyph, tone) in [
-      (AppGlyphs.key, GlyphTone.settings),
-      (AppGlyphs.dns, GlyphTone.connection),
-      (AppGlyphs.backupRestore, GlyphTone.data),
-      (AppGlyphs.logs, GlyphTone.system),
-      (AppGlyphs.signal, GlyphTone.connection),
-      (AppGlyphs.eye, GlyphTone.settings),
-      (AppGlyphs.language, GlyphTone.settings),
-      (AppGlyphs.resources, GlyphTone.data),
-      (AppGlyphs.devices, GlyphTone.system),
-      (AppGlyphs.cpu, GlyphTone.settings),
-    ]) {
-      expect(badges.singleWhere((badge) => badge.glyph == glyph).tone, tone);
+    final l = currentAppLocalizations;
+    void checkTones(Map<Glyph, GlyphTone> expected) {
+      final badges = tester.widgetList<GlyphBadge>(find.byType(GlyphBadge));
+      for (final MapEntry(key: glyph, value: tone) in expected.entries) {
+        expect(badges.singleWhere((badge) => badge.glyph == glyph).tone, tone);
+      }
+      expect(expected.values.toSet().length, greaterThanOrEqualTo(2));
     }
+
+    await openTask(tester, l.taskNetwork);
+    checkTones({
+      AppGlyphs.key: GlyphTone.settings,
+      AppGlyphs.wifi: GlyphTone.connection,
+      AppGlyphs.devices: GlyphTone.system,
+    });
+    await closeTask(tester);
+    await openTask(tester, l.taskCore);
+    checkTones({
+      AppGlyphs.dns: GlyphTone.connection,
+      AppGlyphs.settings: GlyphTone.settings,
+    });
+    await closeTask(tester);
+    await openTask(tester, l.taskPrivacy);
+    checkTones({
+      AppGlyphs.backupRestore: GlyphTone.data,
+      AppGlyphs.eye: GlyphTone.settings,
+    });
+    await closeTask(tester);
+    await openTask(tester, l.taskProfiles);
+    checkTones({
+      AppGlyphs.profiles: GlyphTone.connection,
+      AppGlyphs.resources: GlyphTone.data,
+    });
+    await closeTask(tester);
+    await openTask(tester, l.taskAppearance);
+    checkTones({
+      AppGlyphs.language: GlyphTone.settings,
+      AppGlyphs.clock: GlyphTone.system,
+    });
+    expectVariedGlyphSections([system.isDesktop ? 6 : 5]);
+    expectVariedGlyphSections([5], hidden: {AppGlyphs.keyboard});
+    await closeTask(tester);
+    await openTask(tester, l.taskLogs);
+    checkTones({
+      AppGlyphs.logs: GlyphTone.system,
+      AppGlyphs.signal: GlyphTone.connection,
+      AppGlyphs.cpu: GlyphTone.settings,
+    });
+    expectVariedGlyphSections([5]);
     for (final hidden in [AppGlyphs.logs, AppGlyphs.requests]) {
-      expectVariedGlyphSections(
-        hidden == AppGlyphs.logs ? [3, 3, 4, 5] : [3, 3, 5, 5],
-        hidden: {hidden, AppGlyphs.keyboard, AppGlyphs.appsList},
-      );
+      expectVariedGlyphSections([4], hidden: {hidden});
     }
     container
         .read(appSettingProvider.notifier)
         .update((s) => s.copyWith(developerMode: false));
     await tester.pumpAndSettle();
-    expectVariedGlyphSections([3, 3, 4, system.isDesktop ? 6 : 5]);
+    expectVariedGlyphSections([4]);
+    expect(find.byGlyph(AppGlyphs.cpu), findsNothing);
     expect(glyphToneOf(AppGlyphs.appsList), GlyphTone.connection);
   });
 

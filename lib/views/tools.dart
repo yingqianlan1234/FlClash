@@ -114,63 +114,6 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       ],
       (l.outboundMode, const _OutboundModeItem()),
     ];
-    Widget directory(_Task task) => ListItem.open(
-      minTileHeight: 56,
-      title: Text(task.title),
-      subtitle: Text(
-        task.summary,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      widget: _TaskPage(task.id),
-    );
-    final results = <Widget>[];
-    if (_query.isNotEmpty) {
-      bool matches(String title) => title.toLowerCase().contains(_query);
-      for (final task in tasks) {
-        if (matches(task.title)) {
-          results.add(
-            generateSection(title: l.settings, items: [directory(task)]),
-          );
-        }
-      }
-      for (final (path, entries) in [
-        (l.taskFrequent, quick),
-        (
-          l.securityTitle,
-          <_Entry>[
-            if (!flags.$1) (l.allowLan, lanSwitch()),
-            if (!flags.$2) (l.externalController, controllerSwitch()),
-            if (!flags.$3) (l.httpsDecryption, const MitmEnableItem()),
-          ],
-        ),
-        (
-          '${l.taskPrivacy} › ${l.httpCapture}',
-          <_Entry>[
-            (l.mitmModules, const MitmModulesItem()),
-            (
-              l.options,
-              ListItem.open(
-                title: Text(l.options),
-                widget: const MitmOptionsView(),
-              ),
-            ),
-          ],
-        ),
-        for (final task in tasks) (task.title, task.entries),
-      ]) {
-        final found = [
-          for (final (label, row) in entries)
-            if (matches(label)) row,
-        ];
-        if (found.isNotEmpty) {
-          results.add(
-            generateSection(title: '${l.settings} › $path', items: found),
-          );
-        }
-      }
-      if (results.isEmpty) results.add(Center(child: Text(l.noSearchResults)));
-    }
     return Scaffold(
       title: l.settings,
       isLoading: loading,
@@ -220,18 +163,83 @@ class _ToolViewState extends ConsumerState<ToolsView> {
               ]),
             ),
           if (_query.isNotEmpty)
-            ...results
+            ..._results(tasks, quick, flags)
           else ...[
             generateSection(
               title: l.taskFrequent,
               items: [for (final entry in quick) entry.$2],
             ),
             const SizedBox(height: 12),
-            generateGroup([for (final task in tasks) directory(task)]),
+            generateGroup([for (final task in tasks) _directory(task)]),
           ],
         ],
       ),
     );
+  }
+
+  Widget _directory(_Task task) => ListItem.open(
+    minTileHeight: 56,
+    title: Text(task.title),
+    subtitle: Text(
+      task.summary,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    ),
+    widget: _TaskPage(task.id),
+  );
+
+  List<Widget> _results(
+    List<_Task> tasks,
+    List<_Entry> quick,
+    (bool, bool, bool) flags,
+  ) {
+    final l = context.appLocalizations;
+    final results = <Widget>[];
+    bool matches(String title) => title.toLowerCase().contains(_query);
+    for (final task in tasks) {
+      if (matches(task.title)) {
+        results.add(
+          generateSection(title: l.settings, items: [_directory(task)]),
+        );
+      }
+    }
+    for (final (path, entries) in [
+      (l.taskFrequent, quick),
+      (
+        l.securityTitle,
+        <_Entry>[
+          if (!flags.$1) (l.allowLan, lanSwitch()),
+          if (!flags.$2) (l.externalController, controllerSwitch()),
+          if (!flags.$3) (l.httpsDecryption, const MitmEnableItem()),
+        ],
+      ),
+      (
+        '${l.taskPrivacy} › ${l.httpCapture}',
+        <_Entry>[
+          (l.mitmModules, const MitmModulesItem()),
+          (
+            l.options,
+            ListItem.open(
+              title: Text(l.options),
+              widget: const MitmOptionsView(),
+            ),
+          ),
+        ],
+      ),
+      for (final task in tasks) (task.title, task.entries),
+    ]) {
+      final found = [
+        for (final (label, row) in entries)
+          if (matches(label)) row,
+      ];
+      if (found.isNotEmpty) {
+        results.add(
+          generateSection(title: '${l.settings} › $path', items: found),
+        );
+      }
+    }
+    if (results.isEmpty) results.add(Center(child: Text(l.noSearchResults)));
+    return results;
   }
 }
 
@@ -318,18 +326,6 @@ List<_Task> _tasks(BuildContext context, WidgetRef ref) {
     ),
   );
   final profile = ref.watch(currentProfileProvider.select((v) => v?.realLabel));
-  final app = ref.watch(
-    appSettingProvider.select(
-      (v) => (logs: v.openLogs, developer: v.developerMode),
-    ),
-  );
-  final theme = switch (ref.watch(
-    themeSettingProvider.select((v) => v.themeMode),
-  )) {
-    ThemeMode.system => l.auto,
-    ThemeMode.light => l.light,
-    ThemeMode.dark => l.dark,
-  };
   final access =
       system.isAndroid &&
       ref.watch(vpnSettingProvider.select((v) => v.accessControlProps.enable));
@@ -403,6 +399,29 @@ List<_Task> _tasks(BuildContext context, WidgetRef ref) {
         (l.backupAndRestore, const _BackupItem()),
       ],
     ),
+    ..._diagnosticsAndAppearance(context, ref, navigation),
+  ];
+}
+
+List<_Task> _diagnosticsAndAppearance(
+  BuildContext context,
+  WidgetRef ref,
+  List<NavigationItem> navigation,
+) {
+  final l = context.appLocalizations;
+  final app = ref.watch(
+    appSettingProvider.select(
+      (v) => (logs: v.openLogs, developer: v.developerMode),
+    ),
+  );
+  final theme = switch (ref.watch(
+    themeSettingProvider.select((v) => v.themeMode),
+  )) {
+    ThemeMode.system => l.auto,
+    ThemeMode.light => l.light,
+    ThemeMode.dark => l.dark,
+  };
+  return [
     (
       id: _TaskId.logs,
       title: l.taskLogs,
