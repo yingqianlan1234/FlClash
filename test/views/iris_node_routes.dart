@@ -45,14 +45,47 @@ void registerNodeRoutes() {
       );
       final before = tester.getRect(find.text(strings.testGroup));
       await tap(tester, find.byKey(const ValueKey('node-search')));
+      final after = tester.getRect(find.text(strings.testMatched(4)));
       expect(
         tester.getRect(find.byType(EditableText)).right,
-        lessThan(tester.getRect(find.text(strings.testGroup)).left),
+        lessThan(after.left),
       );
-      expect(tester.getRect(find.text(strings.testGroup)).right, before.right);
+      expect(after.right, lessThanOrEqualTo(width - 16));
+      expect(before.right, lessThanOrEqualTo(width - 16));
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('large type keeps a scrolled deck target and its offset', (
+    tester,
+  ) async {
+    final groups = [
+      for (var i = 0; i < 18; i++)
+        defaultGroups.first.copyWith(name: 'group $i'),
+    ];
+    await pumpNodes(
+      tester,
+      size: const Size(320, 800),
+      textScale: 1.5,
+      groups: groups,
+      selectedMap: const {},
+    );
+    final target = find.byKey(const ValueKey('node-group-group 14'));
+    await tester.scrollUntilVisible(
+      target,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    final rect = tester.getRect(target);
+    expect(rect.left, 16);
+    expect(rect.right, 304);
+    await tap(tester, target);
+    expect(tester.widget<IrisNodesExpandedPanel>(panel).group.name, 'group 14');
+    await tap(tester, back);
+    expect(tester.getRect(target), rect);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('home consumes search and each relay before closing', (
     tester,
@@ -244,6 +277,45 @@ void registerNodeRoutes() {
     await tap(tester, find.text('REJECT'));
     expect(action.proxyChanges, [(parent, 'REJECT')]);
   });
+  testWidgets('a peer replaces the path and a wide root owns no back layer', (
+    tester,
+  ) async {
+    final close = _CloseCounter();
+    await pumpNodes(tester, size: phone, close: close);
+    await tap(tester, find.text('日常使用'));
+    await tap(tester, find.byKey(const ValueKey('group-picker')));
+    await tap(tester, find.text('Telegram').last);
+    expect(
+      tester.widget<IrisNodesExpandedPanel>(panel).group.name,
+      '📨 Telegram',
+    );
+    final route = ModalRoute.of(tester.element(panel))!;
+    tester.view.physicalSize = const Size(900, 844);
+    await tester.pumpAndSettle();
+    expect(route.willHandlePopInternally, isFalse);
+    tester.view.physicalSize = phone;
+    await tester.pumpAndSettle();
+    expect(route.willHandlePopInternally, isTrue);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(panel, findsNothing);
+    expect(close.calls, 0);
+  });
+
+  testWidgets('same-frame search back consumes only the new layer', (
+    tester,
+  ) async {
+    final close = _CloseCounter();
+    await pumpNodes(tester, size: phone, close: close);
+    await tap(tester, find.text('日常使用'));
+    await tester.tap(find.byKey(const ValueKey('node-search')));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(panel, findsOneWidget);
+    expect(find.byType(EditableText), findsNothing);
+    expect(close.calls, 0);
+  });
+
   testWidgets('profile switch discards mobile history and query', (
     tester,
   ) async {
@@ -288,6 +360,8 @@ void registerNodeRoutes() {
       await enter(tester, '备用连接');
       await tap(tester, back);
       expect(tester.getTopLeft(target('备用连接')), moved);
+      await tap(tester, find.byKey(const ValueKey('node-search')));
+      expect(find.byType(EditableText).hitTestable(), findsOneWidget);
       expect(action.proxyChanges, isEmpty);
     },
   );

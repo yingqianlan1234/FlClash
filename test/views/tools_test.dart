@@ -190,6 +190,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       final l = currentAppLocalizations;
+      expect(find.textContaining(l.securityOff), findsNothing);
+      container.read(initProvider.notifier).value = true;
+      await tester.pumpAndSettle();
       expect(find.textContaining(l.securityOff), findsOneWidget);
       config.update(
         (v) => v.copyWith(

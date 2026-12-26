@@ -76,7 +76,6 @@ class _NodeInk extends CustomPainter {
         canvas.drawCircle(Offset(x, y), 1, paint);
       }
     }
-    if (t == 0) return;
     paint.color = ink.withValues(alpha: t);
     final bar = Rect.fromCenter(
       center: Offset(1.5, size.height / 2 + (railOffset ?? 0) * (1 - t)),

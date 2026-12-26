@@ -86,6 +86,13 @@ class _IrisNodesExpandedPanelState
   @override
   void didUpdateWidget(covariant IrisNodesExpandedPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.searching && !oldWidget.searching) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.searching && _scroll.hasClients) {
+          _scroll.jumpTo(0);
+        }
+      });
+    }
     if (widget.query != _searchController.text) {
       _searchController.value = TextEditingValue(
         text: widget.query,
@@ -104,11 +111,11 @@ class _IrisNodesExpandedPanelState
     super.dispose();
   }
 
-  Future<void> _testTargets(List<Proxy> targets, bool hasQuery) async {
+  Future<void> _testTargets(List<Proxy> targets, bool matchedOnly) async {
     if (targets.isEmpty) return;
     final groupName = widget.group.name;
     final actions = ref.read(proxiesActionProvider.notifier);
-    if (!hasQuery) {
+    if (!matchedOnly) {
       await actions.delayTestPageGroup(groupName, matchSearch: false);
       return;
     }
@@ -318,15 +325,13 @@ class _IrisNodesExpandedPanelState
               ),
               _PanelActionRow(
                 opened: widget.searching,
-                toggle: widget.toggleSearch,
                 controller: _searchController,
-                hasQuery: hasQuery,
                 matchedCount: matched.length,
                 isTesting: isTesting,
                 isAutoGroup: isAutoGroup,
                 isPinned: widget.isPinned,
                 onQueryChanged: widget.onQueryChanged,
-                onTest: () => _testTargets(matched, hasQuery),
+                onTest: () => _testTargets(matched, widget.searching),
                 onRestoreAuto: _restoreAuto,
               ),
               if (matched.isEmpty)
@@ -510,9 +515,7 @@ class _IrisNodesExpandedPanelState
 class _PanelActionRow extends StatelessWidget {
   const _PanelActionRow({
     required this.opened,
-    required this.toggle,
     required this.controller,
-    required this.hasQuery,
     required this.matchedCount,
     required this.isTesting,
     required this.isAutoGroup,
@@ -523,9 +526,7 @@ class _PanelActionRow extends StatelessWidget {
   });
 
   final bool opened;
-  final VoidCallback toggle;
   final TextEditingController controller;
-  final bool hasQuery;
   final int matchedCount;
   final bool isTesting;
   final bool isAutoGroup;
@@ -538,7 +539,7 @@ class _PanelActionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = context.appLocalizations;
     final scheme = context.colorScheme;
-    final testLabel = hasQuery
+    final testLabel = opened
         ? strings.testMatched(matchedCount)
         : strings.testGroup;
     return Row(
@@ -550,32 +551,14 @@ class _PanelActionRow extends StatelessWidget {
             duration: opened ? IrisMotion.expand : IrisMotion.leave,
             switchInCurve: opened ? IrisMotion.reveal : IrisMotion.exit,
             child: opened
-                ? Row(
-                    children: [
-                      Expanded(
-                        child: SearchField(
-                          controller: controller,
-                          height: 44,
-                          autofocus: true,
-                          autocorrect: false,
-                          hintText: strings.search,
-                          fill: SurfaceLevel.card.colorOf(scheme),
-                          onChanged: onQueryChanged,
-                        ),
-                      ),
-                      Tooltip(
-                        message: strings.clearFilter,
-                        child: PressRegion(
-                          onTap: toggle,
-                          child: const SizedBox.square(
-                            dimension: 44,
-                            child: Center(
-                              child: GlyphIcon(AppGlyphs.chevronBack),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                ? SearchField(
+                    controller: controller,
+                    height: 44,
+                    autofocus: true,
+                    autocorrect: false,
+                    hintText: strings.search,
+                    fill: SurfaceLevel.card.colorOf(scheme),
+                    onChanged: onQueryChanged,
                   )
                 : Align(
                     alignment: AlignmentDirectional.centerStart,
@@ -601,8 +584,10 @@ class _PanelActionRow extends StatelessWidget {
                   ),
           ),
         ),
-        Flexible(
-          fit: FlexFit.loose,
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.sizeOf(context).width.clamp(0.0, 400.0) * .4,
+          ),
           child: _PanelButton(
             label: testLabel,
             glyph: AppGlyphs.speed,
@@ -676,8 +661,7 @@ class _PanelButton extends StatelessWidget {
                   child: Text(
                     label,
                     overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
-                    softWrap: false,
+                    maxLines: 2,
                     style: AppTextStyle.caption1
                         .of(context, emphasized: emphasized || enabled)
                         .copyWith(color: fg),
@@ -732,7 +716,7 @@ class _InlineTextAction extends StatelessWidget {
   }
 }
 
-class _RoleContextBar extends ConsumerWidget {
+class _RoleContextBar extends ConsumerStatefulWidget {
   const _RoleContextBar({
     super.key,
     required this.effectiveNode,
@@ -743,17 +727,24 @@ class _RoleContextBar extends ConsumerWidget {
   final VoidCallback onOpenConnections;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_RoleContextBar> createState() => _RoleContextState();
+}
+
+class _RoleContextState extends ConsumerState<_RoleContextBar> {
+  bool _requested = false;
+
+  @override
+  Widget build(BuildContext context) {
     final strings = context.appLocalizations;
     final scheme = context.colorScheme;
-    final node = effectiveNode;
+    final node = widget.effectiveNode;
     final entry = node == null
         ? null
         : ref.watch(
             outboundIpProbeProvider.select((state) => state.entryOf(node)),
           );
     final ipInfo = entry?.phase == ProbePhase.fresh ? entry?.value : null;
-    final quality = ipInfo == null
+    final quality = !_requested || ipInfo == null
         ? null
         : ref.watch(ipQualityProvider(ipInfo.ip)).value;
     final org = switch (quality) {
@@ -788,9 +779,12 @@ class _RoleContextBar extends ConsumerWidget {
                     loading: entry?.isLoading ?? false,
                     onPressed: (entry?.isLoading ?? false)
                         ? null
-                        : () => ref
-                              .read(outboundIpProbeProvider.notifier)
-                              .refresh([node]),
+                        : () {
+                            setState(() => _requested = true);
+                            ref.read(outboundIpProbeProvider.notifier).refresh([
+                              node,
+                            ]);
+                          },
                   ),
                 if (ipInfo != null)
                   PressRegion(
@@ -829,7 +823,7 @@ class _RoleContextBar extends ConsumerWidget {
             _InlineTextAction(
               label: strings.checkInConnections,
               glyph: AppGlyphs.connections,
-              onTap: onOpenConnections,
+              onTap: widget.onOpenConnections,
             ),
           ],
         ),

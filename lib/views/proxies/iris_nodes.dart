@@ -4,7 +4,6 @@ import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -72,8 +71,9 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
       entry = LocalHistoryEntry(
         impliesAppBarDismissal: false,
         onRemove: () {
-          if (_history.lastOrNull != entry || _history.length != expected)
+          if (_history.lastOrNull != entry || _history.length != expected) {
             return;
+          }
           _history.removeLast();
           if (mounted && _active && _current != null) _back();
         },
@@ -151,8 +151,8 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
       final name = names.where(byName.containsKey).firstOrNull;
       if (name != null) _browse(name, replace: true);
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) => _syncHistory());
     if (widget.isLoading || widget.isUnlisted || groups.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _syncHistory());
       _current = _search = null;
     }
     if (widget.isLoading) {
@@ -160,7 +160,10 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
     }
     if (widget.isUnlisted) return const SizedBox.shrink();
     final stale = _path.indexWhere((name) => !byName.containsKey(name));
-    if (stale >= 0) _path.removeRange(stale, _path.length);
+    if (stale >= 0) {
+      _path.removeRange(stale, _path.length);
+      _queries.removeWhere((name, _) => !byName.containsKey(name));
+    }
     if (groups.isEmpty) {
       return Center(
         child: mode == Mode.direct
@@ -204,7 +207,10 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
             strings.nodesSummary(groups.length, count),
             style: AppTextStyle.subheadline.of(context),
           ),
-          Text('· ${mode.label}', style: AppTextStyle.subheadline.of(context)),
+          Text(
+            '· ${strings.mode} · ${mode.label}',
+            style: AppTextStyle.subheadline.of(context),
+          ),
           _AppliedFilters(style: style),
         ],
       ),
@@ -229,11 +235,14 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
     IrisLabelCatalog catalog,
     Widget summary,
   ) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncHistory());
     final wide = box.maxWidth >= 840;
     final current = _path.lastOrNull ?? (wide ? groups.first.name : null);
     _wide = wide;
     _current = current;
-    if (_search != current) _search = null;
+    if (_search != current) {
+      _search = (_queries[current] ?? '').isEmpty ? null : current;
+    }
     final active = groups.indexWhere((g) => g.name == current);
     final back = _path.length > (wide ? 1 : 0);
     final bottom = context.bottomInset + 24;
@@ -441,11 +450,13 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
                       if (!mounted ||
                           name == null ||
                           name == g.name ||
-                          _current != g.name)
+                          _current != g.name) {
                         return;
+                      }
                       final latest = ref.read(currentGroupsStateProvider).value;
-                      if (latest.any((v) => v.name == name))
+                      if (latest.any((v) => v.name == name)) {
                         switchTo(groups.indexWhere((v) => v.name == name));
+                      }
                     },
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: 44),

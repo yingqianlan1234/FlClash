@@ -431,17 +431,26 @@ class _MatrixDelayChip extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
-          child: Text(
-            label,
-            maxLines: 1,
-            style: AppTextStyle.caption1
-                .of(context, emphasized: scheme.isFastOrErrorDelay(delay))
-                .toJetBrainsMono
-                .toTabular
-                .copyWith(
-                  color: scheme.delayColor(delay, inverted: inverted) ?? subFg,
-                ),
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            child: Align(
+              widthFactor: 1,
+              heightFactor: 1,
+              alignment: AlignmentDirectional.centerEnd,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: AppTextStyle.caption1
+                    .of(context, emphasized: scheme.isFastOrErrorDelay(delay))
+                    .toJetBrainsMono
+                    .toTabular
+                    .copyWith(
+                      color:
+                          scheme.delayColor(delay, inverted: inverted) ?? subFg,
+                    ),
+              ),
+            ),
           ),
         ),
       ),

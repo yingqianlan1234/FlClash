@@ -95,6 +95,7 @@ class GroupSign extends ConsumerWidget {
       ),
     );
     final chain = _chain(member, exit);
+    final large = MediaQuery.textScalerOf(context).scale(16) > 20;
     final small = AppTextStyle.caption1
         .of(context)
         .toJetBrainsMono
@@ -109,14 +110,18 @@ class GroupSign extends ConsumerWidget {
           active: active,
           railOffset: railOffset,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            padding: EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: large ? 3 : 9,
+            ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Row(
                   spacing: 7,
                   children: [
-                    Text(number.toString().padLeft(2, '0'), style: small),
+                    if (!large)
+                      Text(number.toString().padLeft(2, '0'), style: small),
                     Expanded(
                       child: Text(
                         title,

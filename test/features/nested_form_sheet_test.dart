@@ -176,6 +176,33 @@ void main() {
     expect(harness.saveCalls, 0);
   });
 
+  testWidgets(
+    'phone back returns from child, dismisses confirmation and saves once',
+    (tester) async {
+      final harness = _NestedSheetHarness();
+      await harness.pump(tester, size: const Size(390, 844));
+      final l = currentAppLocalizations;
+      await harness.mutate(tester);
+      await tester.ensureVisible(find.text('open nested'));
+      await tester.tap(find.text('open nested'));
+      await tester.pumpAndSettle();
+      await harness.closeBySystemBack(tester);
+      expect(find.text('nested page'), findsNothing);
+      expect(find.text(l.saveChanges), findsNothing);
+      expect(find.byType(NestedFormSheet<ProxyGroup>), findsOneWidget);
+      await harness.closeBySystemBack(tester);
+      expect(find.text(l.saveChanges), findsOneWidget);
+      await harness.closeBySystemBack(tester);
+      expect(harness.saveCalls, 0);
+      expect(find.byType(NestedFormSheet<ProxyGroup>), findsOneWidget);
+      await harness.closeBySystemBack(tester);
+      await tester.tap(find.text(l.confirm));
+      await tester.pumpAndSettle();
+      expect(harness.saveCalls, 1);
+      expect(find.byType(NestedFormSheet<ProxyGroup>), findsNothing);
+    },
+  );
+
   testWidgets('closing with changes asks before saving them', (tester) async {
     final harness = _NestedSheetHarness();
     await harness.pump(tester);
@@ -236,9 +263,8 @@ void main() {
         .read(proxyGroupProvider.notifier)
         .update((state) => state.copyWith(name: 'changed'));
     unawaited(
-      Navigator.of(
-        tester.element(find.text('row 0')),
-      ).push(PagedSheetRoute(builder: (_) => const Text('nested page'))),
+      Navigator.of(tester.element(find.text('row 0')))
+          .push(PagedSheetRoute(builder: (_) => const Text('nested page'))),
     );
     await tester.pumpAndSettle();
     expect(find.text('nested page'), findsOneWidget);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/app_ports.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -21,10 +23,114 @@ import '../helpers/test_profiles.dart';
 
 Finder _glyph(Glyph glyph) => find.byGlyph(glyph);
 
+class _BackObserver extends NavigatorObserver {
+  final pops = <Type>[];
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    pops.add(route.runtimeType);
+    super.didPop(route, previousRoute);
+  }
+}
+
+class _BackSystem extends SystemAction {
+  int calls = 0;
+
+  @override
+  Future<void> handleClose([bool exit = true]) async {
+    calls++;
+  }
+}
+
 void main() {
   setUp(() {
     navigationPort = navigation;
     addTearDown(() => navigationPort = null);
+  });
+
+  testWidgets('home delegates once to the child, including an editor veto', (
+    tester,
+  ) async {
+    final root = GlobalKey<NavigatorState>();
+    final child = GlobalKey<NavigatorState>();
+    final rootLog = _BackObserver();
+    final childLog = _BackObserver();
+    final system = _BackSystem();
+    final container = ProviderContainer(
+      overrides: [
+        shownPageLabelProvider.overrideWith((_) => PageLabel.tools),
+        systemActionProvider.overrideWith(() => system),
+      ],
+    );
+    addTearDown(container.dispose);
+    globalState.container = container;
+    PageRoute<void> page(Widget body) =>
+        PageRouteBuilder<void>(pageBuilder: (_, _, _) => body);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: TestApp(
+          child: Navigator(
+            key: root,
+            observers: [rootLog],
+            onGenerateRoute: (_) => page(
+              HomeBackScopeContainer(
+                child: Navigator(
+                  key: child,
+                  observers: [childLog],
+                  onGenerateRoute: (_) => page(
+                    const KeyedSubtree(
+                      key: GlobalObjectKey(PageLabel.tools),
+                      child: Text('directory'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final allow = ValueNotifier(false);
+    addTearDown(allow.dispose);
+    var vetoes = 0;
+    unawaited(
+      child.currentState!.push<void>(
+        page(
+          ValueListenableBuilder<bool>(
+            valueListenable: allow,
+            builder: (_, value, _) => PopScope<void>(
+              canPop: value,
+              onPopInvokedWithResult: (popped, _) {
+                if (!popped) vetoes++;
+              },
+              child: const Text('editor'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Future<void> back() async {
+      expect(await root.currentState!.maybePop(), isTrue);
+      await tester.pumpAndSettle();
+      expect(rootLog.pops, isEmpty);
+      expect(system.calls, 0);
+    }
+
+    await back();
+    expect(vetoes, 1);
+    expect(childLog.pops, isEmpty);
+    allow.value = true;
+    await tester.pump();
+    await back();
+    expect(childLog.pops, hasLength(1));
+    expect(find.text('directory'), findsOneWidget);
+    expect(
+      ModalRoute.of(tester.element(find.text('directory')))!.isCurrent,
+      isTrue,
+    );
   });
 
   testWidgets(

@@ -601,8 +601,9 @@ class _HomeBackState extends ConsumerState<HomeBackScopeContainer> {
       if (home == null || !home.isCurrent || page == null) return false;
       final navigator = Navigator.maybeOf(page);
       if (navigator == null || navigator.userGestureInProgress) return false;
-      if (navigator != Navigator.of(context) && await navigator.maybePop())
+      if (navigator != Navigator.of(context) && await navigator.maybePop()) {
         return false;
+      }
       if (!mounted ||
           !context.mounted ||
           !page.mounted ||
@@ -613,8 +614,15 @@ class _HomeBackState extends ConsumerState<HomeBackScopeContainer> {
           !navigator.mounted ||
           navigator.userGestureInProgress ||
           navigator.canPop() ||
-          ModalRoute.isCurrentOf(page) != true)
+          ModalRoute.isCurrentOf(page) != true) {
         return false;
+      }
+      final root = ModalRoute.of(page);
+      if (root == null ||
+          root.animation?.isAnimating == true ||
+          root.secondaryAnimation?.isAnimating == true) {
+        return false;
+      }
       if (system.isTV && label != PageLabel.dashboard) {
         ref.read(currentPageLabelProvider.notifier).toPage(PageLabel.dashboard);
       } else {

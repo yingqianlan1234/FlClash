@@ -95,11 +95,13 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       if (flags.$2) controllerSwitch(),
       if (flags.$3) const MitmEnableItem(),
     ];
-    if (!loading) {
+    final known = ref.watch(initProvider) && !loading;
+    if (known) {
       if (_warned && active.isEmpty) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && !_warned && _boundary.context != null)
+          if (mounted && !_warned && _boundary.context != null) {
             _boundary.requestFocus();
+          }
         });
       }
       _warned = active.isNotEmpty;
@@ -113,6 +115,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       (l.outboundMode, const _OutboundModeItem()),
     ];
     Widget directory(_Task task) => ListItem.open(
+      minTileHeight: 56,
       title: Text(task.title),
       subtitle: Text(
         task.summary,
@@ -125,10 +128,11 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     if (_query.isNotEmpty) {
       bool matches(String title) => title.toLowerCase().contains(_query);
       for (final task in tasks) {
-        if (matches(task.title))
+        if (matches(task.title)) {
           results.add(
             generateSection(title: l.settings, items: [directory(task)]),
           );
+        }
       }
       for (final (path, entries) in [
         (l.taskFrequent, quick),
@@ -159,10 +163,11 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           for (final (label, row) in entries)
             if (matches(label)) row,
         ];
-        if (found.isNotEmpty)
+        if (found.isNotEmpty) {
           results.add(
             generateSection(title: '${l.settings} › $path', items: found),
           );
+        }
       }
       if (results.isEmpty) results.add(Center(child: Text(l.noSearchResults)));
     }
@@ -202,8 +207,8 @@ class _ToolViewState extends ConsumerState<ToolsView> {
                   ),
               ],
             )
-          else if (loading)
-            const Center(child: ActivityIndicator(size: 20))
+          else if (!known)
+            ListItem(title: Text(l.securityTitle), subtitle: Text(l.loading))
           else if (_query.isEmpty)
             Focus(
               focusNode: _boundary,

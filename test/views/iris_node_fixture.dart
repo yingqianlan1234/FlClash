@@ -86,6 +86,7 @@ final defaultGroups = [
 Future<(ProviderContainer, _StubProxiesAction, _StubOutboundIpProbe)> pumpNodes(
   WidgetTester tester, {
   _CloseCounter? close,
+  double? textScale,
   Locale? locale,
   Size size = const Size(1280, 860),
   Brightness brightness = Brightness.light,
@@ -142,6 +143,15 @@ Future<(ProviderContainer, _StubProxiesAction, _StubOutboundIpProbe)> pumpNodes(
       container: container,
       child: TestApp(
         locale: locale,
+        homeBuilder: (child) => textScale == null
+            ? child
+            : Builder(
+                builder: (context) => MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: TextScaler.linear(textScale)),
+                  child: child,
+                ),
+              ),
         theme: ThemeData(
           colorScheme: irisScheme(
             seededColorScheme(
