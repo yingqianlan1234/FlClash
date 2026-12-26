@@ -17,9 +17,18 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/glyph_finders.dart';
 import '../helpers/mitm_fakes.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
+
+Future<void> _openTask(WidgetTester tester, String name) async {
+  final row = find.text(name);
+  await tester.ensureVisible(row);
+  await tester.pumpAndSettle();
+  await tester.tap(row);
+  await tester.pumpAndSettle();
+}
 
 void main() {
   testWidgets(
@@ -61,6 +70,7 @@ void main() {
 
       expect(builds, 0);
 
+      await _openTask(tester, 'Logs and diagnostics');
       await tester.scrollUntilVisible(
         find.text('Logs'),
         280,
@@ -76,7 +86,7 @@ void main() {
   );
 
   testWidgets(
-    'five domains retain the legacy entries and isolate startup preferences',
+    'task pages retain the legacy entries and isolate startup preferences',
     (tester) async {
       const size = Size(420, 2400);
       tester.view
@@ -107,40 +117,39 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(IrisConfigCanvas), findsOneWidget);
       expect(find.textContaining('Security boundary'), findsOneWidget);
-      for (final label in [
-        '01',
-        '02',
-        '03',
-        '04',
-        '05',
-        'Network',
-        'Tailscale',
-        'General',
-        'DNS',
-        'Profiles',
-        'Resources',
-        'Logs',
-        'Logcat',
-        'Service status',
-        'HTTP capture',
-        'Backup and restore',
-        'Theme',
-        'Language',
-        'Startup and background',
-        'About',
-        'Disclaimer',
-        'Developer mode',
-        if (system.isDesktop) ...['Hotkey management', 'System proxy', 'TUN'],
-        if (system.isAndroid) ...['VPN', 'Access control'],
+      final l = currentAppLocalizations;
+      for (final name in [
+        l.taskNetwork,
+        l.taskCore,
+        l.taskProfiles,
+        l.taskPrivacy,
+        l.taskLogs,
+        l.taskAppearance,
       ]) {
-        expect(find.text(label).hitTestable(), findsOneWidget, reason: label);
+        expect(find.text(name).hitTestable(), findsOneWidget);
       }
-      expect(find.text('DNS queries'), findsNothing);
-      await tester.tap(find.text('Expand'));
+      expect(find.text(l.dnsQueries), findsNothing);
+      await tester.tap(find.byGlyph(AppGlyphs.search).first);
       await tester.pumpAndSettle();
-      for (final label in ['DNS queries', 'Memory info']) {
-        expect(find.text(label).hitTestable(), findsOneWidget);
+      await tester.enterText(find.byType(EditableText), 'DNS queries');
+      await tester.pumpAndSettle();
+      expect(find.text(l.dnsQueries).hitTestable(), findsOneWidget);
+      expect(find.text(l.taskNetwork), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await _openTask(tester, l.taskLogs);
+      for (final name in [
+        l.logcat,
+        l.serviceStatus,
+        l.developerMode,
+        l.memoryInfo,
+        l.dnsQueries,
+      ]) {
+        expect(find.text(name).hitTestable(), findsOneWidget);
       }
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await _openTask(tester, l.taskAppearance);
       await tester.tap(find.text('Startup and background'));
       await tester.pumpAndSettle();
       expect(find.text('Auto run'), findsNothing);
@@ -152,6 +161,52 @@ void main() {
         container.read(appSettingProvider),
         before.copyWith(minimizeOnExit: !before.minimizeOnExit),
       );
+    },
+  );
+
+  testWidgets(
+    'security summary follows active switches and returns after last close',
+    (tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          noMitmCertificate,
+          profilesProvider.overrideWith(TestProfiles.new),
+        ],
+      );
+      addTearDown(container.dispose);
+      globalState.container = container;
+      final config = container.read(patchClashConfigProvider.notifier);
+      config.update(
+        (v) => v.copyWith(
+          allowLan: false,
+          externalController: ExternalControllerStatus.close,
+        ),
+      );
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const TestApp(child: ToolsView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final l = currentAppLocalizations;
+      expect(find.textContaining(l.securityOff), findsOneWidget);
+      config.update(
+        (v) => v.copyWith(
+          allowLan: true,
+          externalController: ExternalControllerStatus.open,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(l.allowLan), findsOneWidget);
+      expect(find.text(l.externalController), findsOneWidget);
+      await tester.tap(find.text(l.allowLan));
+      await tester.pumpAndSettle();
+      expect(find.text(l.allowLan), findsNothing);
+      expect(find.text(l.externalController), findsOneWidget);
+      await tester.tap(find.text(l.externalController));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(l.securityOff), findsOneWidget);
     },
   );
 
@@ -192,6 +247,13 @@ void main() {
       );
       await tester.pump();
 
+      final l = currentAppLocalizations;
+      await _openTask(tester, switch (entry.key) {
+        'Network' || 'Tailscale' => l.taskNetwork,
+        'Theme' => l.taskAppearance,
+        'DNS' || 'General' => l.taskCore,
+        _ => l.taskPrivacy,
+      });
       if (entry.value == MitmOptionsView) {
         final capture = find.text('HTTP capture');
         await tester.scrollUntilVisible(
@@ -269,6 +331,7 @@ void main() {
     debugOnRebuildDirtyWidget = null;
     expect(rebuilt, 0);
 
+    await _openTask(tester, 'Logs and diagnostics');
     await tester.scrollUntilVisible(
       find.text('Logs'),
       280,

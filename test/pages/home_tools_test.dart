@@ -186,27 +186,76 @@ void main() {
       );
       await tester.pump();
 
+      final diagnostics = find.text('Logs and diagnostics');
+      await tester.ensureVisible(diagnostics);
+      await tester.pumpAndSettle();
+      await tester.tap(diagnostics);
+      await tester.pumpAndSettle();
       final logItem = find.text('Logcat');
-      await tester.scrollUntilVisible(
-        logItem,
-        500,
-        scrollable: find
-            .descendant(
-              of: find.byType(ToolsView),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
       await tester.ensureVisible(logItem);
       await tester.pump();
       await tester.tap(logItem);
       await tester.pumpAndSettle();
 
       expect(container.read(appSettingProvider).openLogs, isTrue);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(diagnostics.hitTestable(), findsOneWidget);
       expect(find.byType(ToolsView), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
+
+  for (final target in [
+    PageLabel.profiles,
+    PageLabel.resources,
+    PageLabel.logs,
+  ]) {
+    testWidgets('external ${target.name} returns straight to directory', (
+      tester,
+    ) async {
+      final container = ProviderContainer(
+        overrides: [
+          noMitmCertificate,
+          profilesProvider.overrideWith(TestProfiles.new),
+          navigationItemsStateProvider.overrideWithValue(
+            NavigationItemsState(
+              value: [
+                NavigationItem(
+                  glyph: AppGlyphs.tools,
+                  label: PageLabel.tools,
+                  builder: (_) => const ToolsView(),
+                ),
+                NavigationItem(
+                  glyph: AppGlyphs.logs,
+                  label: target,
+                  modes: const [NavigationItemMode.more],
+                  builder: (_) => const Text('direct target'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      globalState.container = container;
+      container.read(viewSizeProvider.notifier).value = const Size(390, 780);
+      container.read(currentPageLabelProvider.notifier).toPage(target);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const TestApp(child: ToolsView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('direct target'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('direct target'), findsNothing);
+      expect(container.read(currentPageLabelProvider), PageLabel.tools);
+      expect(find.text('Profiles and resources'), findsOneWidget);
+    });
+  }
 
   for (final animation in TabAnimation.values) {
     testWidgets('tools opens at the top with fractional safe areas during a '
@@ -215,7 +264,7 @@ void main() {
     ) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      tester.view.physicalSize = const Size(1184, 2560);
+      tester.view.physicalSize = const Size(1184, 1740);
       tester.view.devicePixelRatio = 3;
       tester.view.padding = const FakeViewPadding(top: 85.2, bottom: 60);
       addTearDown(tester.view.resetPhysicalSize);

@@ -1800,5 +1800,15 @@
   "sortMembers": "Sort group members",
   "locateMember": "Locate selection",
   "verifyExit": "Verify",
-  "showTimeouts": "Show timed-out proxies"
+  "showTimeouts": "Show timed-out proxies",
+  "taskProfiles": "Profiles and resources",
+  "taskNetwork": "Network and apps",
+  "taskCore": "DNS and core",
+  "taskPrivacy": "Privacy and backup",
+  "taskLogs": "Logs and diagnostics",
+  "taskAppearance": "Appearance and system",
+  "securityTitle": "Security boundary",
+  "securityOff": "All 3 off",
+  "lanNote": "Other devices on the LAN can use this proxy.",
+  "taskFrequent": "Frequent settings"
 }

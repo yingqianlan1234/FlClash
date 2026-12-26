@@ -17,6 +17,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'config/dns.dart';
 import 'config/iris_config_canvas.dart';
 import 'config/mitm.dart';
+import 'config/mitm_modules.dart';
 import 'config/network.dart';
 import 'config/on_demand.dart';
 import 'config/tailscale.dart';
@@ -26,7 +27,6 @@ import 'dashboard/widgets/memory_info.dart';
 import 'dashboard/widgets/outbound_mode.dart';
 import 'dashboard/widgets/service_status_sheet.dart';
 import 'developer.dart';
-import 'iris_motion.dart';
 import 'disclaimer.dart';
 import 'theme.dart';
 
@@ -39,78 +39,9 @@ class ToolsView extends ConsumerStatefulWidget {
 
 class _ToolViewState extends ConsumerState<ToolsView> {
   late final ScrollController _controller;
-  final _expanded = <String>{};
-
-  Widget _domain(
-    String id,
-    String title,
-    List<Widget> primary, {
-    List<Widget> more = const [],
-    String? footer,
-  }) {
-    final open = _expanded.contains(id);
-    final strings = context.appLocalizations;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          header: true,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 20, bottom: 8),
-            child: Row(
-              spacing: 12,
-              children: [
-                Text(
-                  id,
-                  style: AppTextStyle.footnote
-                      .of(context, emphasized: true)
-                      .toJetBrainsMono,
-                ),
-                Expanded(
-                  child: Text(title, style: AppTextStyle.headline.of(context)),
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (primary.isNotEmpty || more.isNotEmpty)
-          generateGroup([
-            ...primary,
-            if (more.isNotEmpty)
-              Semantics(
-                expanded: open,
-                child: ListItem(
-                  title: Text(open ? strings.showLess : strings.showMore),
-                  trailing: AnimatedRotation(
-                    turns: open ? 0.5 : 0,
-                    duration: context.motionDuration(
-                      open ? IrisMotion.expand : IrisMotion.fast,
-                    ),
-                    curve: open ? IrisMotion.enter : IrisMotion.exit,
-                    child: const GlyphIcon(Glyphs.caretDown, size: 14),
-                  ),
-                  onTap: () => setState(() {
-                    if (open) {
-                      _expanded.remove(id);
-                    } else {
-                      _expanded.add(id);
-                    }
-                  }),
-                ),
-              ),
-          ]),
-        if (more.isNotEmpty)
-          IrisDisclosure(
-            open: open,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: generateGroup(more),
-            ),
-          ),
-        if (footer != null) ListFooter(text: footer, last: true),
-      ],
-    );
-  }
+  String _query = '';
+  final _boundary = FocusNode();
+  bool _warned = false;
 
   @override
   void initState() {
@@ -140,222 +71,420 @@ class _ToolViewState extends ConsumerState<ToolsView> {
 
   @override
   void dispose() {
+    _boundary.dispose();
     _controller.dispose();
     super.dispose();
   }
 
-  Widget _buildNavigationMenuItem(NavigationItem navigationItem) {
-    final profile = navigationItem.label == PageLabel.profiles
-        ? ref.watch(
-            currentProfileProvider.select((profile) => profile?.realLabel),
-          )
-        : null;
-    return ListItem.open(
-      leading: NeonIcon(navigationItem.glyph),
-      title: Text(navigationItem.label.label),
-      subtitle: profile != null
-          ? Text(profile, maxLines: 1, overflow: TextOverflow.ellipsis)
-          : navigationItem.label == PageLabel.logs &&
-                !ref.watch(appSettingProvider.select((state) => state.openLogs))
-          ? Text(
-              '${context.appLocalizations.logcat} · ${context.appLocalizations.disabled}',
-            )
-          : null,
-      builder: navigationItem.builder,
-      forceFull: navigationItem.modes.contains(NavigationItemMode.moreFull),
+  @override
+  Widget build(BuildContext context) {
+    final l = context.appLocalizations;
+    final tasks = _tasks(context, ref);
+    final loading = ref.watch(loadingProvider(LoadingTag.mitm));
+    final flags = ref.watch(
+      patchClashConfigProvider.select(
+        (v) => (
+          v.allowLan,
+          v.externalController == ExternalControllerStatus.open,
+          v.mitm.enable,
+        ),
+      ),
     );
-  }
-
-  Widget _diagnostics(List<NavigationItem> navigation, bool capture) {
-    final strings = context.appLocalizations;
-    return _domain(
-      '04',
-      strings.irisDataPrivacy,
-      [
-        for (final item in navigation)
-          if (item.label == PageLabel.logs) _buildNavigationMenuItem(item),
-        const _BackupItem(),
-        logCaptureSwitch(),
-        ListItem(
-          leading: const NeonIcon(AppGlyphs.signal),
-          title: Text(strings.serviceStatus),
-          onTap: () => showServiceStatusSheet(context),
-        ),
-        ListItem.open(
-          leading: const GlyphIcon(AppGlyphs.eye),
-          title: Text(strings.httpCapture),
-          subtitle: Text(
-            capture ? strings.httpCaptureMemoryOnly : strings.httpCaptureOff,
-          ),
-          widget: const _CaptureSettings(),
-        ),
-        if (ref.watch(appSettingProvider.select((s) => s.developerMode)))
-          const _DeveloperItem(),
+    final active = [
+      if (flags.$1) lanSwitch(),
+      if (flags.$2) controllerSwitch(),
+      if (flags.$3) const MitmEnableItem(),
+    ];
+    if (!loading) {
+      if (_warned && active.isEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !_warned && _boundary.context != null)
+            _boundary.requestFocus();
+        });
+      }
+      _warned = active.isNotEmpty;
+    }
+    final quick = <_Entry>[
+      if (system.isAndroid) ('VPN', const VPNItem()),
+      if (system.isDesktop) ...[
+        (l.systemProxy, const SystemProxyItem()),
+        (l.tun, const TUNItem()),
       ],
-      more: [
-        ListItem(
-          leading: const GlyphIcon(AppGlyphs.memory),
-          title: Text(strings.memoryInfo),
-          onTap: () => showNestedSheet<void>(
-            context,
-            builder: (_) => MemoryDetailSheet(coreInProcess: system.isAndroid),
-          ),
-        ),
-        ListItem.open(
-          leading: const NeonIcon(AppGlyphs.connections),
-          title: Text(strings.dnsQueries),
-          widget: const RequestsView(entry: RequestsEntry.dns),
-        ),
-      ],
+      (l.outboundMode, const _OutboundModeItem()),
+    ];
+    Widget directory(_Task task) => ListItem.open(
+      title: Text(task.title),
+      subtitle: Text(
+        task.summary,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      widget: _TaskPage(task.id),
     );
-  }
-
-  Widget _sensitiveControls(BuildContext context, List<Widget> sensitive) {
-    final strings = context.appLocalizations;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          spacing: 10,
-          children: [
-            ColoredBox(
-              color: context.colorScheme.onSurface,
-              child: const SizedBox(width: 4, height: 22),
-            ),
-            Expanded(
-              child: Text(
-                strings.irisBoundary,
-                style: AppTextStyle.headline.of(context),
+    final results = <Widget>[];
+    if (_query.isNotEmpty) {
+      bool matches(String title) => title.toLowerCase().contains(_query);
+      for (final task in tasks) {
+        if (matches(task.title))
+          results.add(
+            generateSection(title: l.settings, items: [directory(task)]),
+          );
+      }
+      for (final (path, entries) in [
+        (l.taskFrequent, quick),
+        (
+          l.securityTitle,
+          <_Entry>[
+            if (!flags.$1) (l.allowLan, lanSwitch()),
+            if (!flags.$2) (l.externalController, controllerSwitch()),
+            if (!flags.$3) (l.httpsDecryption, const MitmEnableItem()),
+          ],
+        ),
+        (
+          '${l.taskPrivacy} › ${l.httpCapture}',
+          <_Entry>[
+            (l.mitmModules, const MitmModulesItem()),
+            (
+              l.options,
+              ListItem.open(
+                title: Text(l.options),
+                widget: const MitmOptionsView(),
               ),
             ),
           ],
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            spacing: 8,
-            children: [
-              if (sensitive.isNotEmpty)
-                GlyphIcon(
-                  AppGlyphs.warning,
-                  size: 16,
-                  color: context.colorScheme.error,
-                ),
-              Expanded(
-                child: Text(
-                  sensitive.isEmpty
-                      ? '${strings.allowLan} · ${strings.httpsDecryption} · ${strings.externalController}   —   ${strings.disabled}'
-                      : '${strings.serviceStatus}  ·  ${sensitive.length}',
-                  style: AppTextStyle.footnote
-                      .of(context, emphasized: sensitive.isNotEmpty)
-                      .copyWith(
-                        color: sensitive.isEmpty
-                            ? context.colorScheme.onSurfaceVariant
-                            : context.colorScheme.error,
-                      ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (sensitive.isNotEmpty) generateGroup(sensitive),
-        const IrisRulerDivider(),
-      ],
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = context.appLocalizations;
-    final navigation = ref
-        .watch(moreToolsSelectorStateProvider)
-        .navigationItems;
-    final config = ref.watch(
-      patchClashConfigProvider.select(
-        (state) => (
-          lan: state.allowLan,
-          controller: state.externalController == ExternalControllerStatus.open,
-          dns: state.dnsOverrideKeys.length,
-          tun: state.tunOverrideKeys.length,
-          general: state.generalOverrideKeys.length,
-          decrypt: state.mitm.enable,
-          capture: state.mitm.capturesHttp,
-        ),
-      ),
-    );
-
-    final sensitive = [
-      if (config.lan) lanSwitch(),
-      if (config.controller) controllerSwitch(),
-      if (config.decrypt) const MitmEnableItem(),
-    ];
-    final takeover = _domain('01', strings.irisTakeover, [
-      if (system.isAndroid) const VPNItem(),
-      if (system.isDesktop) ...const [SystemProxyItem(), TUNItem()],
-      _NetworkItem(overrides: config.tun),
-      if (system.isAndroid) const _AccessItem(),
-      autoRunSwitch(),
-      ListItem.open(
-        leading: const GlyphIcon(AppGlyphs.wifi),
-        title: Text(strings.onDemand),
-        widget: const OnDemandView(),
-      ),
-      const TailscaleEntry(),
-    ], footer: strings.autoRunDesc);
-    final core = _domain('02', strings.irisCoreNetwork, [
-      const _OutboundModeItem(),
-      _DnsItem(overrides: config.dns),
-      if (config.general > 0)
-        ListItem.open(
-          leading: const NeonIcon(AppGlyphs.warning),
-          title: Text(
-            '${strings.overrideEntries} · ${strings.general} (${config.general})',
-          ),
-          widget: const GeneralView(),
-        )
-      else
-        const _GeneralItem(),
-    ]);
-    final profiles = _domain('03', strings.irisCurrentProfile, [
-      for (final item in navigation)
-        if (item.label != PageLabel.logs) _buildNavigationMenuItem(item),
-    ]);
-    final preferences = _domain(
-      '05',
-      strings.irisInterface,
-      [
-        const _ThemeItem(),
-        const _LocaleItem(),
-        ListItem.open(
-          leading: const GlyphIcon(AppGlyphs.clock),
-          title: Text(strings.startupAndBackground),
-          widget: const _SystemSettings(),
-        ),
-        if (system.isDesktop) const _HotkeyItem(),
-        const _InfoItem(),
-        const _DisclaimerItem(),
-      ],
-      footer: ref.watch(initProvider)
-          ? '$appDisplayName · ${installedVersionLabel(globalState.packageInfo.version)}'
-          : null,
-    );
+        for (final task in tasks) (task.title, task.entries),
+      ]) {
+        final found = [
+          for (final (label, row) in entries)
+            if (matches(label)) row,
+        ];
+        if (found.isNotEmpty)
+          results.add(
+            generateSection(title: '${l.settings} › $path', items: found),
+          );
+      }
+      if (results.isEmpty) results.add(Center(child: Text(l.noSearchResults)));
+    }
     return Scaffold(
-      title: strings.settings,
-      isLoading: ref.watch(loadingProvider(LoadingTag.mitm)),
+      title: l.settings,
+      isLoading: loading,
+      searchInBar: true,
+      searchState: AppBarSearchState(
+        onSearch: (text) {
+          final query = text.trim().toLowerCase();
+          if (_query == query) return;
+          if (_controller.hasClients) _controller.jumpTo(0);
+          setState(() => _query = query);
+        },
+      ),
       body: IrisConfigCanvas(
         key: toolsStoreKey,
         controller: _controller,
         children: [
-          _sensitiveControls(context, sensitive),
-          takeover,
-          core,
-          profiles,
-          _diagnostics(navigation, config.capture),
-          preferences,
+          if (active.isNotEmpty)
+            generateSection(
+              title: l.securityTitle,
+              items: [
+                for (final control in active)
+                  Row(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(left: 12),
+                        child: GlyphIcon(
+                          AppGlyphs.warning,
+                          size: 18,
+                          color: context.colorScheme.error,
+                        ),
+                      ),
+                      Expanded(child: control),
+                    ],
+                  ),
+              ],
+            )
+          else if (loading)
+            const Center(child: ActivityIndicator(size: 20))
+          else if (_query.isEmpty)
+            Focus(
+              focusNode: _boundary,
+              child: generateGroup([
+                ListItem.open(
+                  title: Text('${l.securityTitle} · ${l.securityOff}'),
+                  widget: const _SecurityPage(),
+                ),
+              ]),
+            ),
+          if (_query.isNotEmpty)
+            ...results
+          else ...[
+            generateSection(
+              title: l.taskFrequent,
+              items: [for (final entry in quick) entry.$2],
+            ),
+            const SizedBox(height: 12),
+            generateGroup([for (final task in tasks) directory(task)]),
+          ],
         ],
       ),
     );
   }
+}
+
+class _SecurityPage extends StatelessWidget {
+  const _SecurityPage();
+  @override
+  Widget build(BuildContext context) {
+    final l = context.appLocalizations;
+    return Scaffold(
+      title: l.securityTitle,
+      body: IrisConfigCanvas(
+        children: [
+          generateSection(items: [lanSwitch()], footer: l.lanNote),
+          generateSection(
+            items: [controllerSwitch()],
+            footer: l.externalControllerDesc,
+          ),
+          generateSection(
+            items: const [MitmEnableItem()],
+            footer: l.mitmEnableTip,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+typedef _Entry = (String, Widget);
+
+enum _TaskId { profiles, network, core, privacy, logs, appearance }
+
+typedef _Task = ({
+  _TaskId id,
+  String title,
+  String summary,
+  List<_Entry> entries,
+});
+
+class _TaskPage extends ConsumerWidget {
+  const _TaskPage(this.id);
+  final _TaskId id;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final task = _tasks(context, ref).firstWhere((t) => t.id == id);
+    final rows = [for (final entry in task.entries) entry.$2];
+    return Scaffold(
+      title: task.title,
+      isLoading: ref.watch(loadingProvider(LoadingTag.mitm)),
+      body: IrisConfigCanvas(
+        children: [
+          if (rows.isEmpty)
+            Text(task.summary)
+          else if (id == _TaskId.network) ...[
+            generateSection(
+              items: rows.sublist(0, rows.length - 2),
+              footer: context.appLocalizations.autoRunDesc,
+            ),
+            generateSection(items: rows.sublist(rows.length - 2)),
+          ] else
+            generateGroup(rows),
+          if (id == _TaskId.appearance && ref.watch(initProvider))
+            ListFooter(
+              text:
+                  '$appDisplayName · ${installedVersionLabel(globalState.packageInfo.version)}',
+              last: true,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+List<_Task> _tasks(BuildContext context, WidgetRef ref) {
+  final l = context.appLocalizations;
+  final navigation = ref.watch(moreToolsSelectorStateProvider).navigationItems;
+  final config = ref.watch(
+    patchClashConfigProvider.select(
+      (v) => (
+        tun: v.tunOverrideKeys.length,
+        dns: v.dnsOverrideKeys.length,
+        general: v.generalOverrideKeys.length,
+        capture: v.mitm.capturesHttp,
+      ),
+    ),
+  );
+  final profile = ref.watch(currentProfileProvider.select((v) => v?.realLabel));
+  final app = ref.watch(
+    appSettingProvider.select(
+      (v) => (logs: v.openLogs, developer: v.developerMode),
+    ),
+  );
+  final theme = switch (ref.watch(
+    themeSettingProvider.select((v) => v.themeMode),
+  )) {
+    ThemeMode.system => l.auto,
+    ThemeMode.light => l.light,
+    ThemeMode.dark => l.dark,
+  };
+  final access =
+      system.isAndroid &&
+      ref.watch(vpnSettingProvider.select((v) => v.accessControlProps.enable));
+  final capture = config.capture ? l.httpCaptureMemoryOnly : l.httpCaptureOff;
+  return [
+    (
+      id: _TaskId.profiles,
+      title: l.taskProfiles,
+      summary: profile ?? l.nullProfileDesc,
+      entries: <_Entry>[
+        for (final item in navigation)
+          if (item.label != PageLabel.logs)
+            (item.label.label, _navigationItem(context, ref, item)),
+      ],
+    ),
+    (
+      id: _TaskId.network,
+      title: l.taskNetwork,
+      summary: system.isAndroid
+          ? '${l.accessControl} · ${access ? l.enabled : l.disabled}'
+          : '${l.overrideEntries} · ${config.tun}',
+      entries: <_Entry>[
+        (l.network, _NetworkItem(overrides: config.tun)),
+        if (system.isAndroid) (l.accessControl, const _AccessItem()),
+        (l.autoRun, autoRunSwitch()),
+        (
+          l.onDemand,
+          ListItem.open(
+            leading: const GlyphIcon(AppGlyphs.wifi),
+            title: Text(l.onDemand),
+            widget: const OnDemandView(),
+          ),
+        ),
+        (l.tailscale, const TailscaleEntry()),
+      ],
+    ),
+    (
+      id: _TaskId.core,
+      title: l.taskCore,
+      summary: 'DNS ${config.dns} · ${l.general} ${config.general}',
+      entries: <_Entry>[
+        ('DNS', _DnsItem(overrides: config.dns)),
+        (
+          l.general,
+          config.general == 0
+              ? const _GeneralItem()
+              : ListItem.open(
+                  leading: const NeonIcon(AppGlyphs.warning),
+                  title: Text(
+                    '${l.overrideEntries} · ${l.general} (${config.general})',
+                  ),
+                  widget: const GeneralView(),
+                ),
+        ),
+      ],
+    ),
+    (
+      id: _TaskId.privacy,
+      title: l.taskPrivacy,
+      summary: capture,
+      entries: <_Entry>[
+        (
+          l.httpCapture,
+          ListItem.open(
+            leading: const GlyphIcon(AppGlyphs.eye),
+            title: Text(l.httpCapture),
+            subtitle: Text(capture),
+            widget: const _CaptureSettings(),
+          ),
+        ),
+        (l.backupAndRestore, const _BackupItem()),
+      ],
+    ),
+    (
+      id: _TaskId.logs,
+      title: l.taskLogs,
+      summary: '${l.logcat} · ${app.logs ? l.enabled : l.disabled}',
+      entries: <_Entry>[
+        (l.logcat, logCaptureSwitch()),
+        for (final item in navigation)
+          if (item.label == PageLabel.logs)
+            (item.label.label, _navigationItem(context, ref, item)),
+        (
+          l.serviceStatus,
+          ListItem(
+            leading: const NeonIcon(AppGlyphs.signal),
+            title: Text(l.serviceStatus),
+            onTap: () => showServiceStatusSheet(context),
+          ),
+        ),
+        (
+          l.memoryInfo,
+          ListItem(
+            leading: const GlyphIcon(AppGlyphs.memory),
+            title: Text(l.memoryInfo),
+            onTap: () => showNestedSheet<void>(
+              context,
+              builder: (_) =>
+                  MemoryDetailSheet(coreInProcess: system.isAndroid),
+            ),
+          ),
+        ),
+        (
+          l.dnsQueries,
+          ListItem.open(
+            leading: const NeonIcon(AppGlyphs.connections),
+            title: Text(l.dnsQueries),
+            widget: const RequestsView(entry: RequestsEntry.dns),
+          ),
+        ),
+        if (app.developer) (l.developerMode, const _DeveloperItem()),
+      ],
+    ),
+    (
+      id: _TaskId.appearance,
+      title: l.taskAppearance,
+      summary: '${Localizations.localeOf(context).toLanguageTag()} · $theme',
+      entries: <_Entry>[
+        (l.theme, const _ThemeItem()),
+        (l.language, const _LocaleItem()),
+        (
+          l.startupAndBackground,
+          ListItem.open(
+            leading: const GlyphIcon(AppGlyphs.clock),
+            title: Text(l.startupAndBackground),
+            widget: const _SystemSettings(),
+          ),
+        ),
+        if (system.isDesktop) (l.hotkeyManagement, const _HotkeyItem()),
+        (l.about, const _InfoItem()),
+        (l.disclaimer, const _DisclaimerItem()),
+      ],
+    ),
+  ];
+}
+
+Widget _navigationItem(
+  BuildContext context,
+  WidgetRef ref,
+  NavigationItem navigationItem,
+) {
+  final profile = navigationItem.label == PageLabel.profiles
+      ? ref.watch(
+          currentProfileProvider.select((profile) => profile?.realLabel),
+        )
+      : null;
+  return ListItem.open(
+    leading: NeonIcon(navigationItem.glyph),
+    title: Text(navigationItem.label.label),
+    subtitle: profile != null
+        ? Text(profile, maxLines: 1, overflow: TextOverflow.ellipsis)
+        : navigationItem.label == PageLabel.logs &&
+              !ref.watch(appSettingProvider.select((state) => state.openLogs))
+        ? Text(
+            '${context.appLocalizations.logcat} · ${context.appLocalizations.disabled}',
+          )
+        : null,
+    builder: navigationItem.builder,
+    forceFull: navigationItem.modes.contains(NavigationItemMode.moreFull),
+  );
 }
 
 class _SystemSettings extends StatelessWidget {

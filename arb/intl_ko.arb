@@ -1589,5 +1589,15 @@
   "sortMembers": "그룹 멤버 정렬",
   "locateMember": "선택 항목 찾기",
   "verifyExit": "확인",
-  "showTimeouts": "시간 초과 프록시 표시"
+  "showTimeouts": "시간 초과 프록시 표시",
+  "taskProfiles": "프로필 및 리소스",
+  "taskNetwork": "네트워크 및 앱",
+  "taskCore": "DNS 및 코어",
+  "taskPrivacy": "개인정보 및 백업",
+  "taskLogs": "로그 및 진단",
+  "taskAppearance": "모양 및 시스템",
+  "securityTitle": "보안 경계",
+  "securityOff": "3개 모두 꺼짐",
+  "lanNote": "LAN의 다른 기기가 이 프록시를 사용할 수 있습니다.",
+  "taskFrequent": "자주 쓰는 설정"
 }

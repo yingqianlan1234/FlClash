@@ -1589,5 +1589,15 @@
   "sortMembers": "グループ内の並べ替え",
   "locateMember": "選択項目を表示",
   "verifyExit": "確認",
-  "showTimeouts": "タイムアウトしたプロキシを表示"
+  "showTimeouts": "タイムアウトしたプロキシを表示",
+  "taskProfiles": "プロファイルとリソース",
+  "taskNetwork": "ネットワークとアプリ",
+  "taskCore": "DNS とコア",
+  "taskPrivacy": "プライバシーとバックアップ",
+  "taskLogs": "ログと診断",
+  "taskAppearance": "外観とシステム",
+  "securityTitle": "セキュリティ境界",
+  "securityOff": "3 項目すべてオフ",
+  "lanNote": "LAN 内の他の端末がこのプロキシを使用できます。",
+  "taskFrequent": "よく使う設定"
 }

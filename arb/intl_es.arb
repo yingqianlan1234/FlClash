@@ -1589,5 +1589,15 @@
   "sortMembers": "Ordenar miembros del grupo",
   "locateMember": "Localizar selección",
   "verifyExit": "Verificar",
-  "showTimeouts": "Mostrar proxies sin respuesta"
+  "showTimeouts": "Mostrar proxies sin respuesta",
+  "taskProfiles": "Perfiles y recursos",
+  "taskNetwork": "Red y aplicaciones",
+  "taskCore": "DNS y núcleo",
+  "taskPrivacy": "Privacidad y copia de seguridad",
+  "taskLogs": "Registros y diagnóstico",
+  "taskAppearance": "Apariencia y sistema",
+  "securityTitle": "Límite de seguridad",
+  "securityOff": "Las 3 desactivadas",
+  "lanNote": "Otros dispositivos de la red local pueden usar este proxy.",
+  "taskFrequent": "Ajustes frecuentes"
 }

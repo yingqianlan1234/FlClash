@@ -49,6 +49,20 @@ void main() {
     for (final (index, row) in rows.indexed) {
       expect(int.parse(row[1]), index + 1);
       expect(row[2], isIn(['01', '02', '03', '04', '05']));
+      expect(
+        row[8],
+        row[7] == '已迁'
+            ? isIn([
+                '常用',
+                '网络与应用',
+                'DNS 与核心',
+                '配置与资源',
+                '日志与诊断',
+                '隐私与备份',
+                '外观与系统',
+              ])
+            : equals(row[7]),
+      );
       expect(row[3], isNotEmpty);
       expect(row[4], isNotEmpty);
       expect(row[5], isIn(['A', 'U', 'R', 'F', 'A*', 'A/R', 'U/R', '移除']));
@@ -201,6 +215,8 @@ void main() {
 
     final l = currentAppLocalizations;
     expect(find.text(l.outboundMode), findsOneWidget);
+    await tester.tap(find.text(l.taskCore));
+    await tester.pumpAndSettle();
     expect(find.text('DNS'), findsOneWidget);
     expect(find.text(l.general), findsOneWidget);
 
@@ -299,12 +315,19 @@ void main() {
 
     final l = currentAppLocalizations;
     for (final label in [
+      if (system.isDesktop) ...[l.systemProxy, l.tun],
+      if (system.isAndroid) 'VPN',
+    ]) {
+      expect(find.text(label), findsOneWidget);
+    }
+    await tester.tap(find.text(l.taskNetwork));
+    await tester.pumpAndSettle();
+    for (final label in [
       l.network,
       l.autoRun,
       l.onDemand,
       l.tailscale,
-      if (system.isDesktop) ...[l.systemProxy, l.tun],
-      if (system.isAndroid) ...['VPN', l.accessControl],
+      if (system.isAndroid) l.accessControl,
     ]) {
       expect(find.text(label), findsWidgets, reason: label);
     }
@@ -394,13 +417,9 @@ void main() {
     await tester.pumpAndSettle();
 
     final l = currentAppLocalizations;
-    for (final label in [
-      l.backupAndRestore,
-      l.logcat,
-      l.serviceStatus,
-      l.httpCapture,
-      l.developerMode,
-    ]) {
+    await tester.tap(find.text(l.taskPrivacy));
+    await tester.pumpAndSettle();
+    for (final label in [l.backupAndRestore, l.httpCapture]) {
       expect(find.text(label), findsWidgets, reason: label);
     }
 
@@ -447,6 +466,12 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l.taskLogs));
+    await tester.pumpAndSettle();
+    expect(find.text(l.logcat), findsOneWidget);
+    expect(find.text(l.serviceStatus), findsOneWidget);
     await tester.tap(find.text(l.developerMode));
     await tester.pumpAndSettle();
     expect(
@@ -489,6 +514,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final l = currentAppLocalizations;
+    await tester.tap(find.text(l.taskProfiles));
+    await tester.pumpAndSettle();
     expect(find.text(l.profiles), findsWidgets);
     expect(find.text(l.resources), findsWidgets);
 

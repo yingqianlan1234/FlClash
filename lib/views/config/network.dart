@@ -22,8 +22,10 @@ typedef _VpnUpdate<T> = VpnProps Function(VpnProps state, T value);
 
 typedef _NetworkUpdate<T> = NetworkProps Function(NetworkProps state, T value);
 
-typedef _TunUpdate<T> =
-    PatchClashConfig Function(PatchClashConfig state, T value);
+typedef _TunUpdate<T> = PatchClashConfig Function(
+  PatchClashConfig state,
+  T value,
+);
 
 ConfigWriter<T> _vpnWriter<T>(_VpnUpdate<T> update) {
   return (ref, value) => ref
@@ -559,7 +561,6 @@ class VpnSections extends ConsumerWidget {
     );
     return SectionColumn(
       children: [
-        generateSection(items: const [VPNItem()]),
         generateSection(
           title: 'VPN',
           items: const [
@@ -595,25 +596,10 @@ class SystemProxySection extends ConsumerWidget {
     return generateSection(
       title: appLocalizations.system,
       items: [
-        const SystemProxyItem(),
         const PacModeItem(),
         if (pacMode) const PacScriptItem() else const BypassDomainItem(),
         if (system.isWindows) const LoopbackItem(),
       ],
-    );
-  }
-}
-
-class NetworkOptionsSection extends StatelessWidget {
-  const NetworkOptionsSection({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final appLocalizations = context.appLocalizations;
-    return generateSection(
-      title: appLocalizations.options,
-      items: const [TUNItem()],
-      footer: appLocalizations.tunDesc,
     );
   }
 }
@@ -626,9 +612,9 @@ class NetworkListView extends StatelessWidget {
     return IrisConfigCanvas(
       children: [
         if (system.isAndroid) const VpnSections(),
-        if (system.isDesktop) ...const [
-          SystemProxySection(),
-          NetworkOptionsSection(),
+        if (system.isDesktop) ...[
+          const SystemProxySection(),
+          ListFooter(text: context.appLocalizations.tunDesc),
         ],
         TunSection(
           isDesktop: system.isDesktop,

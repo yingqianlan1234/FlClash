@@ -1589,5 +1589,15 @@
   "sortMembers": "Trier les membres du groupe",
   "locateMember": "Afficher la sélection",
   "verifyExit": "Vérifier",
-  "showTimeouts": "Afficher les proxys expirés"
+  "showTimeouts": "Afficher les proxys expirés",
+  "taskProfiles": "Profils et ressources",
+  "taskNetwork": "Réseau et applications",
+  "taskCore": "DNS et moteur",
+  "taskPrivacy": "Confidentialité et sauvegarde",
+  "taskLogs": "Journaux et diagnostic",
+  "taskAppearance": "Apparence et système",
+  "securityTitle": "Périmètre de sécurité",
+  "securityOff": "3 sur 3 désactivés",
+  "lanNote": "Les autres appareils du réseau local peuvent utiliser ce proxy.",
+  "taskFrequent": "Réglages fréquents"
 }
