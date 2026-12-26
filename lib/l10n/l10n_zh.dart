@@ -5191,4 +5191,49 @@ class AppLocalizationsZh extends AppLocalizations {
   String viaRelay(Object relay) {
     return '经由 $relay';
   }
+
+  @override
+  String get nodeFilters => '排序与筛选';
+
+  @override
+  String get sortMembers => '组内成员排序';
+
+  @override
+  String get locateMember => '定位当前成员';
+
+  @override
+  String get verifyExit => '核验';
+
+  @override
+  String get showTimeouts => '取消隐藏超时代理';
+
+  @override
+  String get taskProfiles => '配置与资源';
+
+  @override
+  String get taskNetwork => '网络与应用';
+
+  @override
+  String get taskCore => 'DNS 与核心';
+
+  @override
+  String get taskPrivacy => '隐私与备份';
+
+  @override
+  String get taskLogs => '日志与诊断';
+
+  @override
+  String get taskAppearance => '外观与系统';
+
+  @override
+  String get securityTitle => '安全边界';
+
+  @override
+  String get securityOff => '3 项均关闭';
+
+  @override
+  String get lanNote => '允许局域网内其他设备使用此代理。';
+
+  @override
+  String get taskFrequent => '常用';
 }

@@ -5489,4 +5489,50 @@ class AppLocalizationsRu extends AppLocalizations {
   String viaRelay(Object relay) {
     return 'Через $relay';
   }
+
+  @override
+  String get nodeFilters => 'Сортировка и фильтры';
+
+  @override
+  String get sortMembers => 'Порядок участников группы';
+
+  @override
+  String get locateMember => 'Показать выбранное';
+
+  @override
+  String get verifyExit => 'Проверить';
+
+  @override
+  String get showTimeouts => 'Показать неответившие прокси';
+
+  @override
+  String get taskProfiles => 'Профили и ресурсы';
+
+  @override
+  String get taskNetwork => 'Сеть и приложения';
+
+  @override
+  String get taskCore => 'DNS и ядро';
+
+  @override
+  String get taskPrivacy => 'Конфиденциальность и резервные копии';
+
+  @override
+  String get taskLogs => 'Журналы и диагностика';
+
+  @override
+  String get taskAppearance => 'Оформление и система';
+
+  @override
+  String get securityTitle => 'Границы безопасности';
+
+  @override
+  String get securityOff => 'Все 3 выключены';
+
+  @override
+  String get lanNote =>
+      'Другие устройства в локальной сети могут использовать этот прокси.';
+
+  @override
+  String get taskFrequent => 'Частые настройки';
 }

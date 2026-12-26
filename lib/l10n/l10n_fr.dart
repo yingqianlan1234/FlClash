@@ -5543,4 +5543,50 @@ class AppLocalizationsFr extends AppLocalizations {
   String viaRelay(Object relay) {
     return 'Via $relay';
   }
+
+  @override
+  String get nodeFilters => 'Trier et filtrer';
+
+  @override
+  String get sortMembers => 'Trier les membres du groupe';
+
+  @override
+  String get locateMember => 'Afficher la sélection';
+
+  @override
+  String get verifyExit => 'Vérifier';
+
+  @override
+  String get showTimeouts => 'Afficher les proxys expirés';
+
+  @override
+  String get taskProfiles => 'Profils et ressources';
+
+  @override
+  String get taskNetwork => 'Réseau et applications';
+
+  @override
+  String get taskCore => 'DNS et moteur';
+
+  @override
+  String get taskPrivacy => 'Confidentialité et sauvegarde';
+
+  @override
+  String get taskLogs => 'Journaux et diagnostic';
+
+  @override
+  String get taskAppearance => 'Apparence et système';
+
+  @override
+  String get securityTitle => 'Périmètre de sécurité';
+
+  @override
+  String get securityOff => '3 sur 3 désactivés';
+
+  @override
+  String get lanNote =>
+      'Les autres appareils du réseau local peuvent utiliser ce proxy.';
+
+  @override
+  String get taskFrequent => 'Réglages fréquents';
 }

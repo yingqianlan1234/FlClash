@@ -5485,4 +5485,49 @@ class AppLocalizationsEn extends AppLocalizations {
   String viaRelay(Object relay) {
     return 'Via $relay';
   }
+
+  @override
+  String get nodeFilters => 'Sort and filter';
+
+  @override
+  String get sortMembers => 'Sort group members';
+
+  @override
+  String get locateMember => 'Locate selection';
+
+  @override
+  String get verifyExit => 'Verify';
+
+  @override
+  String get showTimeouts => 'Show timed-out proxies';
+
+  @override
+  String get taskProfiles => 'Profiles and resources';
+
+  @override
+  String get taskNetwork => 'Network and apps';
+
+  @override
+  String get taskCore => 'DNS and core';
+
+  @override
+  String get taskPrivacy => 'Privacy and backup';
+
+  @override
+  String get taskLogs => 'Logs and diagnostics';
+
+  @override
+  String get taskAppearance => 'Appearance and system';
+
+  @override
+  String get securityTitle => 'Security boundary';
+
+  @override
+  String get securityOff => 'All 3 off';
+
+  @override
+  String get lanNote => 'Other devices on the LAN can use this proxy.';
+
+  @override
+  String get taskFrequent => 'Frequent settings';
 }

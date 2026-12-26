@@ -5539,4 +5539,50 @@ class AppLocalizationsEs extends AppLocalizations {
   String viaRelay(Object relay) {
     return 'Vía $relay';
   }
+
+  @override
+  String get nodeFilters => 'Ordenar y filtrar';
+
+  @override
+  String get sortMembers => 'Ordenar miembros del grupo';
+
+  @override
+  String get locateMember => 'Localizar selección';
+
+  @override
+  String get verifyExit => 'Verificar';
+
+  @override
+  String get showTimeouts => 'Mostrar proxies sin respuesta';
+
+  @override
+  String get taskProfiles => 'Perfiles y recursos';
+
+  @override
+  String get taskNetwork => 'Red y aplicaciones';
+
+  @override
+  String get taskCore => 'DNS y núcleo';
+
+  @override
+  String get taskPrivacy => 'Privacidad y copia de seguridad';
+
+  @override
+  String get taskLogs => 'Registros y diagnóstico';
+
+  @override
+  String get taskAppearance => 'Apariencia y sistema';
+
+  @override
+  String get securityTitle => 'Límite de seguridad';
+
+  @override
+  String get securityOff => 'Las 3 desactivadas';
+
+  @override
+  String get lanNote =>
+      'Otros dispositivos de la red local pueden usar este proxy.';
+
+  @override
+  String get taskFrequent => 'Ajustes frecuentes';
 }

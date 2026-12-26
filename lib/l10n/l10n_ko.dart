@@ -5326,4 +5326,49 @@ class AppLocalizationsKo extends AppLocalizations {
   String viaRelay(Object relay) {
     return '$relay 경유';
   }
+
+  @override
+  String get nodeFilters => '정렬 및 필터';
+
+  @override
+  String get sortMembers => '그룹 멤버 정렬';
+
+  @override
+  String get locateMember => '선택 항목 찾기';
+
+  @override
+  String get verifyExit => '확인';
+
+  @override
+  String get showTimeouts => '시간 초과 프록시 표시';
+
+  @override
+  String get taskProfiles => '프로필 및 리소스';
+
+  @override
+  String get taskNetwork => '네트워크 및 앱';
+
+  @override
+  String get taskCore => 'DNS 및 코어';
+
+  @override
+  String get taskPrivacy => '개인정보 및 백업';
+
+  @override
+  String get taskLogs => '로그 및 진단';
+
+  @override
+  String get taskAppearance => '모양 및 시스템';
+
+  @override
+  String get securityTitle => '보안 경계';
+
+  @override
+  String get securityOff => '3개 모두 꺼짐';
+
+  @override
+  String get lanNote => 'LAN의 다른 기기가 이 프록시를 사용할 수 있습니다.';
+
+  @override
+  String get taskFrequent => '자주 쓰는 설정';
 }

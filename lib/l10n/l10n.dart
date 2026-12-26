@@ -83,7 +83,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -91,7 +92,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -9620,6 +9623,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Via {relay}'**
   String viaRelay(Object relay);
+
+  /// No description provided for @nodeFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort and filter'**
+  String get nodeFilters;
+
+  /// No description provided for @sortMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort group members'**
+  String get sortMembers;
+
+  /// No description provided for @locateMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Locate selection'**
+  String get locateMember;
+
+  /// No description provided for @verifyExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get verifyExit;
+
+  /// No description provided for @showTimeouts.
+  ///
+  /// In en, this message translates to:
+  /// **'Show timed-out proxies'**
+  String get showTimeouts;
+
+  /// No description provided for @taskProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles and resources'**
+  String get taskProfiles;
+
+  /// No description provided for @taskNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network and apps'**
+  String get taskNetwork;
+
+  /// No description provided for @taskCore.
+  ///
+  /// In en, this message translates to:
+  /// **'DNS and core'**
+  String get taskCore;
+
+  /// No description provided for @taskPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy and backup'**
+  String get taskPrivacy;
+
+  /// No description provided for @taskLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs and diagnostics'**
+  String get taskLogs;
+
+  /// No description provided for @taskAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance and system'**
+  String get taskAppearance;
+
+  /// No description provided for @securityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Security boundary'**
+  String get securityTitle;
+
+  /// No description provided for @securityOff.
+  ///
+  /// In en, this message translates to:
+  /// **'All 3 off'**
+  String get securityOff;
+
+  /// No description provided for @lanNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Other devices on the LAN can use this proxy.'**
+  String get lanNote;
+
+  /// No description provided for @taskFrequent.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequent settings'**
+  String get taskFrequent;
 }
 
 class _AppLocalizationsDelegate

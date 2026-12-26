@@ -5239,4 +5239,49 @@ class AppLocalizationsJa extends AppLocalizations {
   String viaRelay(Object relay) {
     return '$relay 経由';
   }
+
+  @override
+  String get nodeFilters => '並べ替えと絞り込み';
+
+  @override
+  String get sortMembers => 'グループ内の並べ替え';
+
+  @override
+  String get locateMember => '選択項目を表示';
+
+  @override
+  String get verifyExit => '確認';
+
+  @override
+  String get showTimeouts => 'タイムアウトしたプロキシを表示';
+
+  @override
+  String get taskProfiles => 'プロファイルとリソース';
+
+  @override
+  String get taskNetwork => 'ネットワークとアプリ';
+
+  @override
+  String get taskCore => 'DNS とコア';
+
+  @override
+  String get taskPrivacy => 'プライバシーとバックアップ';
+
+  @override
+  String get taskLogs => 'ログと診断';
+
+  @override
+  String get taskAppearance => '外観とシステム';
+
+  @override
+  String get securityTitle => 'セキュリティ境界';
+
+  @override
+  String get securityOff => '3 項目すべてオフ';
+
+  @override
+  String get lanNote => 'LAN 内の他の端末がこのプロキシを使用できます。';
+
+  @override
+  String get taskFrequent => 'よく使う設定';
 }
