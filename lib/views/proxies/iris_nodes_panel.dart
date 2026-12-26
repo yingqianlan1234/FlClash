@@ -245,12 +245,17 @@ class _IrisNodesExpandedPanelState
                                   mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      '${strings.tailnetCurrentExit}  ${catalog.nodeOf(node, groupName: group.name).text}',
-                                      key: ValueKey(node),
-                                      style: AppTextStyle.subheadline.of(
-                                        context,
-                                        emphasized: true,
+                                    IrisSwitcher(
+                                      duration: IrisMotion.feedback,
+                                      reverseDuration: IrisMotion.feedback,
+                                      switchInCurve: IrisMotion.enter,
+                                      child: Text(
+                                        '${strings.tailnetCurrentExit}  ${catalog.nodeOf(node, groupName: group.name).text}',
+                                        key: ValueKey(node),
+                                        style: AppTextStyle.subheadline.of(
+                                          context,
+                                          emphasized: true,
+                                        ),
                                       ),
                                     ),
                                     if (showRelay)
@@ -541,8 +546,9 @@ class _PanelActionRow extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(
-          child: AnimatedSwitcher(
-            duration: context.motionDuration(IrisMotion.expand),
+          child: IrisSwitcher(
+            duration: opened ? IrisMotion.expand : IrisMotion.leave,
+            switchInCurve: opened ? IrisMotion.reveal : IrisMotion.exit,
             child: opened
                 ? Row(
                     children: [

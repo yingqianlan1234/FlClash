@@ -158,7 +158,7 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
           title: Text(appLocalizations.options),
           trailing: AnimatedRotation(
             turns: _options ? 0 : -0.25,
-            duration: context.motionDuration(IrisMotion.fast),
+            duration: context.motionDuration(IrisMotion.feedback),
             curve: IrisMotion.enter,
             child: const GlyphIcon(Glyphs.caretDown),
           ),
@@ -213,7 +213,7 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
                 title: Text('${appLocalizations.remote} · WebDAV'),
                 trailing: AnimatedRotation(
                   turns: _remote ? 0 : -0.25,
-                  duration: context.motionDuration(IrisMotion.fast),
+                  duration: context.motionDuration(IrisMotion.feedback),
                   curve: IrisMotion.enter,
                   child: const GlyphIcon(Glyphs.caretDown),
                 ),

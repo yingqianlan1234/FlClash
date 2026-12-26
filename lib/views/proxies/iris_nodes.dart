@@ -332,13 +332,10 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
                 Expanded(child: workbench(groups[active])),
               ],
             )
-          : AnimatedSwitcher(
-              duration: Duration(
-                milliseconds: context.disableAnimations ? 100 : 260,
-              ),
-              reverseDuration: Duration(
-                milliseconds: context.disableAnimations ? 80 : 200,
-              ),
+          : IrisSwitcher(
+              duration: IrisMotion.arrival,
+              switchInCurve: IrisMotion.enter,
+              fill: true,
               transitionBuilder: _morph,
               child: current == null ? deck : workbench(groups[active]),
             ),
@@ -351,11 +348,7 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
       animation: a,
       child: child,
       builder: (context, body) {
-        final t =
-            (a.status == AnimationStatus.reverse
-                    ? IrisMotion.exit
-                    : IrisMotion.enter)
-                .transform(a.value);
+        final t = a.value;
         if (isDeck || context.disableAnimations) {
           return Opacity(
             opacity: t,
@@ -497,21 +490,15 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
           ),
         ),
         Expanded(
-          child: AnimatedSwitcher(
-            duration: context.motionDuration(const Duration(milliseconds: 180)),
-            layoutBuilder: (current, previous) => Stack(
-              alignment: Alignment.topCenter,
-              fit: StackFit.expand,
-              children: [...previous, ?current],
-            ),
-            switchInCurve: IrisMotion.shift,
+          child: IrisSwitcher(
+            fill: true,
             transitionBuilder: (child, a) => FadeTransition(
               opacity: a,
               child: AnimatedBuilder(
                 animation: a,
                 builder: (_, body) => Transform.translate(
                   offset: Offset(
-                    context.disableAnimations
+                    a.status == AnimationStatus.reverse
                         ? 0
                         : 12 * _direction * (1 - a.value),
                     0,
@@ -583,22 +570,26 @@ class _AppliedFilters extends ConsumerWidget {
         child: Align(widthFactor: 1, child: Text('$label ×')),
       ),
     );
-    return Wrap(
-      spacing: 12,
-      children: [
-        if (style.sortType != ProxiesSortType.none)
-          undo(
-            _sortLabel(context, style.sortType),
-            () => notifier.update(
-              (s) => s.copyWith(sortType: ProxiesSortType.none),
+    return IrisSwitcher(
+      child: Wrap(
+        key: ValueKey((style.sortType, style.hideTimeoutProxies)),
+        spacing: 12,
+        children: [
+          if (style.sortType != ProxiesSortType.none)
+            undo(
+              _sortLabel(context, style.sortType),
+              () => notifier.update(
+                (s) => s.copyWith(sortType: ProxiesSortType.none),
+              ),
             ),
-          ),
-        if (style.hideTimeoutProxies)
-          undo(
-            context.appLocalizations.hideTimeoutProxies,
-            () => notifier.update((s) => s.copyWith(hideTimeoutProxies: false)),
-          ),
-      ],
+          if (style.hideTimeoutProxies)
+            undo(
+              context.appLocalizations.hideTimeoutProxies,
+              () =>
+                  notifier.update((s) => s.copyWith(hideTimeoutProxies: false)),
+            ),
+        ],
+      ),
     );
   }
 }

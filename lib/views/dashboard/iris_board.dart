@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -116,7 +117,7 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
         widget.controller.animateTo(
           end,
           duration: IrisMotion.expand,
-          curve: IrisMotion.enter,
+          curve: IrisMotion.reveal,
         );
       }
     });

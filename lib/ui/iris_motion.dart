@@ -4,14 +4,17 @@ import 'package:flutter/widgets.dart';
 import 'package:prism_ui/context.dart';
 
 abstract final class IrisMotion {
-  static const enter = Cubic(0.22, 1, 0.36, 1);
+  static const enter = Cubic(.20, .65, .25, 1);
+  static const reveal = Cubic(.24, .10, .20, 1);
+  static const trace = Cubic(.22, 1, .36, 1);
   static const exit = Cubic(0.4, 0, 0.8, 0.4);
   static const shift = Cubic(0.35, 0, 0.2, 1);
-  static const expand = Duration(milliseconds: 240);
-  static const fast = Duration(milliseconds: 160);
-  static const nav = Duration(milliseconds: 220);
+  static const expand = Duration(milliseconds: 340);
+  static const leave = Duration(milliseconds: 240);
+  static const feedback = Duration(milliseconds: 200);
+  static const peer = Duration(milliseconds: 300);
   static const scan = Duration(milliseconds: 640);
-  static const page = Duration(milliseconds: 210);
+  static const arrival = Duration(milliseconds: 360);
 
   static const spring = _IrisSpring();
   static const power = Duration(milliseconds: 360);
@@ -20,8 +23,59 @@ abstract final class IrisMotion {
   static const lift = 6.0;
   static Duration arc(double length) =>
       Duration(milliseconds: (200 + length * .5).clamp(200, 400).round());
-  static Curve row(int index) =>
-      Interval(index.clamp(0, 4) / 12, 1, curve: enter);
+  static Curve row(int index) => Interval(
+    index.clamp(0, 4) * 20 / arrival.inMilliseconds,
+    1,
+    curve: enter,
+  );
+}
+
+class IrisSwitcher extends StatelessWidget {
+  const IrisSwitcher({
+    super.key,
+    this.duration = IrisMotion.peer,
+    this.reverseDuration = IrisMotion.leave,
+    this.switchInCurve = IrisMotion.shift,
+    this.transitionBuilder = AnimatedSwitcher.defaultTransitionBuilder,
+    this.fill = false,
+    required this.child,
+  });
+  final Duration duration, reverseDuration;
+  final Curve switchInCurve;
+  final AnimatedSwitcherTransitionBuilder transitionBuilder;
+  final Widget child;
+  final bool fill;
+
+  @override
+  Widget build(BuildContext context) {
+    if (context.disableAnimations) return child;
+    return AnimatedSwitcher(
+      duration: duration,
+      reverseDuration: reverseDuration,
+      switchInCurve: switchInCurve,
+      switchOutCurve: IrisMotion.exit.flipped,
+      transitionBuilder: transitionBuilder,
+      layoutBuilder: (current, previous) {
+        Widget layer(Widget body, bool leaving) => IgnorePointer(
+          key: body.key,
+          ignoring: leaving,
+          child: ExcludeFocus(
+            excluding: leaving,
+            child: ExcludeSemantics(excluding: leaving, child: body),
+          ),
+        );
+        return Stack(
+          alignment: Alignment.center,
+          fit: fill ? StackFit.expand : StackFit.loose,
+          children: [
+            if (previous.isNotEmpty) layer(previous.last, true),
+            if (current != null) layer(current, false),
+          ],
+        );
+      },
+      child: child,
+    );
+  }
 }
 
 class IrisRail extends StatelessWidget {
@@ -49,7 +103,7 @@ class IrisRail extends StatelessWidget {
                 count < 2 ? 0 : 2 * index / (count - 1) - 1,
                 0,
               ),
-              duration: context.motionDuration(IrisMotion.nav),
+              duration: context.motionDuration(IrisMotion.peer),
               curve: IrisMotion.shift,
               child: FractionallySizedBox(
                 widthFactor: 1 / count,
@@ -115,9 +169,9 @@ class _IrisDisclosureState extends State<IrisDisclosure>
       _progress.animateTo(
         widget.open ? 1 : 0,
         duration: context.motionDuration(
-          widget.open ? IrisMotion.expand : IrisMotion.fast,
+          widget.open ? IrisMotion.expand : IrisMotion.leave,
         ),
-        curve: widget.open ? IrisMotion.enter : IrisMotion.exit,
+        curve: widget.open ? IrisMotion.reveal : IrisMotion.exit,
       );
     }
   }

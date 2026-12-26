@@ -382,7 +382,7 @@ class _Arc extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 760, size.height / 320);
-    final length = arc.length * IrisMotion.enter.transform(motion.value);
+    final length = arc.length * IrisMotion.trace.transform(motion.value);
     final paint = Paint()
       ..color = ink
       ..strokeWidth = 2.4

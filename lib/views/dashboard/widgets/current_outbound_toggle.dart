@@ -15,7 +15,6 @@ import 'package:prism_ui/shapes/shapes.dart' hide Cubic;
 import 'card.dart';
 
 const outboundMorphDuration = Duration(milliseconds: 450);
-const _stateDuration = Duration(milliseconds: 150);
 
 final _startMorph = Morph(MaterialShapes.circle, MaterialShapes.cookie9Sided);
 
@@ -79,7 +78,8 @@ class _StartPressState extends ConsumerState<_StartPress> {
           child: ElasticPress(
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: _overlay),
-              duration: context.motionDuration(_stateDuration),
+              duration: context.motionDuration(IrisMotion.feedback),
+              curve: IrisMotion.enter,
               builder: (_, overlay, _) => widget.builder(overlay, ring),
             ),
           ),
@@ -445,7 +445,8 @@ class IrisPowerSwitch extends StatelessWidget {
         width: 96,
         height: 50,
         padding: const EdgeInsets.all(4),
-        duration: context.motionDuration(IrisMotion.fast),
+        duration: context.motionDuration(IrisMotion.feedback),
+        curve: IrisMotion.enter,
         decoration: ShapeDecoration(
           color: Color.alphaBlend(thumb.withValues(alpha: overlay), track),
           shape: AppShape.full.copyWith(
@@ -475,15 +476,14 @@ class IrisPowerSwitch extends StatelessWidget {
               ),
             ),
             TweenAnimationBuilder<double>(
-              duration: context.motionDuration(
-                const Duration(milliseconds: 320),
-              ),
+              duration: context.motionDuration(IrisMotion.power),
               curve: IrisMotion.spring,
               tween: Tween(end: running ? 1 : 0),
               builder: (_, value, child) =>
                   Align(alignment: Alignment(2 * value - 1, 0), child: child),
               child: AnimatedContainer(
-                duration: context.motionDuration(IrisMotion.fast),
+                duration: context.motionDuration(IrisMotion.feedback),
+                curve: IrisMotion.enter,
                 width: 42,
                 height: 42,
                 alignment: Alignment.center,

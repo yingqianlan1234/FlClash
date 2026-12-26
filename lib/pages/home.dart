@@ -249,7 +249,13 @@ class _NavigationPageState extends ConsumerState<_NavigationPage> {
             enabled: isActive,
             child: ExcludeFocus(
               excluding: !isActive,
-              child: KeyboardInsetHold(child: child!),
+              child: IgnorePointer(
+                ignoring: !isActive,
+                child: ExcludeSemantics(
+                  excluding: !isActive,
+                  child: KeyboardInsetHold(child: child!),
+                ),
+              ),
             ),
           ),
         );
@@ -324,8 +330,6 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
     if (index == -1) {
       return;
     }
-    final tabAnimation = ref.read(appSettingProvider).tabAnimation;
-    final isMobile = ref.read(isMobileViewProvider);
     final slide = ++_slide;
     final page = _pageController.hasClients
         ? _pageController.page?.round() ?? index
@@ -350,12 +354,11 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
       });
       _pageController.jumpToPage(adjacent);
     }
-    final fade = !isMobile || tabAnimation == TabAnimation.fade;
     _switching.value = true;
     await _pageController.animateToPage(
       index,
-      duration: IrisMotion.page,
-      curve: fade ? IrisMotion.enter : IrisMotion.shift,
+      duration: IrisMotion.peer,
+      curve: IrisMotion.shift,
     );
     if (!mounted || slide != _slide) {
       return;

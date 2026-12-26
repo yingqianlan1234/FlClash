@@ -40,7 +40,7 @@ void main() {
       expect(height(), 100);
       await show(false);
       await tester.pump();
-      await tester.pump(IrisMotion.fast ~/ 2);
+      await tester.pump(IrisMotion.leave ~/ 2);
       final halfway = height();
       expect(halfway, inExclusiveRange(0, 100));
       expect(find.byKey(content), findsOneWidget);
@@ -57,6 +57,48 @@ void main() {
       await show(false, reduce: true);
       expect(height(), 0);
       expect(find.byKey(content), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'switch keeps only the latest target interactive and accessible',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+      final taps = <String>[];
+      Future<void> show(String name, {bool reduce = false}) =>
+          tester.pumpWidget(
+            MediaQuery(
+              data: MediaQueryData(disableAnimations: reduce),
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Center(
+                  child: IrisSwitcher(
+                    child: GestureDetector(
+                      key: ValueKey(name),
+                      onTap: () => taps.add(name),
+                      child: Text(name),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+      await show('one');
+      await show('two');
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(find.bySemanticsLabel('one'), findsNothing);
+      await tester.tap(find.text('two'));
+      expect(taps, ['two']);
+      await show('one');
+      await tester.pumpAndSettle();
+      expect(find.text('two'), findsNothing);
+      final rect = tester.getRect(find.text('one'));
+      await show('two', reduce: true);
+      await show('one', reduce: true);
+      expect(find.text('two'), findsNothing);
+      expect(tester.getRect(find.text('one')), rect);
+      expect(tester.takeException(), isNull);
     },
   );
 
@@ -102,36 +144,33 @@ void main() {
       },
     );
 
-    test(
-      'preserves raw name on empty or colliding stripped labels and distinguishes regions',
-      () {
-        final emojiOnly = parseIrisLabel('🏡🔗');
-        expect(emojiOnly.text, '🏡🔗');
-        expect(emojiOnly.fallbackToRaw, isTrue);
+    test('preserves raw name on empty or colliding stripped labels and distinguishes regions', () {
+      final emojiOnly = parseIrisLabel('🏡🔗');
+      expect(emojiOnly.text, '🏡🔗');
+      expect(emojiOnly.fallbackToRaw, isTrue);
 
-        final resolved = resolveIrisLabels([
-          '🚀 香港 01',
-          '🏠 香港 01',
-          '🇭🇰 专线 01',
-          '🇸🇬 专线 01',
-          '🇭🇰🇺🇸 港美专线',
-        ]);
-        expect(resolved['🚀 香港 01']!.text, '🚀 香港 01');
-        expect(resolved['🚀 香港 01']!.fallbackToRaw, isTrue);
-        expect(resolved['🏠 香港 01']!.text, '🏠 香港 01');
-        expect(resolved['🏠 香港 01']!.fallbackToRaw, isTrue);
+      final resolved = resolveIrisLabels([
+        '🚀 香港 01',
+        '🏠 香港 01',
+        '🇭🇰 专线 01',
+        '🇸🇬 专线 01',
+        '🇭🇰🇺🇸 港美专线',
+      ]);
+      expect(resolved['🚀 香港 01']!.text, '🚀 香港 01');
+      expect(resolved['🚀 香港 01']!.fallbackToRaw, isTrue);
+      expect(resolved['🏠 香港 01']!.text, '🏠 香港 01');
+      expect(resolved['🏠 香港 01']!.fallbackToRaw, isTrue);
 
-        expect(resolved['🇭🇰 专线 01']!.regions, ['HK']);
-        expect(resolved['🇭🇰 专线 01']!.text, '专线 01');
-        expect(resolved['🇭🇰 专线 01']!.fallbackToRaw, isFalse);
-        expect(resolved['🇸🇬 专线 01']!.regions, ['SG']);
-        expect(resolved['🇸🇬 专线 01']!.text, '专线 01');
-        expect(resolved['🇸🇬 专线 01']!.fallbackToRaw, isFalse);
+      expect(resolved['🇭🇰 专线 01']!.regions, ['HK']);
+      expect(resolved['🇭🇰 专线 01']!.text, '专线 01');
+      expect(resolved['🇭🇰 专线 01']!.fallbackToRaw, isFalse);
+      expect(resolved['🇸🇬 专线 01']!.regions, ['SG']);
+      expect(resolved['🇸🇬 专线 01']!.text, '专线 01');
+      expect(resolved['🇸🇬 专线 01']!.fallbackToRaw, isFalse);
 
-        expect(resolved['🇭🇰🇺🇸 港美专线']!.regions, ['HK', 'US']);
-        expect(resolved['🇭🇰🇺🇸 港美专线']!.text, '港美专线');
-      },
-    );
+      expect(resolved['🇭🇰🇺🇸 港美专线']!.regions, ['HK', 'US']);
+      expect(resolved['🇭🇰🇺🇸 港美专线']!.text, '港美专线');
+    });
 
     testWidgets(
       'renders multi-flag badges and keeps region prefix when badge hidden',

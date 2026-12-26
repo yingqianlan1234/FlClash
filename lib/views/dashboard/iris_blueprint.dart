@@ -123,19 +123,8 @@ class IrisTray extends StatelessWidget {
       104.0,
       220.0,
     );
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: open && missing.isNotEmpty ? 1 : 0),
-      duration: context.motionDuration(IrisMotion.page),
-      curve: IrisMotion.enter,
-      builder: (_, t, child) => t == 0
-          ? const SizedBox.shrink()
-          : ClipRect(
-              child: Align(
-                alignment: Alignment.topCenter,
-                heightFactor: t,
-                child: child,
-              ),
-            ),
+    return IrisDisclosure(
+      open: open && missing.isNotEmpty,
       child: SizedBox(
         height: height,
         child: ListView(
@@ -410,11 +399,10 @@ class IrisFrame extends StatefulWidget {
 
 class _IrisFrameState extends State<IrisFrame> {
   final _contentKey = GlobalKey();
-  late final delay = 40 * widget.index;
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final duration = context.motionDuration(const Duration(milliseconds: 200));
+    final duration = context.motionDuration(IrisMotion.feedback);
     final content = DecoratedBox(
       key: _contentKey,
       decoration: ShapeDecoration(
@@ -427,8 +415,8 @@ class _IrisFrameState extends State<IrisFrame> {
     );
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: context.motionDuration(Duration(milliseconds: delay + 240)),
-      curve: Interval(delay / (delay + 240), 1, curve: IrisMotion.enter),
+      duration: context.motionDuration(IrisMotion.arrival),
+      curve: IrisMotion.row(widget.index),
       builder: (_, t, child) => Transform.translate(
         offset: Offset(0, (1 - t) * IrisMotion.lift),
         child: Opacity(opacity: t, child: child),

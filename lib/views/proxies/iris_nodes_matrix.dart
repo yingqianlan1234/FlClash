@@ -44,7 +44,28 @@ class IrisNodesHairlineMatrix extends StatefulWidget {
   State<IrisNodesHairlineMatrix> createState() => _MatrixState();
 }
 
-class _MatrixState extends State<IrisNodesHairlineMatrix> {
+class _MatrixState extends State<IrisNodesHairlineMatrix>
+    with SingleTickerProviderStateMixin {
+  late final _arrival = AnimationController(
+    vsync: this,
+    duration: IrisMotion.arrival,
+  );
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (context.disableAnimations) {
+      _arrival.value = 1;
+    } else if (_arrival.isDismissed) {
+      _arrival.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _arrival.dispose();
+    super.dispose();
+  }
+
   Map<String, int> _before = {};
   @override
   void didUpdateWidget(IrisNodesHairlineMatrix oldWidget) {
@@ -59,7 +80,7 @@ class _MatrixState extends State<IrisNodesHairlineMatrix> {
     final from = _before[p.name] ?? index;
     return TweenAnimationBuilder<Offset>(
       key: ValueKey(p.name),
-      duration: context.motionDuration(const Duration(milliseconds: 180)),
+      duration: context.motionDuration(IrisMotion.peer),
       curve: IrisMotion.shift,
       tween: Tween(
         begin: Offset(
@@ -93,6 +114,7 @@ class _MatrixState extends State<IrisNodesHairlineMatrix> {
             padding: const EdgeInsets.only(bottom: 6),
             child: _RowEntrance(
               index: row,
+              arrival: _arrival,
               child: IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -239,7 +261,7 @@ class _NodeMatrixCellState extends ConsumerState<_NodeMatrixCell> {
                   )
                 else if (inUse)
                   TweenAnimationBuilder<double>(
-                    duration: context.motionDuration(IrisMotion.fast),
+                    duration: context.motionDuration(IrisMotion.feedback),
                     curve: IrisMotion.enter,
                     tween: Tween(begin: 0, end: 1),
                     builder: (_, t, child) =>
@@ -273,10 +295,9 @@ class _NodeMatrixCellState extends ConsumerState<_NodeMatrixCell> {
                   child: Align(
                     widthFactor: 1,
                     alignment: AlignmentDirectional.centerEnd,
-                    child: AnimatedSwitcher(
-                      duration: context.motionDuration(
-                        const Duration(milliseconds: 150),
-                      ),
+                    child: IrisSwitcher(
+                      duration: IrisMotion.feedback,
+                      reverseDuration: IrisMotion.feedback,
                       switchInCurve: IrisMotion.enter,
                       child: _MatrixDelayChip(
                         key: ValueKey((delay, phase)),
@@ -429,23 +450,31 @@ class _MatrixDelayChip extends StatelessWidget {
 }
 
 class _RowEntrance extends StatelessWidget {
-  const _RowEntrance({required this.index, required this.child});
+  const _RowEntrance({
+    required this.index,
+    required this.arrival,
+    required this.child,
+  });
   final int index;
+  final Animation<double> arrival;
   final Widget child;
   @override
   Widget build(BuildContext context) {
-    if (index >= 5 || context.disableAnimations) return child;
-    return TweenAnimationBuilder<double>(
-      duration: IrisMotion.fast,
-      curve: IrisMotion.row(index),
-      tween: Tween(begin: 0, end: 1),
-      builder: (_, t, child) => Opacity(
-        opacity: t,
-        child: Transform.translate(
-          offset: Offset(0, IrisMotion.lift * (1 - t)),
-          child: child,
-        ),
-      ),
+    if (index >= 5 || context.disableAnimations || arrival.isCompleted)
+      return child;
+    final curve = IrisMotion.row(index);
+    return AnimatedBuilder(
+      animation: arrival,
+      builder: (_, body) {
+        final t = curve.transform(arrival.value);
+        return Opacity(
+          opacity: t,
+          child: Transform.translate(
+            offset: Offset(0, IrisMotion.lift * (1 - t)),
+            child: body,
+          ),
+        );
+      },
       child: child,
     );
   }

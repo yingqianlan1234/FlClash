@@ -34,9 +34,8 @@ class ProxiesListView extends ConsumerWidget {
       proxiesListStateProvider.select((state) => state.groups),
     );
     final isSearching = ref.watch(
-      queryProvider(
-        QueryTag.proxies,
-      ).select((query) => SearchQuery(query).isNotEmpty),
+      queryProvider(QueryTag.proxies)
+          .select((query) => SearchQuery(query).isNotEmpty),
     );
     return NullStatusSwitcher(
       isEmpty: groups.isEmpty,
@@ -117,7 +116,7 @@ class _GroupWorkspace extends ConsumerWidget {
         Expanded(
           child: TweenAnimationBuilder<double>(
             key: ValueKey(active.name),
-            duration: context.motionDuration(IrisMotion.page),
+            duration: context.motionDuration(IrisMotion.arrival),
             curve: IrisMotion.enter,
             tween: Tween(begin: 0.0, end: 1.0),
             builder: (_, value, child) => Opacity(opacity: value, child: child),
@@ -415,12 +414,12 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
       _controller.animateTo(
         1,
         duration: IrisMotion.expand,
-        curve: IrisMotion.enter,
+        curve: IrisMotion.reveal,
       );
     } else {
       _controller.animateBack(
         0,
-        duration: IrisMotion.fast,
+        duration: IrisMotion.leave,
         curve: IrisMotion.exit,
       );
     }

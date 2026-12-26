@@ -131,8 +131,8 @@ class _TelemetryCell extends StatelessWidget {
                     value,
                     style: AppTextStyle.title2.of(context, emphasized: true),
                     unitStyle: DashboardText.label(context),
-                    duration: IrisMotion.expand,
-                    curve: IrisMotion.shift,
+                    duration: IrisMotion.feedback,
+                    curve: IrisMotion.enter,
                   ),
                 ),
               ),
@@ -171,7 +171,7 @@ class IrisHalftoneWave extends StatelessWidget {
       child: TweenAnimationBuilder<List<double>>(
         tween: _Samples(values),
         duration: context.motionDuration(IrisMotion.expand),
-        curve: IrisMotion.enter,
+        curve: IrisMotion.reveal,
         builder: (context, samples, _) => CustomPaint(
           painter: _HalftoneWavePainter(
             values: samples,
@@ -349,7 +349,7 @@ class _GrowingTrack extends StatelessWidget {
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: ratio),
         duration: context.motionDuration(IrisMotion.scan),
-        curve: IrisMotion.enter,
+        curve: IrisMotion.trace,
         builder: (context, value, _) => CustomPaint(
           painter: _QuotaTrackPainter(
             ratio: value,

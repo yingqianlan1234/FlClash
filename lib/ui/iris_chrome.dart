@@ -68,99 +68,14 @@ class _DotGridPainter extends CustomPainter {
       oldDelegate.ink != ink || oldDelegate.spacing != spacing;
 }
 
-class IrisRulerDivider extends StatelessWidget {
-  const IrisRulerDivider({
-    super.key,
-    this.tickSpacing = 24.0,
-    this.height = 12.0,
-  });
-
-  final double tickSpacing;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
-    return SizedBox(
-      height: height,
-      width: double.infinity,
-      child: RepaintBoundary(
-        child: CustomPaint(
-          painter: _RulerPainter(
-            line: scheme.irisHairline,
-            tick: scheme.onSurfaceVariant.withValues(alpha: 0.34),
-            cross: scheme.onSurfaceVariant.withValues(alpha: 0.58),
-            tickSpacing: tickSpacing,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RulerPainter extends CustomPainter {
-  const _RulerPainter({
-    required this.line,
-    required this.tick,
-    required this.cross,
-    required this.tickSpacing,
-  });
-
-  final Color line;
-  final Color tick;
-  final Color cross;
-  final double tickSpacing;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.width <= 0) return;
-    final midY = size.height / 2;
-    final linePaint = Paint()
-      ..color = line
-      ..strokeWidth = 1;
-    canvas.drawLine(Offset(0, midY), Offset(size.width, midY), linePaint);
-
-    final tickPaint = Paint()
-      ..color = tick
-      ..strokeWidth = 1;
-    var index = 1;
-    for (var x = tickSpacing; x < size.width - 8; x += tickSpacing) {
-      final major = index % 4 == 0;
-      final extent = major ? 3.5 : 2.0;
-      canvas.drawLine(
-        Offset(x, midY - extent),
-        Offset(x, midY + extent),
-        tickPaint,
-      );
-      index++;
-    }
-
-    final crossPaint = Paint()
-      ..color = cross
-      ..strokeWidth = 1;
-    for (final x in [4.0, size.width - 4.0]) {
-      canvas
-        ..drawLine(Offset(x - 3, midY), Offset(x + 3, midY), crossPaint)
-        ..drawLine(Offset(x, midY - 3), Offset(x, midY + 3), crossPaint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_RulerPainter oldDelegate) =>
-      oldDelegate.line != line ||
-      oldDelegate.tick != tick ||
-      oldDelegate.cross != cross ||
-      oldDelegate.tickSpacing != tickSpacing;
-}
-
 class IrisRollingDigits extends StatelessWidget {
   const IrisRollingDigits(
     this.value, {
     super.key,
     this.style,
     this.unitStyle,
-    this.duration = IrisMotion.nav,
-    this.curve = IrisMotion.shift,
+    this.duration = IrisMotion.feedback,
+    this.curve = IrisMotion.enter,
   });
 
   final String value;
@@ -233,15 +148,10 @@ class _RollingSlot extends StatelessWidget {
       return ClipRect(child: child);
     }
     return ClipRect(
-      child: AnimatedSwitcher(
+      child: IrisSwitcher(
         duration: duration,
+        reverseDuration: duration,
         switchInCurve: curve,
-        reverseDuration: IrisMotion.fast,
-        switchOutCurve: IrisMotion.exit.flipped,
-        layoutBuilder: (currentChild, previousChildren) => Stack(
-          alignment: Alignment.center,
-          children: [...previousChildren, ?currentChild],
-        ),
         transitionBuilder: (child, animation) {
           final isIncoming = child.key == currentKey;
           final offset = Tween<Offset>(

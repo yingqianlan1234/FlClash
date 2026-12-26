@@ -33,9 +33,7 @@ class NodeFrame extends StatelessWidget {
       ),
       child: TweenAnimationBuilder<double>(
         duration: context.motionDuration(
-          railOffset == null
-              ? IrisMotion.fast
-              : const Duration(milliseconds: 180),
+          railOffset == null ? IrisMotion.feedback : IrisMotion.peer,
         ),
         curve: railOffset == null ? IrisMotion.enter : IrisMotion.shift,
         tween: Tween(begin: 0, end: active ? 1 : 0),

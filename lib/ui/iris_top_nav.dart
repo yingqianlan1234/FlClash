@@ -189,7 +189,7 @@ class _IrisTopNavStripState extends State<IrisTopNavStrip> {
       return const SizedBox.shrink();
     }
     final scheme = context.colorScheme;
-    final duration = context.motionDuration(IrisMotion.nav);
+    final duration = context.motionDuration(IrisMotion.peer);
     return FocusTraversalGroup(
       policy: WidgetOrderTraversalPolicy(),
       child: Focus(

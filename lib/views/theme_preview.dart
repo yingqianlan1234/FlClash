@@ -117,15 +117,15 @@ class ThemeLivePreview extends ConsumerStatefulWidget {
 
 class _ThemeLivePreviewState extends ConsumerState<ThemeLivePreview>
     with SingleTickerProviderStateMixin {
-  static const _duration = Duration(milliseconds: 300);
+  static const _duration = IrisMotion.peer;
 
   late final AnimationController _slide = AnimationController(
     vsync: this,
-    duration: kTabScrollDuration,
+    duration: IrisMotion.peer,
   );
   late final CurvedAnimation _slideCurve = CurvedAnimation(
     parent: _slide,
-    curve: Curves.easeOut,
+    curve: IrisMotion.shift,
   );
   int _selected = 0;
   int? _previous;
@@ -143,12 +143,7 @@ class _ThemeLivePreviewState extends ConsumerState<ThemeLivePreview>
     if (index == _selected) {
       return;
     }
-    final tabAnimation = ref.read(appSettingProvider).tabAnimation;
-    final fade = tabAnimation == TabAnimation.fade;
-    _slide.duration = context.motionDuration(
-      fade ? IrisMotion.page : kTabScrollDuration,
-    );
-    _slideCurve.curve = fade ? IrisMotion.enter : Curves.easeOut;
+    _slide.duration = context.motionDuration(IrisMotion.peer);
     setState(() {
       _previous = _selected;
       _selected = index;
@@ -199,8 +194,8 @@ class _ThemeLivePreviewState extends ConsumerState<ThemeLivePreview>
           child: TweenAnimationBuilder<ColorScheme>(
             tween: _ColorSchemeTween(end: colorScheme),
             duration: context.motionDuration(_duration),
-            builder: (_, colorScheme, _) => AnimatedSwitcher(
-              duration: context.motionDuration(_duration),
+            curve: IrisMotion.shift,
+            builder: (_, colorScheme, _) => IrisSwitcher(
               child: AnimatedBuilder(
                 key: ValueKey(floatingBar),
                 animation: _slideCurve,

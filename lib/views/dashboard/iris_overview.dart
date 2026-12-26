@@ -319,7 +319,7 @@ class _PrimaryControlAxis extends ConsumerWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
-                  child: AnimatedSwitcher(
+                  child: IrisSwitcher(
                     transitionBuilder: (child, animation) => ClipRect(
                       child: SlideTransition(
                         position: Tween(
@@ -329,10 +329,6 @@ class _PrimaryControlAxis extends ConsumerWidget {
                         child: FadeTransition(opacity: animation, child: child),
                       ),
                     ),
-                    reverseDuration: context.motionDuration(IrisMotion.press),
-                    switchInCurve: IrisMotion.enter,
-                    switchOutCurve: IrisMotion.exit.flipped,
-                    duration: context.motionDuration(IrisMotion.fast),
                     child: Text(
                       status,
                       key: ValueKey(status),
